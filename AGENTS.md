@@ -35,6 +35,7 @@ The rules below are settled decisions for this repository, not suggestions.
 
 - Never take over the live desktop, and never synthesize mouse or keyboard input outside the app's own paste path.
 - Prove interface behaviour headlessly first with unit tests, offscreen rendering, accessibility dumps, or pasteboard-only checks, and hand genuinely manual steps to the user.
+- Terminals such as Herdr and kitty intercept paste shortcuts; test synthetic Cmd+V against standard AppKit applications rather than terminal emulators alone.
 
 ## Delivery
 
@@ -44,6 +45,8 @@ The rules below are settled decisions for this repository, not suggestions.
 - CI has no `push` trigger on `main`, merges are squash, so a `main` commit not built from a PR head needs a manual `workflow_dispatch`.
 - All work targets `SimonWXH/copyqmac` only; never open a PR, issue, comment, or patch against upstream `hluk/CopyQ`.
 - Commit subjects follow existing history as a conventional-commit subject with the PR number, for example `feat(app): ... (#9)`, and never include an agent name.
+- Local app delivery: A merged pull request is not delivery. After landing changes, run `make build`, terminate the running app via `kill -TERM <pid>` (`osascript` quit leaves it running), install with `ditto build/CopyQmac.app /Applications/CopyQmac.app`, and verify the binary. Batch pending changes into one rebuild because each reinstall costs a manual Accessibility re-grant (remove with minus, add with plus).
+- Binary verification: Swift small-string optimization inlines literals <= 15 UTF-8 bytes; verify by searching for literals > 15 bytes or exported type symbols with `nm -gU | grep <Name>`.
 
 ## Where the details live
 
