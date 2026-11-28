@@ -7,14 +7,13 @@
 #
 # Without an identity argument the default identity is used and the script
 # falls back to ad-hoc signing when it is not installed, which keeps fresh
-# clones, CI runners, and release packaging working. An identity passed as the
-# second argument is required: if it cannot be used, the build fails instead of
-# silently producing an ad-hoc signature that drops the Accessibility grant.
+# clones and CI runners working. An identity passed as the second argument is
+# required: if it cannot be used, the build fails instead of silently producing
+# an ad-hoc signature that drops the Accessibility grant. Pass `-` to sign ad
+# hoc explicitly.
 #
 # Environment overrides:
 #   CODESIGN           codesign executable (default: codesign)
-#   CODESIGN_IDENTITY  default identity name, 40-hex SHA-1, or '-' for ad-hoc
-#                      (default: CopyQmac Local Code Signing)
 #   SECURITY           security executable (default: security)
 
 set -euo pipefail
@@ -31,14 +30,19 @@ if [ "$#" -ge 2 ]; then
     identity="$2"
     identity_required=1
 else
-    identity="${CODESIGN_IDENTITY-CopyQmac Local Code Signing}"
+    identity="CopyQmac Local Code Signing"
     identity_required=0
 fi
 
-if [ -z "${identity}" ] || [ "${identity}" = "-" ]; then
+if [ "${identity}" = "-" ]; then
     "${codesign_bin}" --force --sign - "${bundle}"
     echo "Signed ${bundle} (ad-hoc)"
     exit 0
+fi
+
+if [ -z "${identity}" ]; then
+    echo "error: signing identity name cannot be empty (pass '-' for ad-hoc signing)" >&2
+    exit 1
 fi
 
 # Query matching code-signing identities without `-v`, because local self-signed
@@ -76,14 +80,7 @@ resolution="$(
                 next
             }
 
-            matched = 0
-            if (target ~ /^[0-9A-Fa-f]{40}$/) {
-                if (tolower(sha1) == tolower(target)) matched = 1
-            } else if (tolower(cn) == tolower(target)) {
-                matched = 1
-            }
-
-            if (!matched) {
+            if (tolower(cn) != tolower(target)) {
                 next
             }
 

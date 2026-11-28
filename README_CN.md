@@ -84,7 +84,7 @@ rm -rf /Applications/CopyQmac.app
 ditto build/CopyQmac.app /Applications/CopyQmac.app
 ```
 
-安装本地自签名的代码签名身份后，`make build` 每次构建都使用同一个代码身份签名，重新安装后辅助功能授权继续有效。下载的发行版，以及没有该证书的机器上的构建，仍采用临时签名（ad-hoc），macOS 会将辅助功能授权与具体的可执行文件绑定，因此每次重新构建或更新都需要重新授权；具体操作步骤见[授予辅助功能权限](docs/build.md#granting-accessibility)。
+安装本地自签名的代码签名身份后，`make build` 每次构建都使用同一个代码身份签名，重新安装后辅助功能授权会在普通重装中继续有效（从旧的临时签名版本首次替换为身份签名版本时，仍需手动减号删除再加号授权一次）。下载的发行版，以及没有该证书的机器上的构建，仍采用临时签名（ad-hoc），macOS 会将辅助功能授权与具体的可执行文件绑定，因此每次重新构建或更新都需要重新授权；具体操作步骤见[授予辅助功能权限](docs/build.md#granting-accessibility)。
 
 [`docs/build.md`](docs/build.md) 详细介绍了构建流程，[`docs/architecture.md`](docs/architecture.md) 则阐述了各模块的设计与架构协同方式。
 

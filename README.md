@@ -173,10 +173,12 @@ ditto build/CopyQmac.app /Applications/CopyQmac.app
 ```
 
 With the local self-signed signing identity installed, `make build` signs every
-build with the same code identity, so the Accessibility grant survives a
-reinstall. Downloaded releases, and builds on a machine without that
-certificate, are signed ad hoc, which ties the grant to the exact binary, so
-every rebuild or update needs it re-established; [Granting
+build with the same code identity, so the Accessibility grant survives ordinary
+reinstalls once granted for an identity-signed build (a first reinstall
+replacing an older ad-hoc copy still needs one manual remove-and-add).
+Downloaded releases, and builds on a machine without that certificate, are
+signed ad hoc, which ties the grant to the exact binary, so every rebuild or
+update needs it re-established; [Granting
 Accessibility](docs/build.md#granting-accessibility) has the steps.
 
 [`docs/build.md`](docs/build.md) covers the build in more detail, and [`docs/architecture.md`](docs/architecture.md) describes

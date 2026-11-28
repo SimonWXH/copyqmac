@@ -351,28 +351,48 @@ func registerSignBundleTests() {
         }
     }
 
-    TestRunner.add("explicit '-' or empty identity signs ad-hoc without querying keychain") {
+    TestRunner.add("explicit '-' signs ad-hoc without querying keychain") {
         do {
             let fixture = try makeFixture(securityOutput: "", failSecurity: true)
             defer { fixture.remove() }
 
-            for overrideValue in ["-", ""] {
-                let result = runSignScript(
-                    bundlePath: fixture.bundle.path,
-                    identityArg: overrideValue,
-                    envOverrides: [
-                        "SECURITY": fixture.mockSecurity.path,
-                        "CODESIGN": fixture.mockCodesign.path,
-                    ]
-                )
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                identityArg: "-",
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
 
-                expectEqual(result.exitCode, 0, "ad-hoc override '\(overrideValue)' should succeed: \(result.stderr)")
-                let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
-                    .split(separator: "\n")
-                    .map(String.init)
-                expectEqual(args, ["--force", "--sign", "-", fixture.bundle.path], "must sign ad-hoc without security lookup")
-                expect(result.stdout.contains("(ad-hoc)"), "stdout must clearly say (ad-hoc): \(result.stdout)")
-            }
+            expectEqual(result.exitCode, 0, "ad-hoc override '-' should succeed: \(result.stderr)")
+            let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
+                .split(separator: "\n")
+                .map(String.init)
+            expectEqual(args, ["--force", "--sign", "-", fixture.bundle.path], "must sign ad-hoc without security lookup")
+            expect(result.stdout.contains("(ad-hoc)"), "stdout must clearly say (ad-hoc): \(result.stdout)")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("rejects empty identity argument instead of signing ad-hoc") {
+        do {
+            let fixture = try makeFixture(securityOutput: "", failSecurity: true)
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                identityArg: "",
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectNotEqual(result.exitCode, 0, "empty identity argument must fail")
+            expect(result.stderr.contains("cannot be empty"), "stderr must explain empty identity: \(result.stderr)")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
         } catch {
             TestRunner.fail("test setup failed: \(error)")
         }

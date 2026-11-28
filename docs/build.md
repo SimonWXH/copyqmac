@@ -147,13 +147,37 @@ over as the persistent explanation.
 
 When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is installed in
 the keychain, `make build` signs with it, so the designated requirement stays
-constant across rebuilds and preserves the Accessibility grant. Without that
-certificate, as on a fresh clone or a CI runner, the build falls back to ad-hoc
-signing and says so. Overriding `CODESIGN_IDENTITY` makes the identity required:
-if the named certificate is missing, expired, or rejected, the build fails
-instead of silently dropping to ad-hoc and
+constant across rebuilds and ordinary reinstalls preserve the Accessibility
+grant. If a previously installed `/Applications/CopyQmac.app` was signed ad hoc,
+switching to the identity-signed build for the **first** time still requires
+the one-time remove-with-**−** and add-with-**+** above because the existing
+grant belongs to the old ad-hoc signature. Without that certificate in the
+keychain, as on a fresh clone or a CI runner, the default build falls back to
+ad-hoc signing by design and prints that it did. If a certificate matching
+`CODESIGN_IDENTITY` (including the default name) is present in the keychain but
+expired, revoked, or rejected, or if `CODESIGN_IDENTITY` was overridden to a
+missing identity, the build fails instead of silently dropping to ad-hoc and
 losing the grant. `make CODESIGN_IDENTITY=- build` selects ad-hoc signing
 explicitly.
+
+#### Creating a local signing identity
+
+To create the self-signed `CopyQmac Local Code Signing` identity once on a
+machine:
+
+1. Open **Keychain Access** ▸ **Certificate Assistant** ▸ **Create a
+   Certificate…**, name it `CopyQmac Local Code Signing`, set **Identity Type**
+   to `Self Signed Root`, and set **Certificate Type** to `Code Signing` (or
+   generate a self-signed cert with `basicConstraints=CA:FALSE`,
+   `keyUsage=critical,digitalSignature`, `extendedKeyUsage=critical,codeSigning`
+   via `openssl`/`certtool` and import the `.p12` into `login.keychain-db` with
+   `security import … -T /usr/bin/codesign`).
+2. Leave its trust settings at the default: it does **not** have to be marked
+   trusted in Keychain Access—signing with an untrusted self-signed certificate
+   still succeeds and `codesign --verify --strict` still passes.
+3. Confirm it is present with
+   `security find-identity -p codesigning | grep "CopyQmac Local Code Signing"`
+   (omit `-v`, which hides untrusted self-signed certificates).
 
 A terminal that already has Accessibility is the other way this can look broken:
 such an app inherits the trust, so macOS never prompts - see
@@ -188,11 +212,12 @@ the user.
 make dmg
 ```
 
-This creates a staging directory containing `CopyQmac.app` and a symlink to
-`/Applications`, then invokes `hdiutil create` with the `UDZO` format to produce
-`build/CopyQMac-<version>.dmg`. `make dmg-path` prints that path without building
-anything; the release workflow reads it from there instead of recomputing the
-file name from `VERSION`.
+This creates a staging directory containing `CopyQmac.app` (re-signed ad hoc
+before packaging so local builds do not leak a personal signing identity into
+`.dmg` artifacts) and a symlink to `/Applications`, then invokes `hdiutil create`
+with the `UDZO` format to produce `build/CopyQMac-<version>.dmg`. `make dmg-path`
+prints that path without building anything; the release workflow reads it from
+there instead of recomputing the file name from `VERSION`.
 
 ### Release workflow (GitHub Actions)
 
@@ -502,9 +527,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   identity, explicit `-` override, and strict verification of an ad-hoc signed
   bundle
 
-`make test` additionally runs the same script against `build/CopyQmac.app` when
-that bundle exists, so a stale or half-staged bundle fails the test target as
-well as the build; a tree with no built bundle skips that step.
+`make test` additionally runs `tools/assert-bundle-resources.sh` against
+`build/CopyQmac.app` when that bundle exists, so a stale or half-staged bundle
+fails the test target as well as the build; a tree with no built bundle skips
+that step.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

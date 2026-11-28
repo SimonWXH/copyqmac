@@ -115,11 +115,12 @@ run: build
 dmg-path:
 	@echo $(DMG)
 
-## Package the app bundle into a compressed disk image.
+## Package the app bundle into a compressed disk image (always ad-hoc signed).
 dmg: build
 	@rm -rf $(DMG_STAGE) $(DMG)
 	@mkdir -p $(DMG_STAGE)
 	@cp -R $(BUNDLE) $(DMG_STAGE)/
+	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(DMG_STAGE)/$(APP_NAME).app -
 	@ln -s /Applications $(DMG_STAGE)/Applications
 	@hdiutil create -volname "$(APP_NAME)" -srcfolder $(DMG_STAGE) -ov -format UDZO $(DMG)
 	@rm -rf $(DMG_STAGE)
