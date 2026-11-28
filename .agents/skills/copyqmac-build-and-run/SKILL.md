@@ -34,7 +34,7 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 - `make build` signs through `tools/sign-bundle.sh`: with the local self-signed identity `CopyQmac Local Code Signing` when it is installed in the keychain, and ad hoc otherwise.
 - The local identity keeps the leaf-certificate designated requirement constant across rebuilds, so the Accessibility grant survives a reinstall; macOS reports that certificate as untrusted, which still produces a valid signature and is not a reason to avoid it.
 - An identity given explicitly, either as `CODESIGN_IDENTITY=<name>` or as the script's second argument, must resolve, or the build fails; `make CODESIGN_IDENTITY=- build` selects ad hoc signing on purpose.
-- Do not turn a missing or unusable identity back into a silent ad-hoc signature: that is the failure mode that drops the grant.
+- Do not turn an explicitly requested identity that is missing or unusable back into a silent ad-hoc signature: that is the failure mode that drops the grant. The default identity keeps its documented ad-hoc fallback, only for a keychain without that certificate.
 - No Apple Developer account and no notarization; downloaded release builds are ad hoc, and their first-launch steps belong in `.github/release-notes.md`.
 
 ## The Accessibility grant

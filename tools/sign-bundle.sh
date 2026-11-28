@@ -49,7 +49,7 @@ if ! identity_output="$("${security_bin}" find-identity -p codesigning 2>/dev/nu
     exit 1
 fi
 
-resolved_sha1="$(
+resolution="$(
     printf '%s\n' "${identity_output}" | awk -v target="${identity}" '
         /^[[:space:]]*Matching identities[[:space:]]*$/ { in_matching = 1; next }
         /^[[:space:]]*Valid identities only[[:space:]]*$/ { in_matching = 0; next }
@@ -76,36 +76,39 @@ resolved_sha1="$(
                 next
             }
 
-            if (suffix != "" && suffix != "(CSSMERR_TP_NOT_TRUSTED)") {
-                next
-            }
-
             matched = 0
             if (target ~ /^[0-9A-Fa-f]{40}$/) {
                 if (tolower(sha1) == tolower(target)) matched = 1
-            } else if (cn == target) {
+            } else if (tolower(cn) == tolower(target)) {
                 matched = 1
             }
 
-            if (matched) {
-                if (suffix == "") {
-                    trusted_sha1 = sha1
-                    exit
-                }
-                if (untrusted_sha1 == "") {
-                    untrusted_sha1 = sha1
-                }
+            if (!matched) {
+                next
+            }
+
+            saw_match = 1
+            if (suffix == "") {
+                trusted_sha1 = sha1
+                exit
+            }
+            if (suffix == "(CSSMERR_TP_NOT_TRUSTED)" && untrusted_sha1 == "") {
+                untrusted_sha1 = sha1
             }
         }
         END {
             if (trusted_sha1 != "") {
-                print trusted_sha1
+                print "sha1=" trusted_sha1
             } else if (untrusted_sha1 != "") {
-                print untrusted_sha1
+                print "sha1=" untrusted_sha1
             }
+            print "matched=" (saw_match ? 1 : 0)
         }
     '
 )"
+
+resolved_sha1="$(printf '%s\n' "${resolution}" | sed -n 's/^sha1=//p')"
+identity_seen="$(printf '%s\n' "${resolution}" | sed -n 's/^matched=//p')"
 
 if [ -n "${resolved_sha1}" ]; then
     "${codesign_bin}" --force --sign "${resolved_sha1}" "${bundle}"
@@ -113,8 +116,8 @@ if [ -n "${resolved_sha1}" ]; then
     exit 0
 fi
 
-if [ "${identity_required}" = "1" ] || printf '%s\n' "${identity_output}" | grep -qiF -- "${identity}"; then
-    echo "error: signing identity \"${identity}\" is not usable (expired, rejected, or the keychain listing could not be parsed); refusing to sign ad-hoc and drop the Accessibility grant" >&2
+if [ "${identity_required}" = "1" ] || [ "${identity_seen}" = "1" ]; then
+    echo "error: signing identity \"${identity}\" is not usable (not installed, expired, or rejected); refusing to sign ad-hoc and drop the Accessibility grant" >&2
     exit 1
 fi
 

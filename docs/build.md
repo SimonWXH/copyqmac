@@ -150,8 +150,8 @@ the keychain, `make build` signs with it, so the designated requirement stays
 constant across rebuilds and preserves the Accessibility grant. Without that
 certificate, as on a fresh clone or a CI runner, the build falls back to ad-hoc
 signing and says so. Overriding `CODESIGN_IDENTITY` makes the identity required:
-if the named certificate is missing, expired, rejected, or the keychain listing
-cannot be parsed, the build fails instead of silently dropping to ad-hoc and
+if the named certificate is missing, expired, or rejected, the build fails
+instead of silently dropping to ad-hoc and
 losing the grant. `make CODESIGN_IDENTITY=- build` selects ad-hoc signing
 explicitly.
 

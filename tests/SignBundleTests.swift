@@ -286,13 +286,49 @@ func registerSignBundleTests() {
         }
     }
 
-    TestRunner.add("fails rather than signing ad-hoc when the listing cannot be parsed") {
+    TestRunner.add("resolves a requested identity that differs only in case") {
         do {
             let output = """
             Policy: Code Signing
               Matching identities
-              1) CopyQmac Local Code Signing (something new)
+              1) 4444444444444444444444444444444444444444 "CopyQmac Local Code Signing" (CSSMERR_TP_NOT_TRUSTED)
                  1 identities found
+
+              Valid identities only
+                 0 valid identities found
+            """
+            let fixture = try makeFixture(securityOutput: output)
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                identityArg: "copyqmac local code signing",
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectEqual(result.exitCode, 0, "keychain name matching is case-insensitive: \(result.stderr)")
+            let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
+                .split(separator: "\n")
+                .map(String.init)
+            expectEqual(args, ["--force", "--sign", "4444444444444444444444444444444444444444", fixture.bundle.path], "must sign with the resolved SHA-1")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("ignores a similarly named certificate and falls back to ad-hoc") {
+        do {
+            let output = """
+            Policy: Code Signing
+              Matching identities
+              1) 5555555555555555555555555555555555555555 "CopyQmac Local Code Signing Old" (CSSMERR_TP_NOT_TRUSTED)
+                 1 identities found
+
+              Valid identities only
+                 0 valid identities found
             """
             let fixture = try makeFixture(securityOutput: output)
             defer { fixture.remove() }
@@ -305,8 +341,11 @@ func registerSignBundleTests() {
                 ]
             )
 
-            expectNotEqual(result.exitCode, 0, "an unparseable listing that names the identity must fail")
-            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
+            expectEqual(result.exitCode, 0, "a related but different certificate is not the requested one: \(result.stderr)")
+            let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
+                .split(separator: "\n")
+                .map(String.init)
+            expectEqual(args, ["--force", "--sign", "-", fixture.bundle.path], "must fall back to ad-hoc '-'")
         } catch {
             TestRunner.fail("test setup failed: \(error)")
         }
