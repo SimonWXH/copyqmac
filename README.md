@@ -128,8 +128,8 @@ only.
 - The Swift toolchain and macOS SDK. The Command Line Tools are enough: a full Xcode
   installation is neither needed to build, sign and run the app, nor needed for the
   test suite.
-- No Apple Developer account. Local builds and published releases are signed
-  ad hoc.
+- No Apple Developer account. Local builds sign with a self-signed identity when one
+  is installed, and are ad hoc otherwise; published releases are ad hoc.
 - Accessibility permission is optional, and only needed for automatic paste-back.
 
 ## Installation
@@ -172,8 +172,11 @@ rm -rf /Applications/CopyQmac.app
 ditto build/CopyQmac.app /Applications/CopyQmac.app
 ```
 
-Because the bundle is signed ad hoc, macOS ties the Accessibility grant to the exact
-binary, so every rebuild or update needs it re-established; [Granting
+With the local self-signed signing identity installed, `make build` signs every
+build with the same code identity, so the Accessibility grant survives a
+reinstall. Downloaded releases, and builds on a machine without that
+certificate, are signed ad hoc, which ties the grant to the exact binary, so
+every rebuild or update needs it re-established; [Granting
 Accessibility](docs/build.md#granting-accessibility) has the steps.
 
 [`docs/build.md`](docs/build.md) covers the build in more detail, and [`docs/architecture.md`](docs/architecture.md) describes

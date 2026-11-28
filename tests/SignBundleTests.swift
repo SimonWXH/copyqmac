@@ -1,6 +1,7 @@
 // Bundle signing script tests: local identity resolution, trusted/untrusted
-// selection, ad-hoc fallback when absent, explicit ad-hoc override, and
-// verification of a real ad-hoc signed bundle.
+// selection, ad-hoc fallback only when the default identity is not installed,
+// hard failure for a requested or present-but-unusable identity, explicit
+// ad-hoc override, and verification of a real ad-hoc signed bundle.
 
 import Foundation
 
@@ -179,7 +180,41 @@ func registerSignBundleTests() {
         }
     }
 
-    TestRunner.add("falls back to ad-hoc when identity is absent or only expired") {
+    TestRunner.add("signs ad-hoc when the default identity is not installed") {
+        do {
+            let output = """
+            Policy: Code Signing
+              Matching identities
+              1) 9999999999999999999999999999999999999999 "Unrelated Local Signing" (CSSMERR_TP_NOT_TRUSTED)
+                 1 identities found
+
+              Valid identities only
+                 0 valid identities found
+            """
+            let fixture = try makeFixture(securityOutput: output)
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectEqual(result.exitCode, 0, "sign-bundle.sh should fall back cleanly: \(result.stderr)")
+            let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
+                .split(separator: "\n")
+                .map(String.init)
+            expectEqual(args, ["--force", "--sign", "-", fixture.bundle.path], "must fall back to ad-hoc '-'")
+            expect(result.stdout.contains("falling back to ad-hoc"), "stdout must report ad-hoc fallback: \(result.stdout)")
+            expect(result.stdout.contains("(ad-hoc)"), "stdout must clearly say (ad-hoc): \(result.stdout)")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("fails instead of falling back when the default identity is expired") {
         do {
             let output = """
             Policy: Code Signing
@@ -195,6 +230,27 @@ func registerSignBundleTests() {
 
             let result = runSignScript(
                 bundlePath: fixture.bundle.path,
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectNotEqual(result.exitCode, 0, "an unusable installed identity must fail the build")
+            expect(result.stderr.contains("is not usable"), "stderr must explain the unusable identity: \(result.stderr)")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("fails when an explicitly requested identity is not installed") {
+        do {
+            let fixture = try makeFixture(securityOutput: "")
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
                 identityArg: "CopyQmac Local Code Signing",
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
@@ -202,13 +258,55 @@ func registerSignBundleTests() {
                 ]
             )
 
-            expectEqual(result.exitCode, 0, "sign-bundle.sh should fall back cleanly")
-            let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
-                .split(separator: "\n")
-                .map(String.init)
-            expectEqual(args, ["--force", "--sign", "-", fixture.bundle.path], "must fall back to ad-hoc '-'")
-            expect(result.stdout.contains("falling back to ad-hoc"), "stdout must report ad-hoc fallback: \(result.stdout)")
-            expect(result.stdout.contains("(ad-hoc)"), "stdout must clearly say (ad-hoc): \(result.stdout)")
+            expectNotEqual(result.exitCode, 0, "a requested identity must not degrade to ad-hoc")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("fails rather than signing ad-hoc when the keychain query fails") {
+        do {
+            let fixture = try makeFixture(securityOutput: "", failSecurity: true)
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectNotEqual(result.exitCode, 0, "a failed keychain query is not an absent identity")
+            expect(result.stderr.contains("find-identity"), "stderr must name the failed query: \(result.stderr)")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("fails rather than signing ad-hoc when the listing cannot be parsed") {
+        do {
+            let output = """
+            Policy: Code Signing
+              Matching identities
+              1) CopyQmac Local Code Signing (something new)
+                 1 identities found
+            """
+            let fixture = try makeFixture(securityOutput: output)
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectNotEqual(result.exitCode, 0, "an unparseable listing that names the identity must fail")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
         } catch {
             TestRunner.fail("test setup failed: \(error)")
         }

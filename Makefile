@@ -28,6 +28,9 @@ SDK               ?= $(shell xcrun --show-sdk-path)
 SWIFTC            ?= swiftc
 CODESIGN          ?= codesign
 CODESIGN_IDENTITY ?= CopyQmac Local Code Signing
+# Only an identity the user set carries the requirement that it must resolve; the
+# Makefile default falls back to ad-hoc signing on hosts without the certificate.
+CODESIGN_IDENTITY_EXPLICIT := $(if $(filter file undefined,$(origin CODESIGN_IDENTITY)),,1)
 
 SWIFT_FLAGS := -target $(TARGET) -sdk $(SDK) -swift-version 5 -O -g -lz
 
@@ -75,7 +78,7 @@ all: build
 ## Compile the app and CopyQSync module, then assemble, assert, and sign the app bundle.
 build: $(APP_BINARY) $(CONTENTS)/Info.plist stage-resources $(SYNC_LIBRARY)
 	@tools/assert-bundle-resources.sh $(BUNDLE)
-	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(BUNDLE) "$(CODESIGN_IDENTITY)"
+	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(BUNDLE) $(if $(CODESIGN_IDENTITY_EXPLICIT),"$(CODESIGN_IDENTITY)")
 	@echo "Built $(BUNDLE)"
 
 # Compile outside the bundle so the .dSYM and any other side products do not

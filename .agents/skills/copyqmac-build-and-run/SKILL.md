@@ -10,9 +10,9 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 ## Build
 
 - There is no Xcode project and no `xcodebuild`; use the Xcode Command Line Tools `swiftc` and the macOS 26 SDK.
-- `make build` compiles `core/*.swift`, `core/CopyQSync/Sources/CopyQSync/*.swift`, and `app/*.swift` in Swift 5 language mode, links system zlib with `-lz`, stages the binary at `build/CopyQmac-bin`, assembles and ad-hoc signs `build/CopyQmac.app`.
+- `make build` compiles `core/*.swift`, `core/CopyQSync/Sources/CopyQSync/*.swift`, and `app/*.swift` in Swift 5 language mode, links system zlib with `-lz`, stages the binary at `build/CopyQmac-bin`, assembles `build/CopyQmac.app`, and signs it with the local `CODESIGN_IDENTITY` when installed, ad hoc otherwise.
 - Staging the binary outside the bundle keeps the `.dSYM` and other side products out of the sealed signed app.
-- `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, and `ARCH` are overridable; defaults derive from `uname -m` and `xcrun --show-sdk-path`.
+- `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`, and `ARCH` are overridable; defaults derive from `uname -m` and `xcrun --show-sdk-path`.
 - `app/Info.plist` must stay in step with the Makefile's `APP_NAME`: bundle id `local.copyqmac.app`, executable `CopyQmac`, package type `APPL`, and `LSUIElement` true.
 - `make test` runs the headless suites; a few layout suites need a window server. Details of the suites stay in `docs/build.md`.
 
@@ -31,9 +31,11 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 
 ## Signing
 
-- Sign ad hoc only with `codesign --force --sign -`, the invocation `make build` already uses.
-- No Apple Developer account and no notarization; first-launch Gatekeeper steps for downloaded builds belong in `.github/release-notes.md`.
-- A stable self-signed signing identity was proposed and rejected, so do not reintroduce it; every rebuild is a new code identity and needs a fresh grant.
+- `make build` signs through `tools/sign-bundle.sh`: with the local self-signed identity `CopyQmac Local Code Signing` when it is installed in the keychain, and ad hoc otherwise.
+- The local identity keeps the leaf-certificate designated requirement constant across rebuilds, so the Accessibility grant survives a reinstall; macOS reports that certificate as untrusted, which still produces a valid signature and is not a reason to avoid it.
+- An identity given explicitly, either as `CODESIGN_IDENTITY=<name>` or as the script's second argument, must resolve, or the build fails; `make CODESIGN_IDENTITY=- build` selects ad hoc signing on purpose.
+- Do not turn a missing or unusable identity back into a silent ad-hoc signature: that is the failure mode that drops the grant.
+- No Apple Developer account and no notarization; downloaded release builds are ad hoc, and their first-launch steps belong in `.github/release-notes.md`.
 
 ## The Accessibility grant
 
@@ -45,7 +47,7 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 
 ## Re-grant after a rebuild
 
-- Because the grant follows the ad-hoc signature, macOS leaves the old entry switched on while refusing the new binary; toggling that entry off and on does not transfer the grant.
+- Under an ad-hoc signature (downloaded releases, and builds on a machine without the local identity), the grant follows the ad-hoc signature: macOS leaves the old entry switched on while refusing the new binary, and toggling that entry off and on does not transfer the grant. A build signed with the local identity keeps the grant.
 - Open System Settings ▸ Privacy & Security ▸ Accessibility, select **CopyQmac**, and remove it with the minus button.
 - Add the app back with the plus button, choosing `/Applications/CopyQmac.app`, or use the app's orange status-bar item to register the current binary and open the pane.
 - Return to the app; the banner clears on activation or the next paste and the status-bar item goes with it.
@@ -60,4 +62,4 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 ## Bounds
 
 - Do not synthesize mouse or keyboard input into the live desktop outside the app's own paste path.
-- Do not change signing to skip the re-grant, and leave the release-note wording about ad-hoc builds untouched.
+- Do not remove the local identity signing path or let a missing identity degrade silently to ad hoc, and leave the release-note wording about ad-hoc builds untouched.

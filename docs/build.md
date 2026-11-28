@@ -21,7 +21,8 @@ typecheck against this SDK
 ## No Apple Developer account needed
 
 Local personal use needs no Apple Developer Program membership and no Team ID.
-An app bundle can be signed ad hoc:
+Local builds sign with a self-signed certificate when one is installed in the
+keychain, and an app bundle can always be signed ad hoc:
 
 ```sh
 codesign --force --sign - CopyQmac.app
@@ -50,8 +51,9 @@ in the menu bar without a Dock icon while no window is open), prunes and install
 app resources from `resources/` into `Contents/Resources` (asserting that the
 staged resources are exactly the tree's, so neither a file the tree no longer
 has, nor a source resource that failed to copy or whose bundled copy differs
-from it, reaches the signature), and signs the bundle last (using
-`CODESIGN_IDENTITY` when present in the keychain, or ad hoc otherwise). The app and
+from it, reaches the signature), and signs the bundle last (with the local
+`CODESIGN_IDENTITY` when it is installed in the keychain, or ad hoc otherwise,
+see [Granting Accessibility](#granting-accessibility)). The app and
 test binaries link the system zlib (`-lz`) for flavour compression; macOS ships
 it, so nothing extra needs installing. The binary is staged outside the bundle
 first so the `.dSYM` is not sealed inside the signed app. `make run` opens the
@@ -143,10 +145,15 @@ the switch already looks on, and has a button to the pane. It fades out after a
 few seconds; while the permission is still missing, the status-bar item takes
 over as the persistent explanation.
 
-When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is present in
-the keychain, `make build` signs with it so the designated requirement stays
-constant across rebuilds and preserves the Accessibility grant; otherwise the
-build falls back to ad-hoc signing (`-`).
+When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is installed in
+the keychain, `make build` signs with it, so the designated requirement stays
+constant across rebuilds and preserves the Accessibility grant. Without that
+certificate, as on a fresh clone or a CI runner, the build falls back to ad-hoc
+signing and says so. Overriding `CODESIGN_IDENTITY` makes the identity required:
+if the named certificate is missing, expired, rejected, or the keychain listing
+cannot be parsed, the build fails instead of silently dropping to ad-hoc and
+losing the grant. `make CODESIGN_IDENTITY=- build` selects ad-hoc signing
+explicitly.
 
 A terminal that already has Accessibility is the other way this can look broken:
 such an app inherits the trust, so macOS never prompts - see
@@ -490,8 +497,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   name when the bundle holds a stale or untracked resource, a source resource
   never reached it, or a bundled copy differs from its source
 - bundle signing helper (`tools/sign-bundle.sh`): local identity resolution
-  (trusted and untrusted self-signed), ad-hoc fallback when absent or expired,
-  explicit `-` override, and strict verification of an ad-hoc signed bundle
+  (trusted and untrusted self-signed), ad-hoc fallback only when the default
+  identity is not installed, hard failure for a requested or present-but-unusable
+  identity, explicit `-` override, and strict verification of an ad-hoc signed
+  bundle
 
 `make test` additionally runs the same script against `build/CopyQmac.app` when
 that bundle exists, so a stale or half-staged bundle fails the test target as

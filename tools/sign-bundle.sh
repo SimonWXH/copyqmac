@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 #
-# Signs an app bundle using a configured local signing identity when available
-# in the keychain, falling back to ad-hoc signing (`-`) when the identity is
-# absent (e.g., on CI runners or fresh clones).
+# Signs an app bundle with the local code-signing identity, or ad-hoc (`-`).
 #
 # Usage:
 #   tools/sign-bundle.sh <bundle-path> [identity]
 #
+# Without an identity argument the default identity is used and the script
+# falls back to ad-hoc signing when it is not installed, which keeps fresh
+# clones, CI runners, and release packaging working. An identity passed as the
+# second argument is required: if it cannot be used, the build fails instead of
+# silently producing an ad-hoc signature that drops the Accessibility grant.
+#
 # Environment overrides:
 #   CODESIGN           codesign executable (default: codesign)
-#   CODESIGN_IDENTITY  signing identity name, 40-hex SHA-1, or '-' for ad-hoc
+#   CODESIGN_IDENTITY  default identity name, 40-hex SHA-1, or '-' for ad-hoc
 #                      (default: CopyQmac Local Code Signing)
 #   SECURITY           security executable (default: security)
 
@@ -25,8 +29,10 @@ codesign_bin="${CODESIGN:-codesign}"
 security_bin="${SECURITY:-security}"
 if [ "$#" -ge 2 ]; then
     identity="$2"
+    identity_required=1
 else
     identity="${CODESIGN_IDENTITY-CopyQmac Local Code Signing}"
+    identity_required=0
 fi
 
 if [ -z "${identity}" ] || [ "${identity}" = "-" ]; then
@@ -38,7 +44,10 @@ fi
 # Query matching code-signing identities without `-v`, because local self-signed
 # certificates carry CSSMERR_TP_NOT_TRUSTED until explicitly trusted yet produce
 # valid signatures with a stable leaf-certificate designated requirement.
-identity_output="$("${security_bin}" find-identity -p codesigning 2>/dev/null || true)"
+if ! identity_output="$("${security_bin}" find-identity -p codesigning 2>/dev/null)"; then
+    echo "error: '${security_bin} find-identity -p codesigning' failed, so signing identity \"${identity}\" cannot be resolved" >&2
+    exit 1
+fi
 
 resolved_sha1="$(
     printf '%s\n' "${identity_output}" | awk -v target="${identity}" '
@@ -101,8 +110,14 @@ resolved_sha1="$(
 if [ -n "${resolved_sha1}" ]; then
     "${codesign_bin}" --force --sign "${resolved_sha1}" "${bundle}"
     echo "Signed ${bundle} with local identity \"${identity}\" (${resolved_sha1})"
-else
-    echo "Signing identity \"${identity}\" not found in keychain; falling back to ad-hoc signature"
-    "${codesign_bin}" --force --sign - "${bundle}"
-    echo "Signed ${bundle} (ad-hoc)"
+    exit 0
 fi
+
+if [ "${identity_required}" = "1" ] || printf '%s\n' "${identity_output}" | grep -qiF -- "${identity}"; then
+    echo "error: signing identity \"${identity}\" is not usable (expired, rejected, or the keychain listing could not be parsed); refusing to sign ad-hoc and drop the Accessibility grant" >&2
+    exit 1
+fi
+
+echo "Signing identity \"${identity}\" not found in keychain; falling back to ad-hoc, which loses the Accessibility grant on the next reinstall"
+"${codesign_bin}" --force --sign - "${bundle}"
+echo "Signed ${bundle} (ad-hoc)"
