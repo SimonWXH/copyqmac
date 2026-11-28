@@ -1,7 +1,7 @@
 // Bundle signing script tests: local identity resolution, trusted/untrusted
-// selection, ad-hoc fallback only when the default identity is not installed,
-// hard failure for a requested or present-but-unusable identity, explicit
-// ad-hoc override, and verification of a real ad-hoc signed bundle.
+// selection, ad-hoc fallback only when the passed identity is not installed and
+// not required, hard failure for a required or present-but-unusable identity,
+// explicit ad-hoc override, and verification of a real ad-hoc signed bundle.
 
 import Foundation
 
@@ -196,6 +196,7 @@ func registerSignBundleTests() {
 
             let result = runSignScript(
                 bundlePath: fixture.bundle.path,
+                identityArg: "CopyQmac Local Code Signing",
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
                     "CODESIGN": fixture.mockCodesign.path,
@@ -230,6 +231,7 @@ func registerSignBundleTests() {
 
             let result = runSignScript(
                 bundlePath: fixture.bundle.path,
+                identityArg: "CopyQmac Local Code Signing",
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
                     "CODESIGN": fixture.mockCodesign.path,
@@ -255,6 +257,7 @@ func registerSignBundleTests() {
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
                     "CODESIGN": fixture.mockCodesign.path,
+                    "CODESIGN_IDENTITY_REQUIRED": "1",
                 ]
             )
 
@@ -272,6 +275,7 @@ func registerSignBundleTests() {
 
             let result = runSignScript(
                 bundlePath: fixture.bundle.path,
+                identityArg: "CopyQmac Local Code Signing",
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
                     "CODESIGN": fixture.mockCodesign.path,
@@ -335,6 +339,7 @@ func registerSignBundleTests() {
 
             let result = runSignScript(
                 bundlePath: fixture.bundle.path,
+                identityArg: "CopyQmac Local Code Signing",
                 envOverrides: [
                     "SECURITY": fixture.mockSecurity.path,
                     "CODESIGN": fixture.mockCodesign.path,
@@ -392,6 +397,27 @@ func registerSignBundleTests() {
 
             expectNotEqual(result.exitCode, 0, "empty identity argument must fail")
             expect(result.stderr.contains("cannot be empty"), "stderr must explain empty identity: \(result.stderr)")
+            expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
+        } catch {
+            TestRunner.fail("test setup failed: \(error)")
+        }
+    }
+
+    TestRunner.add("fails when no identity argument is given instead of inventing one") {
+        do {
+            let fixture = try makeFixture(securityOutput: "")
+            defer { fixture.remove() }
+
+            let result = runSignScript(
+                bundlePath: fixture.bundle.path,
+                envOverrides: [
+                    "SECURITY": fixture.mockSecurity.path,
+                    "CODESIGN": fixture.mockCodesign.path,
+                ]
+            )
+
+            expectNotEqual(result.exitCode, 0, "the identity argument is required")
+            expect(result.stderr.contains("is required"), "stderr must explain the missing identity: \(result.stderr)")
             expect(!FileManager.default.fileExists(atPath: fixture.argsLog.path), "codesign must not run at all")
         } catch {
             TestRunner.fail("test setup failed: \(error)")

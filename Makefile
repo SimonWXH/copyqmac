@@ -78,7 +78,7 @@ all: build
 ## Compile the app and CopyQSync module, then assemble, assert, and sign the app bundle.
 build: $(APP_BINARY) $(CONTENTS)/Info.plist stage-resources $(SYNC_LIBRARY)
 	@tools/assert-bundle-resources.sh $(BUNDLE)
-	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(BUNDLE) $(if $(CODESIGN_IDENTITY_EXPLICIT),"$(CODESIGN_IDENTITY)")
+	@CODESIGN="$(CODESIGN)" CODESIGN_IDENTITY_REQUIRED="$(CODESIGN_IDENTITY_EXPLICIT)" tools/sign-bundle.sh $(BUNDLE) "$(CODESIGN_IDENTITY)"
 	@echo "Built $(BUNDLE)"
 
 # Compile outside the bundle so the .dSYM and any other side products do not

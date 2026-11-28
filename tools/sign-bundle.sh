@@ -3,19 +3,21 @@
 # Signs an app bundle with the local code-signing identity, or ad-hoc (`-`).
 #
 # Usage:
-#   tools/sign-bundle.sh <bundle-path> [identity]
+#   tools/sign-bundle.sh <bundle-path> <identity>
 #
-# Without an identity argument the default identity is used; the script falls
-# back to ad-hoc signing when no certificate of that name is installed, which
-# keeps fresh clones and CI runners working. A certificate that is installed
-# under that name but unusable (expired or rejected) stops the build, as does an
-# identity passed as the second argument that cannot be used: the script never
-# silently produces an ad-hoc signature that drops the Accessibility grant.
-# Pass `-` to sign ad hoc explicitly.
+# The identity argument is required and is the only source of the name: the
+# script never invents one. Without CODESIGN_IDENTITY_REQUIRED=1 it falls back
+# to ad-hoc signing when no certificate of that name is installed, which keeps
+# fresh clones and CI runners working. A certificate that is installed under
+# that name but unusable (expired or rejected) stops the build, as does an
+# identity marked required with CODESIGN_IDENTITY_REQUIRED=1 that cannot be
+# used: the script never silently produces an ad-hoc signature that drops the
+# Accessibility grant. Pass `-` to sign ad hoc explicitly.
 #
 # Environment overrides:
-#   CODESIGN           codesign executable (default: codesign)
-#   SECURITY           security executable (default: security)
+#   CODESIGN                     codesign executable (default: codesign)
+#   SECURITY                     security executable (default: security)
+#   CODESIGN_IDENTITY_REQUIRED   fail instead of falling back to ad-hoc (default: 0)
 
 set -euo pipefail
 
@@ -27,13 +29,8 @@ fi
 
 codesign_bin="${CODESIGN:-codesign}"
 security_bin="${SECURITY:-security}"
-if [ "$#" -ge 2 ]; then
-    identity="$2"
-    identity_required=1
-else
-    identity="CopyQmac Local Code Signing"
-    identity_required=0
-fi
+identity="${2:-}"
+identity_required="${CODESIGN_IDENTITY_REQUIRED:-0}"
 
 if [ "${identity}" = "-" ]; then
     "${codesign_bin}" --force --sign - "${bundle}"
@@ -42,7 +39,7 @@ if [ "${identity}" = "-" ]; then
 fi
 
 if [ -z "${identity}" ]; then
-    echo "error: signing identity name cannot be empty (pass '-' for ad-hoc signing)" >&2
+    echo "error: a signing identity name is required and cannot be empty (pass '-' for ad-hoc signing)" >&2
     exit 1
 fi
 

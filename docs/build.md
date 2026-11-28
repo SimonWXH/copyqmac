@@ -522,10 +522,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   name when the bundle holds a stale or untracked resource, a source resource
   never reached it, or a bundled copy differs from its source
 - bundle signing helper (`tools/sign-bundle.sh`): local identity resolution
-  (trusted and untrusted self-signed), ad-hoc fallback only when the default
-  identity is not installed, hard failure for a requested or present-but-unusable
-  identity, explicit `-` override, and strict verification of an ad-hoc signed
-  bundle
+  (trusted and untrusted self-signed), ad-hoc fallback only when an
+  unrequested identity is not installed, hard failure for a required or
+  present-but-unusable identity, explicit `-` override, and strict verification
+  of an ad-hoc signed bundle
 
 `make test` additionally runs `tools/assert-bundle-resources.sh` against
 `build/CopyQmac.app` when that bundle exists, so a stale or half-staged bundle
