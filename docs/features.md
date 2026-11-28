@@ -127,7 +127,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   builds on a machine without that certificate) tie the grant to the exact
   binary, so every rebuild or update needs it re-established; see
   [Granting Accessibility](build.md#granting-accessibility). The banner explains
-  this and offers a button that opens the pane.
+  the remove-and-add step for builds whose signature changed, and offers a
+  button that opens the pane.
 - **Paste as Plain Text.** Item ▸ Paste as Plain Text and the global ⇧⌘V
   shortcut paste only text, dropping every rich flavour. While the CopyQmac
   window is open and an item is selected the shortcut uses that entry: its

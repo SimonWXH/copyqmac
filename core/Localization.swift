@@ -1049,7 +1049,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
         // Runtime Failures and Status Bar Notices
         case .failureAccessibilityPermission:
-            return "Copied to the clipboard. CopyQmac needs Accessibility permission to paste automatically. In System Settings ▸ Privacy & Security ▸ Accessibility, switch CopyQmac on. CopyQmac is signed locally, so every rebuild is a new binary: if CopyQmac is already listed there, select it, remove it with \u{2212}, then add /Applications/CopyQmac.app back with + (or use the Open System Settings\u{2026} button on this message). The entry is ready for a manual \u{2318}V."
+            return "Copied to the clipboard. CopyQmac needs Accessibility permission to paste automatically. In System Settings ▸ Privacy & Security ▸ Accessibility, switch CopyQmac on. CopyQmac is signed locally, so macOS treats it as a new binary only when its signature changes (an ad-hoc build, or the first switch to the signed identity): if CopyQmac is already listed there, select it, remove it with \u{2212}, then add /Applications/CopyQmac.app back with + (or use the Open System Settings\u{2026} button on this message). The entry is ready for a manual \u{2318}V."
         case .failureAccessibilityPermissionStaleGrant:
             return "Copied to the clipboard. CopyQmac needs Accessibility permission to paste automatically, but macOS still treats this build as untrusted even though System Settings may show CopyQmac switched on: that switch belongs to an older binary. In System Settings ▸ Privacy & Security ▸ Accessibility, select CopyQmac, remove it with \u{2212}, then add /Applications/CopyQmac.app back with + (or use the Open System Settings\u{2026} button on this message), then return to the app. The entry is ready for a manual \u{2318}V."
         case .failureFocusPreviousApp:
@@ -2188,7 +2188,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
         // Runtime Failures and Status Bar Notices
         case .failureAccessibilityPermission:
-            return "已拷贝到剪贴板。CopyQmac 需要辅助功能权限才能自动粘贴。请在“系统设置 ▸ 隐私与安全性 ▸ 辅助功能”中开启 CopyQmac。CopyQmac 为本地签名，每次重新构建都是新的二进制文件：如果其中已列出 CopyQmac，请选中它，点击 \u{2212} 移除，然后点击 + 重新添加 /Applications/CopyQmac.app（或使用此消息上的“打开系统设置…”按钮）。该条目已就绪，可手动使用 \u{2318}V 粘贴。"
+            return "已拷贝到剪贴板。CopyQmac 需要辅助功能权限才能自动粘贴。请在“系统设置 ▸ 隐私与安全性 ▸ 辅助功能”中开启 CopyQmac。CopyQmac 使用本地签名，只有当签名发生变化（使用临时签名的构建，或首次切换到身份签名）时，macOS 才会把它当作新的二进制文件：如果其中已列出 CopyQmac，请选中它，点击 \u{2212} 移除，然后点击 + 重新添加 /Applications/CopyQmac.app（或使用此消息上的“打开系统设置…”按钮）。该条目已就绪，可手动使用 \u{2318}V 粘贴。"
         case .failureAccessibilityPermissionStaleGrant:
             return "已拷贝到剪贴板。CopyQmac 需要辅助功能权限才能自动粘贴，但 macOS 仍将此构建视为不受信任，即使系统设置中可能显示 CopyQmac 已开启：该开关属于旧的二进制文件。请在“系统设置 ▸ 隐私与安全性 ▸ 辅助功能”中选中 CopyQmac，点击 \u{2212} 移除，然后点击 + 重新添加 /Applications/CopyQmac.app（或使用此消息上的“打开系统设置…”按钮），然后返回应用。该条目已就绪，可手动使用 \u{2318}V 粘贴。"
         case .failureFocusPreviousApp:

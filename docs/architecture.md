@@ -939,7 +939,8 @@ invalidates it even though the System Settings toggle still looks on. Switching 
 again does not transfer the grant; selecting `CopyQmac`, removing it with
 **−**, adding `CopyQmac.app` back with **+** (the app's own status-bar
 Accessibility item registers the current binary), and returning to the app does.
-The orange banner explains this and links to the pane.
+The orange banner explains the remove-and-add step for builds whose signature
+changed and links to the pane.
 
 ## Hotkey choice
 
