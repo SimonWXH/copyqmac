@@ -5,12 +5,13 @@
 # Usage:
 #   tools/sign-bundle.sh <bundle-path> [identity]
 #
-# Without an identity argument the default identity is used and the script
-# falls back to ad-hoc signing when it is not installed, which keeps fresh
-# clones and CI runners working. An identity passed as the second argument is
-# required: if it cannot be used, the build fails instead of silently producing
-# an ad-hoc signature that drops the Accessibility grant. Pass `-` to sign ad
-# hoc explicitly.
+# Without an identity argument the default identity is used; the script falls
+# back to ad-hoc signing when no certificate of that name is installed, which
+# keeps fresh clones and CI runners working. A certificate that is installed
+# under that name but unusable (expired or rejected) stops the build, as does an
+# identity passed as the second argument that cannot be used: the script never
+# silently produces an ad-hoc signature that drops the Accessibility grant.
+# Pass `-` to sign ad hoc explicitly.
 #
 # Environment overrides:
 #   CODESIGN           codesign executable (default: codesign)
