@@ -22,11 +22,12 @@ VERSION       := $(shell tr -d '[:space:]' < $(VERSION_FILE) 2>/dev/null)
 ICON          := AppIcon.icns
 ICON_SOURCE   := resources/$(ICON)
 
-ARCH      ?= $(shell uname -m)
-TARGET    ?= $(ARCH)-apple-macosx26.0
-SDK       ?= $(shell xcrun --show-sdk-path)
-SWIFTC    ?= swiftc
-CODESIGN  ?= codesign
+ARCH              ?= $(shell uname -m)
+TARGET            ?= $(ARCH)-apple-macosx26.0
+SDK               ?= $(shell xcrun --show-sdk-path)
+SWIFTC            ?= swiftc
+CODESIGN          ?= codesign
+CODESIGN_IDENTITY ?= CopyQmac Local Code Signing
 
 SWIFT_FLAGS := -target $(TARGET) -sdk $(SDK) -swift-version 5 -O -g -lz
 
@@ -74,7 +75,7 @@ all: build
 ## Compile the app and CopyQSync module, then assemble, assert, and sign the app bundle.
 build: $(APP_BINARY) $(CONTENTS)/Info.plist stage-resources $(SYNC_LIBRARY)
 	@tools/assert-bundle-resources.sh $(BUNDLE)
-	@$(CODESIGN) --force --sign - $(BUNDLE)
+	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(BUNDLE) "$(CODESIGN_IDENTITY)"
 	@echo "Built $(BUNDLE)"
 
 # Compile outside the bundle so the .dSYM and any other side products do not

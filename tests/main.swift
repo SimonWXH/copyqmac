@@ -60,6 +60,7 @@ registerTabContextMenuTests()
 registerEntryDragTests()
 registerEntryFilePromiseTests()
 registerBundleResourcesTests()
+registerSignBundleTests()
 
 print("CopyQmac core tests")
 TestRunner.run()

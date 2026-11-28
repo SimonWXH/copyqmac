@@ -50,7 +50,8 @@ in the menu bar without a Dock icon while no window is open), prunes and install
 app resources from `resources/` into `Contents/Resources` (asserting that the
 staged resources are exactly the tree's, so neither a file the tree no longer
 has, nor a source resource that failed to copy or whose bundled copy differs
-from it, reaches the signature), and ad-hoc signs the bundle last. The app and
+from it, reaches the signature), and signs the bundle last (using
+`CODESIGN_IDENTITY` when present in the keychain, or ad hoc otherwise). The app and
 test binaries link the system zlib (`-lz`) for flavour compression; macOS ships
 it, so nothing extra needs installing. The binary is staged outside the bundle
 first so the `.dSYM` is not sealed inside the signed app. `make run` opens the
@@ -121,12 +122,13 @@ its synthetic Command-V also counts as trust for the rest of the launch: the
 notice is retired and no further system dialog is requested, even if macOS keeps
 reporting the build as untrusted.
 
-The grant is recorded against the ad-hoc code signature, so it belongs to the
-exact binary that was in the pane when it was granted. Every `make build` (or app
-update) produces a new binary, and macOS keeps showing the old entry switched on
-while refusing the new one. Toggling that old entry off and on does **not**
-transfer the grant to the new binary. Re-establish it by removing and re-adding
-the app:
+Under ad-hoc signing (for example, downloaded releases or builds without a local
+signing certificate), the grant is recorded against the ad-hoc code signature, so
+it belongs to the exact binary that was in the pane when it was granted. Every
+ad-hoc `make build` (or app update) produces a new binary, and macOS keeps
+showing the old entry switched on while refusing the new one. Toggling that old
+entry off and on does **not** transfer the grant to the new binary. Re-establish
+it by removing and re-adding the app:
 
 1. Open System Settings ▸ Privacy & Security ▸ Accessibility.
 2. Select **CopyQmac** and remove it with the **−** button.
@@ -141,9 +143,10 @@ the switch already looks on, and has a button to the pane. It fades out after a
 few seconds; while the permission is still missing, the status-bar item takes
 over as the persistent explanation.
 
-An earlier commit on this branch tried a self-signed local signing identity to
-keep the grant across rebuilds; it was removed by the user's decision, so the
-build signs ad hoc and the grant is re-established after each update.
+When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is present in
+the keychain, `make build` signs with it so the designated requirement stays
+constant across rebuilds and preserves the Accessibility grant; otherwise the
+build falls back to ad-hoc signing (`-`).
 
 A terminal that already has Accessibility is the other way this can look broken:
 such an app inherits the trust, so macOS never prompts - see
@@ -153,8 +156,8 @@ such an app inherits the trust, so macOS never prompts - see
 
 ### Variables
 
-The Makefile accepts `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, and `ARCH`
-overrides. Defaults derive from `uname -m` and `xcrun --show-sdk-path`.
+The Makefile accepts `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`,
+and `ARCH` overrides. Defaults derive from `uname -m` and `xcrun --show-sdk-path`.
 
 ## Release flow and packaging
 
@@ -486,6 +489,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   resources that match the source tree, and failing loudly with the offending
   name when the bundle holds a stale or untracked resource, a source resource
   never reached it, or a bundled copy differs from its source
+- bundle signing helper (`tools/sign-bundle.sh`): local identity resolution
+  (trusted and untrusted self-signed), ad-hoc fallback when absent or expired,
+  explicit `-` override, and strict verification of an ad-hoc signed bundle
 
 `make test` additionally runs the same script against `build/CopyQmac.app` when
 that bundle exists, so a stale or half-staged bundle fails the test target as
