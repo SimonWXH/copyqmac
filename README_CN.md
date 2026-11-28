@@ -64,7 +64,7 @@ CopyQ Mac 是一个独立的 Swift 实现，它遵循 CopyQ 的操作行为，�
 
 - macOS 26 或更高版本，支持 Apple 芯片或 Intel 处理器。
 - Swift 工具链与 macOS SDK。仅需安装 Command Line Tools 即可：构建、签名、运行应用以及运行测试套件均无需安装完整的 Xcode。
-- 无需 Apple 开发者账号。本地安装了自签名身份时使用该身份签名，否则采用临时签名（ad-hoc 签名）；发行版均为临时签名。
+- 无需 Apple 开发者账号。本地安装了自签名身份时使用该身份签名，未安装时采用临时签名（ad-hoc 签名）；发行版均为临时签名。
 - 辅助功能（Accessibility）权限为可选项，仅在需要自动回贴时才需要开启。
 
 ## 构建

@@ -129,7 +129,7 @@ only.
   installation is neither needed to build, sign and run the app, nor needed for the
   test suite.
 - No Apple Developer account. Local builds sign with a self-signed identity when one
-  is installed, and are ad hoc otherwise; published releases are ad hoc.
+  is installed, and are ad hoc when it is absent; published releases are ad hoc.
 - Accessibility permission is optional, and only needed for automatic paste-back.
 
 ## Installation

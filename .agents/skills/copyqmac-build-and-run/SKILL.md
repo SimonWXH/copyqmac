@@ -12,7 +12,7 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 - There is no Xcode project and no `xcodebuild`; use the Xcode Command Line Tools `swiftc` and the macOS 26 SDK.
 - `make build` compiles `core/*.swift`, `core/CopyQSync/Sources/CopyQSync/*.swift`, and `app/*.swift` in Swift 5 language mode, links system zlib with `-lz`, stages the binary at `build/CopyQmac-bin`, assembles `build/CopyQmac.app`, and signs it with the local `CODESIGN_IDENTITY` when installed, ad hoc otherwise.
 - Staging the binary outside the bundle keeps the `.dSYM` and other side products out of the sealed signed app.
-- `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`, and `ARCH` are overridable; defaults derive from `uname -m` and `xcrun --show-sdk-path`.
+- `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`, and `ARCH` are overridable; `docs/build.md` lists the defaults.
 - `app/Info.plist` must stay in step with the Makefile's `APP_NAME`: bundle id `local.copyqmac.app`, executable `CopyQmac`, package type `APPL`, and `LSUIElement` true.
 - `make test` runs the headless suites; a few layout suites need a window server. Details of the suites stay in `docs/build.md`.
 
@@ -31,7 +31,7 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 
 ## Signing
 
-- `make build` signs through `tools/sign-bundle.sh`: with the local self-signed identity `CopyQmac Local Code Signing` when it is installed in the keychain, and ad hoc otherwise.
+- `make build` signs through `tools/sign-bundle.sh`: with the local self-signed identity `CopyQmac Local Code Signing` when it is installed in the keychain, and ad hoc otherwise. `docs/build.md#creating-a-local-signing-identity` has the one-time steps for creating that certificate.
 - The local identity keeps the leaf-certificate designated requirement constant across rebuilds, so the Accessibility grant survives ordinary reinstalls once granted for an identity-signed build (a first reinstall replacing an older ad-hoc copy still needs one remove-and-add); macOS reports that certificate as untrusted, which still produces a valid signature and passes `codesign --verify --strict`. A recreated certificate is a new leaf, so it is a new code identity and costs the same one-time remove-and-add.
 - If a certificate matching the default or an explicitly requested `CODESIGN_IDENTITY` is present in the keychain but expired or unusable, or if an explicitly requested identity is missing, the build fails; `make CODESIGN_IDENTITY=- build` selects ad hoc signing on purpose.
 - Do not turn an explicitly requested identity that is missing or unusable back into a silent ad-hoc signature: that is the failure mode that drops the grant. The default identity keeps its documented ad-hoc fallback, only when that certificate is absent from the keychain.

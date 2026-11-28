@@ -173,12 +173,13 @@ machine:
    **Valid for** to a long period such as 3650 days (or generate a self-signed
    cert with `basicConstraints=CA:FALSE`,
    `keyUsage=critical,digitalSignature`, `extendedKeyUsage=critical,codeSigning`
-   via `openssl req -x509 -days 3650 …` and import the `.p12` into
-   `login.keychain-db` with `security import … -T /usr/bin/codesign`). An
+   via `openssl req -x509 -days 3650 …`, export it with
+   `openssl pkcs12 -export …`, and import that `.p12` into `login.keychain-db`
+   with `security import … -T /usr/bin/codesign`). An
    expired certificate stops `make build`; a replacement certificate is a new
    code identity, so the long validity is what keeps the grant stable.
 2. Leave its trust settings at the default: it does **not** have to be marked
-   trusted in Keychain Access—signing with an untrusted self-signed certificate
+   trusted in Keychain Access - signing with an untrusted self-signed certificate
    still succeeds and `codesign --verify --strict` still passes.
 3. Confirm it is present with
    `security find-identity -p codesigning | grep "CopyQmac Local Code Signing"`
@@ -193,7 +194,9 @@ such an app inherits the trust, so macOS never prompts - see
 ### Variables
 
 The Makefile accepts `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`,
-and `ARCH` overrides. Defaults derive from `uname -m` and `xcrun --show-sdk-path`.
+and `ARCH` overrides. The toolchain defaults derive from `uname -m` and
+`xcrun --show-sdk-path`; `CODESIGN_IDENTITY` defaults to the
+`CopyQmac Local Code Signing` certificate name.
 
 ## Release flow and packaging
 
