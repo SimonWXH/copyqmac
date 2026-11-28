@@ -114,7 +114,7 @@ func registerSignBundleTests() {
             Policy: Code Signing
               Matching identities
               1) AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "Other App Local Signing" (CSSMERR_TP_NOT_TRUSTED)
-              2) F1F39EB109164673722015CA93FEF7757F13995F "CopyQmac Local Code Signing" (CSSMERR_TP_NOT_TRUSTED)
+              2) 6666666666666666666666666666666666666666 "CopyQmac Local Code Signing" (CSSMERR_TP_NOT_TRUSTED)
                  2 identities found
 
               Valid identities only
@@ -136,7 +136,7 @@ func registerSignBundleTests() {
             let args = try String(contentsOf: fixture.argsLog, encoding: .utf8)
                 .split(separator: "\n")
                 .map(String.init)
-            expectEqual(args, ["--force", "--sign", "F1F39EB109164673722015CA93FEF7757F13995F", fixture.bundle.path], "must sign with resolved SHA-1")
+            expectEqual(args, ["--force", "--sign", "6666666666666666666666666666666666666666", fixture.bundle.path], "must sign with resolved SHA-1")
             expect(result.stdout.contains("local identity \"CopyQmac Local Code Signing\""), "stdout must report local signing: \(result.stdout)")
             expect(!result.stdout.contains("ad-hoc"), "stdout must not mention ad-hoc when locally signed: \(result.stdout)")
         } catch {
