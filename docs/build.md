@@ -151,14 +151,16 @@ constant across rebuilds and ordinary reinstalls preserve the Accessibility
 grant. If a previously installed `/Applications/CopyQmac.app` was signed ad hoc,
 switching to the identity-signed build for the **first** time still requires
 the one-time remove-with-**−** and add-with-**+** above because the existing
-grant belongs to the old ad-hoc signature. Without that certificate in the
-keychain, as on a fresh clone or a CI runner, the default build falls back to
-ad-hoc signing by design and prints that it did. If a certificate matching
-`CODESIGN_IDENTITY` (including the default name) is present in the keychain but
-expired, revoked, or rejected, or if `CODESIGN_IDENTITY` was overridden to a
-missing identity, the build fails instead of silently dropping to ad-hoc and
-losing the grant. `make CODESIGN_IDENTITY=- build` selects ad-hoc signing
-explicitly.
+grant belongs to the old ad-hoc signature. Recreating the certificate - for
+example after it expires - also produces a new leaf and therefore a new code
+identity, so it costs that same one-time remove-and-add. Without that
+certificate in the keychain, as on a fresh clone or a CI runner, the default
+build falls back to ad-hoc signing by design and prints that it did. If a
+certificate matching `CODESIGN_IDENTITY` (including the default name) is
+present in the keychain but expired, revoked, or rejected, or if
+`CODESIGN_IDENTITY` was overridden to a missing identity, the build fails
+instead of silently dropping to ad-hoc and losing the grant.
+`make CODESIGN_IDENTITY=- build` selects ad-hoc signing explicitly.
 
 #### Creating a local signing identity
 
@@ -167,11 +169,14 @@ machine:
 
 1. Open **Keychain Access** ▸ **Certificate Assistant** ▸ **Create a
    Certificate…**, name it `CopyQmac Local Code Signing`, set **Identity Type**
-   to `Self Signed Root`, and set **Certificate Type** to `Code Signing` (or
-   generate a self-signed cert with `basicConstraints=CA:FALSE`,
+   to `Self Signed Root`, set **Certificate Type** to `Code Signing`, and set
+   **Valid for** to a long period such as 3650 days (or generate a self-signed
+   cert with `basicConstraints=CA:FALSE`,
    `keyUsage=critical,digitalSignature`, `extendedKeyUsage=critical,codeSigning`
-   via `openssl`/`certtool` and import the `.p12` into `login.keychain-db` with
-   `security import … -T /usr/bin/codesign`).
+   via `openssl req -x509 -days 3650 …` and import the `.p12` into
+   `login.keychain-db` with `security import … -T /usr/bin/codesign`). An
+   expired certificate stops `make build`; a replacement certificate is a new
+   code identity, so the long validity is what keeps the grant stable.
 2. Leave its trust settings at the default: it does **not** have to be marked
    trusted in Keychain Access—signing with an untrusted self-signed certificate
    still succeeds and `codesign --verify --strict` still passes.
