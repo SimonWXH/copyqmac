@@ -22,11 +22,15 @@ VERSION       := $(shell tr -d '[:space:]' < $(VERSION_FILE) 2>/dev/null)
 ICON          := AppIcon.icns
 ICON_SOURCE   := resources/$(ICON)
 
-ARCH      ?= $(shell uname -m)
-TARGET    ?= $(ARCH)-apple-macosx26.0
-SDK       ?= $(shell xcrun --show-sdk-path)
-SWIFTC    ?= swiftc
-CODESIGN  ?= codesign
+ARCH              ?= $(shell uname -m)
+TARGET            ?= $(ARCH)-apple-macosx26.0
+SDK               ?= $(shell xcrun --show-sdk-path)
+SWIFTC            ?= swiftc
+CODESIGN          ?= codesign
+CODESIGN_IDENTITY ?= CopyQmac Local Code Signing
+# Only an identity the user set carries the requirement that it must resolve; the
+# Makefile default falls back to ad-hoc signing on hosts without the certificate.
+CODESIGN_IDENTITY_EXPLICIT := $(if $(filter file undefined,$(origin CODESIGN_IDENTITY)),,1)
 
 SWIFT_FLAGS := -target $(TARGET) -sdk $(SDK) -swift-version 5 -O -g -lz
 
@@ -74,7 +78,7 @@ all: build
 ## Compile the app and CopyQSync module, then assemble, assert, and sign the app bundle.
 build: $(APP_BINARY) $(CONTENTS)/Info.plist stage-resources $(SYNC_LIBRARY)
 	@tools/assert-bundle-resources.sh $(BUNDLE)
-	@$(CODESIGN) --force --sign - $(BUNDLE)
+	@CODESIGN="$(CODESIGN)" CODESIGN_IDENTITY_REQUIRED="$(CODESIGN_IDENTITY_EXPLICIT)" tools/sign-bundle.sh $(BUNDLE) "$(CODESIGN_IDENTITY)"
 	@echo "Built $(BUNDLE)"
 
 # Compile outside the bundle so the .dSYM and any other side products do not
@@ -111,11 +115,12 @@ run: build
 dmg-path:
 	@echo $(DMG)
 
-## Package the app bundle into a compressed disk image.
+## Package the app bundle into a compressed disk image (always ad-hoc signed).
 dmg: build
 	@rm -rf $(DMG_STAGE) $(DMG)
 	@mkdir -p $(DMG_STAGE)
 	@cp -R $(BUNDLE) $(DMG_STAGE)/
+	@CODESIGN="$(CODESIGN)" tools/sign-bundle.sh $(DMG_STAGE)/$(APP_NAME).app -
 	@ln -s /Applications $(DMG_STAGE)/Applications
 	@hdiutil create -volname "$(APP_NAME)" -srcfolder $(DMG_STAGE) -ov -format UDZO $(DMG)
 	@rm -rf $(DMG_STAGE)

@@ -147,11 +147,12 @@ public enum AccessibilityNoticePolicy {
     /// The notice shown when a paste needs the Accessibility permission and
     /// this build has not been asked about yet.
     ///
-    /// The remove-and-add guidance matters even for a first grant: the app is
-    /// signed locally, so every rebuild is a new binary, and System Settings
-    /// keeps the entry of the binary that was there first. Toggling that entry
-    /// cannot transfer the grant to the new one.
-    public static let pasteNeedsPermission = "Copied to the clipboard. CopyQmac needs Accessibility permission to paste automatically. In System Settings ▸ Privacy & Security ▸ Accessibility, switch CopyQmac on. CopyQmac is signed locally, so every rebuild is a new binary: if CopyQmac is already listed there, select it, remove it with \u{2212}, then add /Applications/CopyQmac.app back with + (or use the Open System Settings\u{2026} button on this message). The entry is ready for a manual \u{2318}V."
+    /// The remove-and-add guidance matters even for a first grant: a build whose
+    /// signature changed - an ad-hoc build, or the first switch to the local
+    /// signing identity - is a new binary to macOS, and System Settings keeps
+    /// the entry of the binary that was there first. Toggling that entry cannot
+    /// transfer the grant to the new one.
+    public static let pasteNeedsPermission = "Copied to the clipboard. CopyQmac needs Accessibility permission to paste automatically. In System Settings ▸ Privacy & Security ▸ Accessibility, switch CopyQmac on. CopyQmac is signed locally, so macOS treats it as a new binary only when its signature changes (an ad-hoc build, or the first switch to the signed identity): if CopyQmac is already listed there, select it, remove it with \u{2212}, then add /Applications/CopyQmac.app back with + (or use the Open System Settings\u{2026} button on this message). The entry is ready for a manual \u{2318}V."
 
     /// The notice shown when the app was already asked about the permission and
     /// the user has come back, but macOS still reports this build as untrusted.

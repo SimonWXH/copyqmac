@@ -21,7 +21,8 @@ typecheck against this SDK
 ## No Apple Developer account needed
 
 Local personal use needs no Apple Developer Program membership and no Team ID.
-An app bundle can be signed ad hoc:
+Local builds sign with a self-signed certificate when one is installed in the
+keychain, and an app bundle can always be signed ad hoc:
 
 ```sh
 codesign --force --sign - CopyQmac.app
@@ -50,7 +51,9 @@ in the menu bar without a Dock icon while no window is open), prunes and install
 app resources from `resources/` into `Contents/Resources` (asserting that the
 staged resources are exactly the tree's, so neither a file the tree no longer
 has, nor a source resource that failed to copy or whose bundled copy differs
-from it, reaches the signature), and ad-hoc signs the bundle last. The app and
+from it, reaches the signature), and signs the bundle last (with the local
+`CODESIGN_IDENTITY` when it is installed in the keychain, or ad hoc otherwise,
+see [Granting Accessibility](#granting-accessibility)). The app and
 test binaries link the system zlib (`-lz`) for flavour compression; macOS ships
 it, so nothing extra needs installing. The binary is staged outside the bundle
 first so the `.dSYM` is not sealed inside the signed app. `make run` opens the
@@ -121,12 +124,13 @@ its synthetic Command-V also counts as trust for the rest of the launch: the
 notice is retired and no further system dialog is requested, even if macOS keeps
 reporting the build as untrusted.
 
-The grant is recorded against the ad-hoc code signature, so it belongs to the
-exact binary that was in the pane when it was granted. Every `make build` (or app
-update) produces a new binary, and macOS keeps showing the old entry switched on
-while refusing the new one. Toggling that old entry off and on does **not**
-transfer the grant to the new binary. Re-establish it by removing and re-adding
-the app:
+Under ad-hoc signing (for example, downloaded releases or builds without a local
+signing certificate), the grant is recorded against the ad-hoc code signature, so
+it belongs to the exact binary that was in the pane when it was granted. Every
+ad-hoc `make build` (or app update) produces a new binary, and macOS keeps
+showing the old entry switched on while refusing the new one. Toggling that old
+entry off and on does **not** transfer the grant to the new binary. Re-establish
+it by removing and re-adding the app:
 
 1. Open System Settings ▸ Privacy & Security ▸ Accessibility.
 2. Select **CopyQmac** and remove it with the **−** button.
@@ -141,9 +145,45 @@ the switch already looks on, and has a button to the pane. It fades out after a
 few seconds; while the permission is still missing, the status-bar item takes
 over as the persistent explanation.
 
-An earlier commit on this branch tried a self-signed local signing identity to
-keep the grant across rebuilds; it was removed by the user's decision, so the
-build signs ad hoc and the grant is re-established after each update.
+When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is installed in
+the keychain, `make build` signs with it, so the designated requirement stays
+constant across rebuilds and ordinary reinstalls preserve the Accessibility
+grant. If a previously installed `/Applications/CopyQmac.app` was signed ad hoc,
+switching to the identity-signed build for the **first** time still requires
+the one-time remove-with-**−** and add-with-**+** above because the existing
+grant belongs to the old ad-hoc signature. Recreating the certificate - for
+example after it expires - also produces a new leaf and therefore a new code
+identity, so it costs that same one-time remove-and-add. Without that
+certificate in the keychain, as on a fresh clone or a CI runner, the default
+build falls back to ad-hoc signing by design and prints that it did. If a
+certificate matching `CODESIGN_IDENTITY` (including the default name) is
+present in the keychain but expired, revoked, or rejected, or if
+`CODESIGN_IDENTITY` was overridden to a missing identity, the build fails
+instead of silently dropping to ad-hoc and losing the grant.
+`make CODESIGN_IDENTITY=- build` selects ad-hoc signing explicitly.
+
+#### Creating a local signing identity
+
+To create the self-signed `CopyQmac Local Code Signing` identity once on a
+machine:
+
+1. Open **Keychain Access** ▸ **Certificate Assistant** ▸ **Create a
+   Certificate…**, name it `CopyQmac Local Code Signing`, set **Identity Type**
+   to `Self Signed Root`, set **Certificate Type** to `Code Signing`, and set
+   **Valid for** to a long period such as 3650 days (or generate a self-signed
+   cert with `basicConstraints=CA:FALSE`,
+   `keyUsage=critical,digitalSignature`, `extendedKeyUsage=critical,codeSigning`
+   via `openssl req -x509 -days 3650 …`, export it with
+   `openssl pkcs12 -export …`, and import that `.p12` into `login.keychain-db`
+   with `security import … -T /usr/bin/codesign`). An
+   expired certificate stops `make build`; a replacement certificate is a new
+   code identity, so the long validity is what keeps the grant stable.
+2. Leave its trust settings at the default: it does **not** have to be marked
+   trusted in Keychain Access - signing with an untrusted self-signed certificate
+   still succeeds and `codesign --verify --strict` still passes.
+3. Confirm it is present with
+   `security find-identity -p codesigning | grep "CopyQmac Local Code Signing"`
+   (omit `-v`, which hides untrusted self-signed certificates).
 
 A terminal that already has Accessibility is the other way this can look broken:
 such an app inherits the trust, so macOS never prompts - see
@@ -153,8 +193,10 @@ such an app inherits the trust, so macOS never prompts - see
 
 ### Variables
 
-The Makefile accepts `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, and `ARCH`
-overrides. Defaults derive from `uname -m` and `xcrun --show-sdk-path`.
+The Makefile accepts `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`,
+and `ARCH` overrides. The toolchain defaults derive from `uname -m` and
+`xcrun --show-sdk-path`; `CODESIGN_IDENTITY` defaults to the
+`CopyQmac Local Code Signing` certificate name.
 
 ## Release flow and packaging
 
@@ -178,11 +220,12 @@ the user.
 make dmg
 ```
 
-This creates a staging directory containing `CopyQmac.app` and a symlink to
-`/Applications`, then invokes `hdiutil create` with the `UDZO` format to produce
-`build/CopyQMac-<version>.dmg`. `make dmg-path` prints that path without building
-anything; the release workflow reads it from there instead of recomputing the
-file name from `VERSION`.
+This creates a staging directory containing `CopyQmac.app` (re-signed ad hoc
+before packaging so local builds do not leak a personal signing identity into
+`.dmg` artifacts) and a symlink to `/Applications`, then invokes `hdiutil create`
+with the `UDZO` format to produce `build/CopyQMac-<version>.dmg`. `make dmg-path`
+prints that path without building anything; the release workflow reads it from
+there instead of recomputing the file name from `VERSION`.
 
 ### Release workflow (GitHub Actions)
 
@@ -486,10 +529,16 @@ Tools. `tests/` contains a small assertion harness and the suites:
   resources that match the source tree, and failing loudly with the offending
   name when the bundle holds a stale or untracked resource, a source resource
   never reached it, or a bundled copy differs from its source
+- bundle signing helper (`tools/sign-bundle.sh`): local identity resolution
+  (trusted and untrusted self-signed), ad-hoc fallback only when an
+  unrequested identity is not installed, hard failure for a required or
+  present-but-unusable identity, explicit `-` override, and strict verification
+  of an ad-hoc signed bundle
 
-`make test` additionally runs the same script against `build/CopyQmac.app` when
-that bundle exists, so a stale or half-staged bundle fails the test target as
-well as the build; a tree with no built bundle skips that step.
+`make test` additionally runs `tools/assert-bundle-resources.sh` against
+`build/CopyQmac.app` when that bundle exists, so a stale or half-staged bundle
+fails the test target as well as the build; a tree with no built bundle skips
+that step.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

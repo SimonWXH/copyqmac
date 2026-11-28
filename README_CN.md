@@ -64,7 +64,7 @@ CopyQ Mac 是一个独立的 Swift 实现，它遵循 CopyQ 的操作行为，�
 
 - macOS 26 或更高版本，支持 Apple 芯片或 Intel 处理器。
 - Swift 工具链与 macOS SDK。仅需安装 Command Line Tools 即可：构建、签名、运行应用以及运行测试套件均无需安装完整的 Xcode。
-- 无需 Apple 开发者账号。本地使用均采用临时代码签名（ad-hoc 签名）。
+- 无需 Apple 开发者账号。本地安装了自签名身份时使用该身份签名，未安装时采用临时签名（ad-hoc 签名）；发行版均为临时签名。
 - 辅助功能（Accessibility）权限为可选项，仅在需要自动回贴时才需要开启。
 
 ## 构建
@@ -84,7 +84,7 @@ rm -rf /Applications/CopyQmac.app
 ditto build/CopyQmac.app /Applications/CopyQmac.app
 ```
 
-由于应用采用临时签名（ad-hoc），macOS 会将辅助功能授权与具体的可执行文件绑定，因此每次重新构建或更新都需要重新授权；具体操作步骤见[授予辅助功能权限](docs/build.md#granting-accessibility)。
+安装本地自签名的代码签名身份后，`make build` 每次构建都使用同一个代码身份签名，重新安装后辅助功能授权会在普通重装中继续有效（从旧的临时签名版本首次替换为身份签名版本时，仍需手动减号删除再加号授权一次）。下载的发行版，以及没有该证书的机器上的构建，仍采用临时签名（ad-hoc），macOS 会将辅助功能授权与具体的可执行文件绑定，因此每次重新构建或更新都需要重新授权；具体操作步骤见[授予辅助功能权限](docs/build.md#granting-accessibility)。
 
 [`docs/build.md`](docs/build.md) 详细介绍了构建流程，[`docs/architecture.md`](docs/architecture.md) 则阐述了各模块的设计与架构协同方式。
 

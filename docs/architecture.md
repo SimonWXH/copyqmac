@@ -897,7 +897,7 @@ main window; a manual launch still opens it. The two are told apart by
 | --- | --- | --- |
 | Capture clipboard | none | Polling `changeCount` needs no permission. |
 | Summon the window | none | Carbon `RegisterEventHotKey` is not gated by Accessibility. |
-| Automatic paste-back | Accessibility | Needed for `AXIsProcessTrustedWithOptions` and synthetic `CGEvent`s. One grant per ad-hoc code identity, so after a rebuild remove the old entry and add the app back in the pane. |
+| Automatic paste-back | Accessibility | Needed for `AXIsProcessTrustedWithOptions` and synthetic `CGEvent`s. Ad-hoc builds get one grant per code identity, so after an ad-hoc rebuild (or the first switch from ad-hoc to a local signing identity) remove the old entry and add the app back in the pane. |
 | Launch at login | Login Items approval (sometimes) | `SMAppService.mainApp` registration; macOS may require the user to allow the entry in System Settings ▸ General ▸ Login Items. |
 | Screenshots for verification | Screen Recording | Only needed to capture the UI as an image. |
 
@@ -933,13 +933,14 @@ its own process - see
 [Building](build.md#launching-the-app-and-why-it-matters). When launched from a
 trusted parent process (a terminal that already has Accessibility), the app
 inherits that trust for the session instead of registering itself, which is why
-running the binary inside the bundle is not a way to check the paste path. The
-grant follows the ad-hoc code signature, so a rebuild invalidates it even though
-the System Settings toggle still looks on. Switching that old entry off and on
+running the binary inside the bundle is not a way to check the paste path. Under
+ad-hoc signing, the grant follows the ad-hoc code signature, so a rebuild
+invalidates it even though the System Settings toggle still looks on. Switching that old entry off and on
 again does not transfer the grant; selecting `CopyQmac`, removing it with
 **−**, adding `CopyQmac.app` back with **+** (the app's own status-bar
 Accessibility item registers the current binary), and returning to the app does.
-The orange banner explains this and links to the pane.
+The orange banner explains the remove-and-add step for builds whose signature
+changed and links to the pane.
 
 ## Hotkey choice
 

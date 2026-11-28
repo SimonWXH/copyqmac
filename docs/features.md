@@ -120,11 +120,15 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   once the app recognizes the grant. The app re-reads the state at each paste
   and on activation, and a paste that actually posts its Command-V counts as
   trust for the rest of the launch, so the reminder stays retired even when
-  macOS keeps reporting a re-granted build as untrusted. Because builds are
-  signed ad hoc, macOS ties the grant to the exact binary, so every rebuild or
-  update needs it re-established; see
+  macOS keeps reporting a re-granted build as untrusted. Builds signed with the
+  local self-signed identity keep the grant across ordinary rebuilds and
+  reinstalls (replacing an older ad-hoc install for the first time still needs
+  one manual remove-and-add), while ad-hoc builds (downloaded releases, and
+  builds on a machine without that certificate) tie the grant to the exact
+  binary, so every rebuild or update needs it re-established; see
   [Granting Accessibility](build.md#granting-accessibility). The banner explains
-  this and offers a button that opens the pane.
+  the remove-and-add step for builds whose signature changed, and offers a
+  button that opens the pane.
 - **Paste as Plain Text.** Item ▸ Paste as Plain Text and the global ⇧⌘V
   shortcut paste only text, dropping every rich flavour. While the CopyQmac
   window is open and an item is selected the shortcut uses that entry: its
