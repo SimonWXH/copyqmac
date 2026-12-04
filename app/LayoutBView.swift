@@ -91,11 +91,27 @@ struct LayoutBView: View {
                 .help(Localization.string(.inspectorToggleHelp, language: lang))
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
+            toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleInspector)) { _ in
             toggleInspector(animated: NSApp?.currentEvent?.type != .keyDown)
         }
         .onChange(of: model.focusNoteToken) { _, _ in noteFocused = true }
         .onChange(of: model.noteBlurToken) { _, _ in noteFocused = false }
+    }
+
+    private func toggleSidebar(animated: Bool) {
+        let nextVisibility: NavigationSplitViewVisibility = (columnVisibility == .detailOnly) ? .all : .detailOnly
+        if animated {
+            columnVisibility = nextVisibility
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                columnVisibility = nextVisibility
+            }
+        }
     }
 
     private func toggleInspector(animated: Bool) {

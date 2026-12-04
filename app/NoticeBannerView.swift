@@ -5,7 +5,7 @@
 // reaches the list row underneath instead of being swallowed by a banner that
 // is only on screen for a few seconds.
 //
-// SwiftUI still draws the plate, because the app's Liquid Glass surface is a
+// SwiftUI still draws the plate, because the app's content-layer surface is a
 // SwiftUI view modifier; the wrapping height for a given width comes from the
 // hosting controller's proposal-based sizing, so the plate is laid out by the
 // same rules the rest of the window uses.
@@ -77,7 +77,7 @@ struct NoticeBannerContent: Equatable {
 
 // MARK: - Plate
 
-/// The banner's plate: icon, message, glass.
+/// The banner's plate: icon, message, and neutral bordered surface.
 ///
 /// It is drawn only; `NoticeBannerView` owns every pointer decision, so the
 /// plate must never take input of its own.
@@ -93,12 +93,13 @@ private struct NoticePlate: View {
             Image(systemName: kind.symbolName).foregroundStyle(kind.tintColor)
             Text(message)
                 .font(DesignTokens.Typography.callout)
+                .foregroundStyle(DesignTokens.Colors.label)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }
         .padding(DesignTokens.Spacing.card)
         .padding(.trailing, controlInset)
-        .glassSurface(cornerRadius: DesignTokens.Radius.topLevel, tint: kind.tintColor)
+        .contentSurface(cornerRadius: DesignTokens.Radius.topLevel, fill: DesignTokens.Surface.cardBackground)
     }
 }
 

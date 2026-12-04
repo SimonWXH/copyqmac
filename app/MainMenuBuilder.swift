@@ -153,10 +153,11 @@ enum MainMenuBuilder {
         let viewMenu = NSMenu(title: viewMenuTitle)
         let toggleSidebar = NSMenuItem(
             title: Localization.string(.menuViewToggleSidebar, language: lang),
-            action: #selector(NSSplitViewController.toggleSidebar(_:)),
+            action: #selector(AppActions.toggleSidebar(_:)),
             keyEquivalent: "s"
         )
         toggleSidebar.keyEquivalentModifierMask = [.control, .command]
+        toggleSidebar.target = actions
         viewMenu.addItem(toggleSidebar)
         let toggleInspector = NSMenuItem(
             title: lang == .simplifiedChinese ? "切换检查器" : "Toggle Inspector",

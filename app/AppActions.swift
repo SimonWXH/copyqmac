@@ -8,6 +8,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 extension Notification.Name {
+    static let copyQmacToggleSidebar = Notification.Name("CopyQmacToggleSidebar")
     static let copyQmacToggleInspector = Notification.Name("CopyQmacToggleInspector")
 }
 
@@ -89,6 +90,11 @@ final class AppActions: NSObject, NSMenuItemValidation {
     @objc func hideWindow(_ sender: Any?) { windowController?.hide() }
 
     // MARK: - View
+
+    @objc func toggleSidebar(_ sender: Any?) {
+        guard model.preferences.windowLayout == .layoutB else { return }
+        NotificationCenter.default.post(name: .copyQmacToggleSidebar, object: nil)
+    }
 
     @objc func toggleInspector(_ sender: Any?) {
         guard model.preferences.windowLayout == .layoutB else { return }
@@ -723,7 +729,7 @@ final class AppActions: NSObject, NSMenuItemValidation {
              #selector(showHelp(_:)):
             return true
 
-        case #selector(toggleInspector(_:)):
+        case #selector(toggleSidebar(_:)), #selector(toggleInspector(_:)):
             return model.preferences.windowLayout == .layoutB
 
         case #selector(newTab(_:)), #selector(newItem(_:)),
