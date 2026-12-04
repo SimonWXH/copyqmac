@@ -185,13 +185,11 @@ private struct EntryRowContent: View {
     /// Maximum lines for primary text wrapping before truncating with an ellipsis.
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
 
-    @State private var isHovering = false
-
     var body: some View {
         HStack(alignment: .center, spacing: DesignTokens.Spacing.card) {
             // Verbatim: grouped digits ("1,000") wrap in a 28pt gutter.
             Text(verbatim: "\(row.number)")
-                .font(.system(size: 11, design: .monospaced))
+                .font(DesignTokens.Typography.monospaced)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
                 .frame(width: 28, alignment: .trailing)
@@ -223,25 +221,9 @@ private struct EntryRowContent: View {
             }
             Spacer(minLength: DesignTokens.Spacing.xSmall)
 
-            if isHovering {
-                HoverActionButton(
-                    systemImage: row.pinned ? "pin.slash" : "pin",
-                    help: Localization.string(
-                        row.pinned ? .menuItemUnpin : .menuItemPin,
-                        language: language
-                    )
-                ) {
-                    actions.togglePin(row.id)
-                }
-                HoverActionButton(
-                    systemImage: "trash",
-                    help: Localization.string(.rowDeleteHelp, language: language)
-                ) {
-                    actions.remove(row.id)
-                }
-            } else if row.pinned {
+            if row.pinned {
                 Image(systemName: "pin.fill")
-                    .font(.system(size: 11))
+                    .font(DesignTokens.Typography.caption)
                     .foregroundStyle(DesignTokens.Colors.notice)
                     .help(Localization.string(.rowPinnedHelp, language: language))
             }
@@ -249,7 +231,6 @@ private struct EntryRowContent: View {
         .padding(.vertical, DesignTokens.Spacing.xSmall)
         .frame(width: width > 0 ? width : nil, alignment: .leading)
         .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
     }
 
     private var kindLabel: String {
@@ -293,7 +274,7 @@ private struct EntryRowContent: View {
 
     private func fallbackIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 15))
+            .font(Font.title3)
             .foregroundStyle(.secondary)
             .frame(width: 28, height: 28)
             .background(
@@ -326,9 +307,11 @@ private struct EntryRowContent: View {
                     .foregroundStyle(.secondary)
             }
         } else {
-            // The presentation is being built off the main thread; keep the
-            // row's height without doing any work here.
-            Text(" ")
+            // The presentation is being built off the main thread; show a
+            // redacted placeholder until the row's content arrives.
+            Text(verbatim: "Placeholder clipboard item")
+                .lineLimit(1)
+                .redacted(reason: .placeholder)
         }
     }
 
@@ -402,7 +385,7 @@ struct EntryListView: NSViewRepresentable {
         tableView.selectionHighlightStyle = .regular
         tableView.allowsEmptySelection = true
         tableView.allowsMultipleSelection = true
-        tableView.focusRingType = .none
+        tableView.focusRingType = .default
         tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         // Rows also drag onto the tab strip. The selection, not the row under
         // the pointer, is what moves, so the internal id travels with the
