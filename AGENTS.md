@@ -1,59 +1,72 @@
 # AGENTS.md
 
-The rules below are settled decisions for this repository, not suggestions.
+下面这些是本仓库已经定下来的决定，不是建议。
 
-## Build, run, and test
+## 项目概览
 
-- There is no Xcode project and no `xcodebuild`; `make build`, `make run`, `make test`, and `make clean` are the entry points, with details in `docs/build.md`.
-- Tests are a plain Swift executable with a hand-written harness under `tests/`, not XCTest; `make test` must pass and new behaviour needs a suite.
-- A few layout tests lay out real AppKit views and need a window server.
-- Launch the bundle with `make run`, never the inner binary, which inherits the terminal's permissions.
-- Before building, running, signing, or re-granting Accessibility, read `.agents/skills/copyqmac-build-and-run/SKILL.md` first.
+- CopyQmac 是 macOS 上的原生剪贴板管理器，Swift + SwiftUI，只用 Command Line Tools 构建，没有 Xcode 工程。
+- 它自己维护剪贴板历史，并通过可选的同步文件夹与上游 CopyQ 互通；数据是私人的，同步是双向的。
+- 公开仓库是 `SimonWXH/copyqmac`，GPL-3.0，个人非商业项目：不上 App Store，不做公证。
+- 与上游关系：只与 `hluk/CopyQ` 的数据格式保持兼容，绝不对上游开 PR、issue、评论或补丁。
 
-## Architecture invariants
+## 代码仓库布局
 
-- `core/` does not import AppKit or touch `NSPasteboard`; pasteboard access goes only through `app/PasteboardBridge.swift`, keeping most tests GUI-free.
-- Payload flavour bytes are preserved; compression is only a storage encoding, and previews and paste-back restore the original bytes.
+- `core/`：不依赖 AppKit 的核心层，含数据模型、历史存储、采集与同步逻辑。
+- `core/CopyQSync/`：同步与数据格式相关的独立 Swift 包。
+- `app/`：AppKit/SwiftUI 界面、菜单、状态栏、剪贴板桥接（`PasteboardBridge.swift` 是唯一接触 `NSPasteboard` 的地方）。
+- `tests/`：手写的 Swift 测试可执行文件；少数布局套件真实布局 AppKit 视图，需要窗口服务。
+- `tools/`：签名、图标生成、同步探测等脚本；`resources/`：图标与资源。
+- 文档入口：`docs/build.md`（构建、启动、辅助功能、测试套件、CI 与发布）、`docs/architecture.md`（分层、数据模型、采集与回写、同步、权限、界面）、`docs/features.md`（功能与边界条件）、`docs/README.md`（跨设备同步计划）、`README.md` / `README_CN.md`（公开介绍与安装）。
+- `Makefile` 是命令入口，`docs/build.md` 是流程与理由的权威。
 
-## Personal data and sync safety
+## 核心术语
 
-- Clipboard history and sync folders are personal data.
-- Without explicit instruction, never delete, rename, or rewrite existing sync files, and never touch manual `.cpq` archives.
-- Route user-visible deletions of synced items through the recoverable in-app trash, never outright.
-- Never write into upstream CopyQ application-support, configuration, or archive paths, and keep protected-path guards case-insensitive.
-- Ignored or confidential content never reaches the database, sync folder, or log.
-- Logs carry payload summaries only: formats, byte length, and a short hash, never clipboard text.
+- **条目（item）**：剪贴板历史里的一条记录，含若干载荷。
+- **载荷（payload）/ flavor**：条目里的一种数据表示及其格式标签；原始字节一律保留，压缩只是一种存储编码。
+- **标签页（tab）**：历史的一个分区，可以各自绑定同步文件夹。
+- **同步文件夹**：与 CopyQ 互通的目录；配了非空文件夹的标签页永远双向。
+- **回声抑制（echo suppression）**：把"自己写出去又被监听到"的变化识别出来，避免自我循环。
+- **可恢复废纸篓**：用户可见删除的唯一去处，绝不直接抹掉。
+- **辅助功能授权（Accessibility grant）**：自动粘贴回写所需的 TCC 权限，签名身份变化会影响它。
 
-## Sync model
+## 重要组件逻辑
 
-- A tab with a non-empty sync folder is always bidirectional, with no per-tab write-back or watch switches and `Pause Sync` as the only off switch.
-- There is no configurable extension-to-media-type table; a fixed built-in table decides item data and ignores the rest without UI.
-- Do not overwrite existing sync files; a new capture advances a colliding timestamp stem in 1 ms steps, while explicit edit and resync flows rewrite only the entry's own files.
-- Echo suppression is durable and data-derived from recorded written stems and their owning entry, not a blind path or modification-time rule.
+- `core/` 不导入 AppKit、不碰 `NSPasteboard`：所有剪贴板读写都经过 `app/PasteboardBridge.swift`，这样绝大多数测试不依赖 GUI。
+- 存储层（`ClipboardStore` 及其设置、标签页扩展）是唯一权威，界面与桥接层都只是它的读者。
+- 同步层（`CopyQSync` 加 `CopyQSyncBridge`）负责与磁盘上的同步文件互通，写入前先做回声判定。
+- 一个标签页配了非空同步文件夹就永远双向，没有按标签页的回写或监听开关，`Pause Sync` 是唯一的关闭方式。
+- 没有可配置的扩展名到媒体类型映射表：由一张内置固定表决定条目数据，其余忽略且不给界面。
+- 不覆盖已有的同步文件：新采集遇到时间戳冲突时以 1 毫秒步进推进文件名主干；显式的编辑与重新同步只重写该条目自己的文件。
 
-## Interface and verification
+## 端到端测试流程
 
-- Never take over the live desktop, and never synthesize mouse or keyboard input outside the app's own paste path.
-- Prove interface behaviour headlessly first with unit tests, offscreen rendering, accessibility dumps, or pasteboard-only checks, and hand genuinely manual steps to the user.
-- Terminals such as Herdr and kitty intercept paste shortcuts; test synthetic Cmd+V against standard AppKit applications rather than terminal emulators alone.
+- 门槛一：`make test` 必须全绿，新行为要有对应套件。布局套件需要窗口服务，在无头环境里跳过它们并说明跳了哪些。
+- 门槛二：`make build` 成功并产出签名后的 bundle。
+- 门槛三：安装到 `/Applications` 后，在一个标准 AppKit 应用里做一次真实的粘贴回写（终端模拟器如 Herdr、kitty 会拦截粘贴快捷键，不能作为唯一验证）。
+- 门槛四：需要核对界面时，用 `osascript` 配 System Events 读辅助功能树、触发菜单项，不要接管正在使用的桌面。
+- 构建、签名、安装、重授权与二进制核验的具体命令见 `copyqmac-build-and-run` 技能。
 
-## Delivery
+## 开发约定
 
-- One PR does one thing, with no bundling of independent features, fixes, or refactors.
-- Every PR reports the required `build-and-test` check, and the hosted `macos-26` runner builds and tests through the Makefile.
-- A doc-only change still reports the check but skips the build through a classifier step, which is why the workflow has no `paths-ignore`.
-- CI has no `push` trigger on `main`, merges are squash, so a `main` commit not built from a PR head needs a manual `workflow_dispatch`.
-- All work targets `SimonWXH/copyqmac` only; never open a PR, issue, comment, or patch against upstream `hluk/CopyQ`.
-- Commit subjects follow existing history as a conventional-commit subject with the PR number, for example `feat(app): ... (#9)`, and never include an agent name.
-- Local app delivery: A merged pull request is not delivery. After landing changes, run `make build`, terminate the running app via `kill -TERM <pid>` (`osascript` quit leaves it running), install with `ditto build/CopyQmac.app /Applications/CopyQmac.app`, and verify the binary.
-- Local signing: Local builds sign with the fixed self-signed `CopyQmac Local Code Signing` identity when installed, so ordinary reinstalls keep the Accessibility grant; machines without that certificate (CI, other clones) fall back to ad-hoc signing, and published release `.dmg` artifacts remain ad-hoc signed. Switching an ad-hoc `/Applications/CopyQmac.app` to the identity-signed build still requires one manual Accessibility re-grant (remove with minus, add with plus), after which ordinary reinstalls preserve the grant; when falling back to ad-hoc signing, batch pending changes into one rebuild because each ad-hoc reinstall costs a re-grant. See `docs/build.md` for creating the certificate on a new machine.
-- Binary verification: Swift small-string optimization inlines literals <= 15 UTF-8 bytes; verify by searching for literals > 15 bytes or exported type symbols with `nm -gU | grep <Name>`.
+- 没有 Xcode 工程，也不用 `xcodebuild`；命令入口是 `Makefile` 的 `make build` / `make run` / `make test` / `make clean`。构建、运行、签名或重新授予辅助功能权限之前，先读 `.agents/skills/copyqmac-build-and-run/SKILL.md`。
+- 剪贴板历史与同步文件夹都是个人数据：没有明确指令时绝不删除、重命名或改写已有同步文件，也绝不碰手工 `.cpq` 归档。
+- 被忽略或标记为机密的内容绝不进入数据库、同步文件夹或日志；日志只允许格式、字节长度与短哈希，绝不记录正文。
+- 绝不写入上游 CopyQ 的 application-support、配置或归档路径，受保护路径的守卫保持大小写不敏感。
+- 界面行为先用无头方式证明：单元测试、离屏渲染、辅助功能导出，或只走剪贴板的检查。
+- 一个 PR 只做一件事，不把相互独立的功能、修复或重构捆在一起；提交标题沿用 conventional-commit 加 PR 号，例如 `feat(app): ... (#9)`，绝不写入 agent 名称。
+- 每个 PR 都要报出必需的 `build-and-test` 检查；纯文档改动仍然报检查但跳过构建，所以工作流里没有 `paths-ignore`。
+- CI 在 `main` 上没有 `push` 触发、合并方式是 squash，因此不是从 PR 头构建出来的 `main` 提交需要手动 `workflow_dispatch`。
+- 本地交付与签名细节见 `copyqmac-build-and-run` 技能；发布用的 `.dmg` 保持 ad-hoc，其首次启动说明写在 `.github/release-notes.md`。
 
-## Where the details live
+## 技能与隔离副本
 
-- `docs/build.md`: build, bundle launch, Accessibility, test suites, CI, and release details.
-- `docs/architecture.md`: layering, data model, capture and paste-back, sync, permissions, and UI composition.
-- `docs/features.md`: user-facing features and boundary conditions.
-- `docs/README.md`: phased cross-device sync plan.
-- `README.md` and `README_CN.md`: public overviews and install instructions.
-- `.github/workflows/ci.yml`, `.github/workflows/release.yml`, and `.github/release-notes.md`: delivery and release configuration and user-facing notes.
+- 本仓库的 `.agents/skills/` 存放机器本地的第三方 agent 技能（apple-design、swiftui-expert-skill）：该目录通过本克隆的 `.git/info/exclude` 排除，仓库里只跟踪 `skills-lock.json`。
+- 项目自写的 `.agents/skills/copyqmac-build-and-run` 是跟踪文件，每个隔离副本自带。
+- 隔离副本开工前先从主克隆的 `.agents/skills/` 整个复制到副本的同一路径（派工方会给出主克隆完整路径），紧接着执行 `git checkout -- .agents/skills/`，让副本永远不会留下对跟踪指南的改动。
+- 复制之后 `git status` 必须仍然干净；这批文件永远不提交。漏掉这一步会静默丢掉 Apple HIG 与 SwiftUI 的指南。
+
+## 维护本文件
+
+- 本文件只保留对以后几乎每个 agent 会话都有用的知识；不要重复代码本身已经说明的东西，指向权威文件、命令或技能即可。
+- 只在与特定任务类型相关时才需要的操作步骤，应该放进项目级技能，而不是堆在这里。
+- 优先改写或删减已有条目，而不是不断追加。

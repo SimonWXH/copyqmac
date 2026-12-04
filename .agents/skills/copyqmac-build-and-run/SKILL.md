@@ -1,6 +1,6 @@
 ---
 name: copyqmac-build-and-run
-description: Build, run, sign, and re-authorize CopyQmac, with the commands and Accessibility re-grant procedure. Load when building, running, or signing the app, launching it for manual checking, or when automatic paste-back fails because the Accessibility grant no longer covers the current binary.
+description: Build, run, sign, and re-authorize CopyQmac, deliver a landed change to /Applications, verify the installed binary, with the commands and Accessibility re-grant procedure. Load when building, running, signing, or installing the app, launching it for manual checking, or when automatic paste-back fails because the Accessibility grant no longer covers the current binary.
 ---
 
 # CopyQmac build, run, sign, and Accessibility
@@ -19,7 +19,7 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 ## Run
 
 - `make run` builds and opens the bundle; `open build/CopyQmac.app` opens an existing build without rebuilding.
-- To install, run `make build`, `rm -rf /Applications/CopyQmac.app`, then `ditto build/CopyQmac.app /Applications/CopyQmac.app`; removing the old bundle first prevents `ditto` from merging stale files.
+- Installing into `/Applications` is part of delivery, not of running: see Local delivery below.
 - Launch at login registers `SMAppService.mainApp`, which also needs the bundle.
 - `open build/CopyQmac.app --env COPYQMAC_DATA_DIR=/tmp/copyqmac-test` isolates real clipboard history and the sync trash for an experimental launch.
 
@@ -58,6 +58,24 @@ description: Build, run, sign, and re-authorize CopyQmac, with the commands and 
 - Launch from the bundle and confirm the process with `pgrep -fl CopyQmac.app`; a terminal that already has Accessibility hides a broken grant.
 - Check paste-back in an ordinary app that does not handle its own paste keys, so an actual synthetic Command-V is exercised.
 - For automated UI inspection without taking over the desktop, use `osascript` with System Events to read the accessibility tree and trigger menu items.
+
+## Local delivery after a change lands
+
+A merged pull request is not delivery. All five steps must pass, and step 4 is the one that decides it:
+
+1. Quit the running app cleanly with `kill -TERM <pid>`; `osascript` quit leaves it running.
+2. Run `make build`.
+3. Install with `rm -rf /Applications/CopyQmac.app` followed by `ditto build/CopyQmac.app /Applications/CopyQmac.app`. Removing the old bundle first stops `ditto` from merging stale files into the new one.
+4. Verify the installed binary carries this change, and confirm the Accessibility grant still covers it (see Binary verification and Re-grant above).
+5. Batch several landed changes into one rebuild and install cycle, and name any manual step in the same message.
+
+Until step 4 passes, report the change as merged and not yet installed. An ad-hoc reinstall costs one remove-and-add Accessibility re-grant, which is why step 5 batches.
+
+## Binary verification
+
+- Swift's small-string optimization inlines literals of 15 UTF-8 bytes or fewer, so a short literal string search can miss a change that is really present.
+- Verify with a literal longer than 15 bytes, or with an exported symbol: `nm -gU <binary> | grep <Name>`.
+- A matching build hash is acceptable evidence too, as long as it is the hash of the binary actually installed in `/Applications`.
 
 ## Bounds
 
