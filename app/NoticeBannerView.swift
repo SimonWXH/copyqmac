@@ -13,6 +13,28 @@
 import AppKit
 import SwiftUI
 
+/// Semantic kind for a banner notice, driving its leading SF Symbol and tint.
+enum NoticeKind: Equatable {
+    case permission
+    case warning
+    case info
+
+    var symbolName: String {
+        switch self {
+        case .permission: return "lock.shield"
+        case .warning: return "exclamationmark.triangle"
+        case .info: return "info.circle"
+        }
+    }
+
+    var tintColor: Color {
+        switch self {
+        case .permission, .warning: return DesignTokens.Colors.notice
+        case .info: return DesignTokens.Colors.selection
+        }
+    }
+}
+
 /// One banner message, as the views need it.
 struct NoticeBannerContent: Equatable {
     /// The clauses the model recorded, so each is translated on its own
@@ -22,6 +44,16 @@ struct NoticeBannerContent: Equatable {
     /// Whether this is the Accessibility notice, which offers the grant flow as
     /// well as the close control.
     let isPermissionNotice: Bool
+
+    var kind: NoticeKind {
+        if isPermissionNotice { return .permission }
+        let lead = (parts.first ?? "").lowercased()
+        let warningMarkers = ["failed", "could not", "error", "unable", "unavailable", "cannot", "rejected", "corrupt"]
+        if warningMarkers.contains(where: { lead.contains($0) }) {
+            return .warning
+        }
+        return .info
+    }
 
     var displayText: String {
         Localization.runtimeMessage(parts, language: language)
@@ -51,13 +83,14 @@ struct NoticeBannerContent: Equatable {
 /// plate must never take input of its own.
 private struct NoticePlate: View {
     let message: String
+    let kind: NoticeKind
     /// Trailing room reserved for the banner's buttons, so the wrapped message
     /// never runs underneath them.
     let controlInset: CGFloat
 
     var body: some View {
         HStack(alignment: .top, spacing: DesignTokens.Spacing.medium) {
-            Image(systemName: "lock.shield").foregroundStyle(DesignTokens.Colors.notice)
+            Image(systemName: kind.symbolName).foregroundStyle(kind.tintColor)
             Text(message)
                 .font(DesignTokens.Typography.callout)
                 .multilineTextAlignment(.leading)
@@ -65,7 +98,7 @@ private struct NoticePlate: View {
         }
         .padding(DesignTokens.Spacing.card)
         .padding(.trailing, controlInset)
-        .glassSurface(cornerRadius: DesignTokens.Radius.topLevel, tint: DesignTokens.Colors.notice)
+        .glassSurface(cornerRadius: DesignTokens.Radius.topLevel, tint: kind.tintColor)
     }
 }
 
@@ -194,7 +227,11 @@ final class NoticeBannerView: NSView {
     private func installPlate(for content: NoticeBannerContent) {
         plate?.view.removeFromSuperview()
         let controller = NSHostingController(
-            rootView: NoticePlate(message: content.displayText, controlInset: controlInset)
+            rootView: NoticePlate(
+                message: content.displayText,
+                kind: content.kind,
+                controlInset: controlInset
+            )
         )
         controller.view.translatesAutoresizingMaskIntoConstraints = true
         controller.view.autoresizingMask = []

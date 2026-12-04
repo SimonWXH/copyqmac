@@ -37,8 +37,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuAppTitle
     case menuFile
     case menuEdit
+    case menuView
     case menuItem
     case menuTabs
+    case menuWindow
     case menuHelp
 
     // Menu Bar: CopyQmac (App Menu)
@@ -70,6 +72,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuEditSelectAll
     case menuEditFind
 
+    // Menu Bar: View
+    case menuViewToggleSidebar
+    case menuViewEnterFullScreen
+
     // Menu Bar: Item
     case menuItemNewItem
     case menuItemEditItem
@@ -98,6 +104,11 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuTabsMoveTabUp
     case menuTabsMoveTabDown
     case menuTabsUseAsCaptureTab
+
+    // Menu Bar: Window
+    case menuWindowMinimize
+    case menuWindowZoom
+    case menuWindowBringAllToFront
 
     // Menu Bar: Help
     case menuHelpCopyQmacHelp
@@ -654,10 +665,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "File"
         case .menuEdit:
             return "Edit"
+        case .menuView:
+            return "View"
         case .menuItem:
             return "Item"
         case .menuTabs:
             return "Tabs"
+        case .menuWindow:
+            return "Window"
         case .menuHelp:
             return "Help"
 
@@ -713,6 +728,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .menuEditFind:
             return "Find"
 
+        // Menu Bar: View
+        case .menuViewToggleSidebar:
+            return "Toggle Sidebar"
+        case .menuViewEnterFullScreen:
+            return "Enter Full Screen"
+
         // Menu Bar: Item
         case .menuItemNewItem:
             return "New Item\u{2026}"
@@ -766,6 +787,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Move Tab Down"
         case .menuTabsUseAsCaptureTab:
             return "Use as Capture Tab"
+
+        // Menu Bar: Window
+        case .menuWindowMinimize:
+            return "Minimize"
+        case .menuWindowZoom:
+            return "Zoom"
+        case .menuWindowBringAllToFront:
+            return "Bring All to Front"
 
         // Menu Bar: Help
         case .menuHelpCopyQmacHelp:
@@ -1793,10 +1822,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "文件"
         case .menuEdit:
             return "编辑"
+        case .menuView:
+            return "显示"
         case .menuItem:
             return "条目"
         case .menuTabs:
             return "标签页"
+        case .menuWindow:
+            return "窗口"
         case .menuHelp:
             return "帮助"
 
@@ -1852,6 +1885,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .menuEditFind:
             return "查找"
 
+        // Menu Bar: View
+        case .menuViewToggleSidebar:
+            return "切换边栏"
+        case .menuViewEnterFullScreen:
+            return "进入全屏幕"
+
         // Menu Bar: Item
         case .menuItemNewItem:
             return "新建条目\u{2026}"
@@ -1905,6 +1944,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "下移标签页"
         case .menuTabsUseAsCaptureTab:
             return "用作捕获标签页"
+
+        // Menu Bar: Window
+        case .menuWindowMinimize:
+            return "最小化"
+        case .menuWindowZoom:
+            return "缩放"
+        case .menuWindowBringAllToFront:
+            return "前置全部窗口"
 
         // Menu Bar: Help
         case .menuHelpCopyQmacHelp:

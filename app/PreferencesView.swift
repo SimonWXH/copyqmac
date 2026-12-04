@@ -3,38 +3,96 @@
 import AppKit
 import SwiftUI
 
-private enum PreferencesTab: Hashable {
+enum PreferencesPane: String, CaseIterable, Hashable {
     case history
     case tabs
     case ignoredApps
     case shortcut
+
+    var toolbarItemIdentifier: NSToolbarItem.Identifier {
+        NSToolbarItem.Identifier("CopyQmacPreferences.\(rawValue)")
+    }
+
+    var symbolName: String {
+        switch self {
+        case .history: return "clock"
+        case .tabs: return "square.on.square"
+        case .ignoredApps: return "hand.raised"
+        case .shortcut: return "keyboard"
+        }
+    }
+
+    func title(language: AppLanguage) -> String {
+        switch self {
+        case .history: return Localization.string(.settingsTabHistory, language: language)
+        case .tabs: return Localization.string(.settingsTabTabs, language: language)
+        case .ignoredApps: return Localization.string(.settingsTabIgnoredApps, language: language)
+        case .shortcut: return Localization.string(.settingsTabShortcut, language: language)
+        }
+    }
+
+    init?(toolbarItemIdentifier: NSToolbarItem.Identifier) {
+        guard let match = Self.allCases.first(where: { $0.toolbarItemIdentifier == toolbarItemIdentifier }) else {
+            return nil
+        }
+        self = match
+    }
+}
+
+@MainActor
+final class PreferencesNavigationState: ObservableObject {
+    private static let selectedPaneKey = "CopyQmacPreferencesSelectedPane"
+    private let userDefaults: UserDefaults?
+
+    @Published var selectedPane: PreferencesPane {
+        didSet {
+            userDefaults?.set(selectedPane.rawValue, forKey: Self.selectedPaneKey)
+        }
+    }
+
+    init(userDefaults: UserDefaults? = nil) {
+        self.userDefaults = userDefaults
+        if let raw = userDefaults?.string(forKey: Self.selectedPaneKey),
+           let saved = PreferencesPane(rawValue: raw) {
+            self.selectedPane = saved
+        } else {
+            self.selectedPane = .history
+        }
+    }
 }
 
 struct PreferencesView: View {
     @ObservedObject var model: AppModel
     let fontFamilies: FontFamilyCatalog
+    @ObservedObject var navigation: PreferencesNavigationState
     @State private var renamingTab: ClipboardTab?
     @State private var renameText = ""
-    @State private var selectedTab: PreferencesTab = .history
+
+    init(
+        model: AppModel,
+        fontFamilies: FontFamilyCatalog,
+        navigation: PreferencesNavigationState? = nil
+    ) {
+        self.model = model
+        self.fontFamilies = fontFamilies
+        self.navigation = navigation ?? PreferencesNavigationState()
+    }
 
     var body: some View {
         let lang = model.preferences.language
-        TabView(selection: $selectedTab) {
-            HistoryPreferences(model: model, fontFamilies: fontFamilies)
-                .tabItem { Label(Localization.string(.settingsTabHistory, language: lang), systemImage: "clock") }
-                .tag(PreferencesTab.history)
-            TabsPreferences(model: model, renamingTab: $renamingTab, renameText: $renameText)
-                .tabItem { Label(Localization.string(.settingsTabTabs, language: lang), systemImage: "square.on.square") }
-                .tag(PreferencesTab.tabs)
-            IgnoredAppsPreferences(model: model)
-                .tabItem { Label(Localization.string(.settingsTabIgnoredApps, language: lang), systemImage: "hand.raised") }
-                .tag(PreferencesTab.ignoredApps)
-            ShortcutPreferences(model: model)
-                .tabItem { Label(Localization.string(.settingsTabShortcut, language: lang), systemImage: "keyboard") }
-                .tag(PreferencesTab.shortcut)
+        Group {
+            switch navigation.selectedPane {
+            case .history:
+                HistoryPreferences(model: model, fontFamilies: fontFamilies)
+            case .tabs:
+                TabsPreferences(model: model, renamingTab: $renamingTab, renameText: $renameText)
+            case .ignoredApps:
+                IgnoredAppsPreferences(model: model)
+            case .shortcut:
+                ShortcutPreferences(model: model)
+            }
         }
         .id(lang)
-        .padding(DesignTokens.Spacing.xLarge)
         .frame(minWidth: 560, minHeight: 420)
         .alert(Localization.string(.alertRenameTabTitle, language: lang), isPresented: renameBinding) {
             TextField(Localization.string(.alertRenameTabPlaceholder, language: lang), text: $renameText)
@@ -580,23 +638,21 @@ private struct TabsPreferences: View {
 
     var body: some View {
         let lang = model.preferences.language
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.large) {
-            Text(Localization.string(.settingsCaptureTabHeader, language: lang))
-                .font(DesignTokens.Typography.headline)
-            Picker(
-                Localization.string(.settingsCaptureTabPickerLabel, language: lang),
-                selection: captureTabBinding
-            ) {
-                ForEach(model.tabs) { tab in
-                    Text(tab.name).tag(tab.id)
+        Form {
+            Section(Localization.string(.settingsCaptureTabHeader, language: lang)) {
+                Picker(
+                    Localization.string(.settingsCaptureTabPickerLabel, language: lang),
+                    selection: captureTabBinding
+                ) {
+                    ForEach(model.tabs) { tab in
+                        Text(tab.name).tag(tab.id)
+                    }
                 }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
             }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
 
-            Divider()
-
-            VStack(alignment: .leading, spacing: DesignTokens.Spacing.small) {
+            Section {
                 Text(Localization.string(.settingsSyncFolderBehaviorDetail, language: lang))
                     .font(DesignTokens.Typography.callout)
                     .foregroundStyle(.secondary)
@@ -613,38 +669,32 @@ private struct TabsPreferences: View {
                     .foregroundStyle(.secondary)
             }
 
-            Divider()
+            Section(Localization.string(.settingsTabsListHeader, language: lang)) {
+                ForEach(model.tabs) { tab in
+                    TabSettingsRow(
+                        model: model,
+                        tab: tab,
+                        onRename: {
+                            renameText = tab.name
+                            renamingTab = tab
+                        }
+                    )
+                }
 
-            Text(Localization.string(.settingsTabsListHeader, language: lang))
-                .font(DesignTokens.Typography.headline)
-
-            ScrollView {
-                VStack(spacing: DesignTokens.Spacing.medium) {
-                    ForEach(model.tabs) { tab in
-                        TabSettingsRow(
-                            model: model,
-                            tab: tab,
-                            onRename: {
-                                renameText = tab.name
-                                renamingTab = tab
-                            }
-                        )
+                HStack {
+                    Button {
+                        model.addTab(named: "Tab \(model.tabs.count + 1)")
+                    } label: {
+                        Label(Localization.string(.settingsAddTabButton, language: lang), systemImage: "plus")
                     }
+                    Spacer()
+                    Text(Localization.string(.settingsTabReorderDetail, language: lang))
+                        .font(DesignTokens.Typography.callout)
+                        .foregroundStyle(.secondary)
                 }
-            }
-
-            HStack {
-                Button {
-                    model.addTab(named: "Tab \(model.tabs.count + 1)")
-                } label: {
-                    Label(Localization.string(.settingsAddTabButton, language: lang), systemImage: "plus")
-                }
-                Spacer()
-                Text(Localization.string(.settingsTabReorderDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
             }
         }
+        .formStyle(.grouped)
     }
 
     private var captureTabBinding: Binding<Int64> {
@@ -723,8 +773,7 @@ struct TabSettingsRow: View {
             .font(DesignTokens.Typography.callout)
             .foregroundStyle(.secondary)
         }
-        .padding(DesignTokens.Spacing.card)
-        .glassSurface(cornerRadius: DesignTokens.Radius.card)
+        .padding(.vertical, DesignTokens.Spacing.xSmall)
         .onAppear(perform: syncFromTab)
         .onChange(of: syncFolder) { _, _ in scheduleSyncFolderCommit() }
         .onChange(of: tab) { _, _ in

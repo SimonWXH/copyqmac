@@ -1,4 +1,4 @@
-// The application main menu installed at launch: the six menus the window
+// The application main menu installed at launch: the eight menus the window
 // shows. This is also the guard that the menu bar the activation-policy switch
 // makes visible actually has something in it.
 
@@ -39,7 +39,7 @@ func registerMainMenuTests() {
 
             expectEqual(
                 menu.items.map(\.title),
-                ["CopyQmac", "File", "Edit", "Item", "Tabs", "Help"],
+                ["CopyQmac", "File", "Edit", "View", "Item", "Tabs", "Window", "Help"],
                 "the full application menu is installed, in order"
             )
             expect(
@@ -74,6 +74,32 @@ func registerMainMenuTests() {
                 fileMenu?.items.filter { $0.title == "Pause Sync" }.count,
                 1,
                 "File keeps the single global pause control"
+            )
+
+            // View exposes the sidebar toggle with its shortcut, and Window is
+            // registered with AppKit.
+            let viewMenu = menu.items.first { $0.title == "View" }?.submenu
+            let toggleSidebar = viewMenu?.items.first {
+                $0.action == #selector(NSSplitViewController.toggleSidebar(_:))
+            }
+            expectEqual(toggleSidebar?.keyEquivalent, "s", "View > Toggle Sidebar uses S")
+            expectEqual(
+                toggleSidebar?.keyEquivalentModifierMask,
+                [.control, .command],
+                "View > Toggle Sidebar uses Control-Command-S"
+            )
+            let windowMenu = menu.items.first { $0.title == "Window" }?.submenu
+            expect(
+                windowMenu?.items.contains { $0.action == #selector(NSWindow.performMiniaturize(_:)) && $0.keyEquivalent == "m" } == true,
+                "Window offers Minimize with Command-M"
+            )
+            expect(
+                windowMenu?.items.contains { $0.action == #selector(NSWindow.performZoom(_:)) } == true,
+                "Window offers Zoom"
+            )
+            expect(
+                windowMenu?.items.contains { $0.action == #selector(NSApplication.arrangeInFront(_:)) } == true,
+                "Window offers Bring All to Front"
             )
 
             // Help is registered with AppKit, which adds its search field.
