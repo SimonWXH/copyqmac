@@ -12,7 +12,7 @@ struct ItemListView: View {
         let lang = model.preferences.language
         Group {
             if model.entries.isEmpty {
-                VStack(spacing: DesignTokens.Spacing.medium) {
+                VStack(spacing: 0) {
                     // The empty list has no scroll view for the banner to float
                     // over, so it sits above the empty-state content instead.
                     if let banner = banner {
@@ -25,20 +25,27 @@ struct ItemListView: View {
                         .padding(.horizontal, DesignTokens.Spacing.large)
                         .padding(.top, DesignTokens.Spacing.medium)
                     }
-                    Image(systemName: "clipboard")
-                        .font(.system(size: 30))
-                        .foregroundStyle(.tertiary)
-                    Text(model.searchText.isEmpty
-                        ? Localization.string(.emptyStateNoItems, language: lang)
-                        : Localization.string(.emptyStateNoMatches, language: lang))
-                        .foregroundStyle(.secondary)
                     if model.searchText.isEmpty {
-                        Button(Localization.string(.emptyStateCreateItem, language: lang)) {
-                            model.requestNewItem()
+                        ContentUnavailableView {
+                            Label(
+                                Localization.string(.emptyStateNoItems, language: lang),
+                                systemImage: "clipboard"
+                            )
+                        } actions: {
+                            Button(Localization.string(.emptyStateCreateItem, language: lang)) {
+                                model.requestNewItem()
+                            }
+                            .buttonStyle(.link)
+                            .font(DesignTokens.Typography.callout)
+                            .disabled(!model.canCreateNewItem)
                         }
-                        .buttonStyle(.link)
-                        .font(DesignTokens.Typography.callout)
-                        .disabled(!model.canCreateNewItem)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ContentUnavailableView(
+                            Localization.string(.emptyStateNoMatches, language: lang),
+                            systemImage: "magnifyingglass"
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

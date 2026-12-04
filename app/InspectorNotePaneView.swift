@@ -25,7 +25,7 @@ struct InspectorNotePane: View {
             )
             .frame(maxHeight: .infinity)
             .padding(DesignTokens.Spacing.small)
-            .glassSurface(cornerRadius: DesignTokens.Radius.panel)
+            .contentSurface(cornerRadius: DesignTokens.Radius.panel)
             .disabled(selectedEntry == nil)
         }
         .padding(DesignTokens.Spacing.small)

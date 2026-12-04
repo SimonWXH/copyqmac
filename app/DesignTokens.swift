@@ -1,5 +1,5 @@
-// Design tokens: semantic colours, spacing scale, radius hierarchy, typography,
-// and the shared hover button style.
+// Design tokens: semantic colours, surfaces, control metrics, spacing scale,
+// radius hierarchy, typography, motion, and the shared hover button style.
 
 import AppKit
 import SwiftUI
@@ -41,6 +41,40 @@ public enum DesignTokens {
         }
         /// Pressed feedback colour (slightly darker shade of the hover colour).
         public static let hoverPressed = Color(nsColor: hoverPressedNSColor)
+    }
+
+    // MARK: - Surfaces
+
+    public enum Surface {
+        /// Primary editable/content surface background (`textBackgroundColor`).
+        public static let contentBackground = Color(nsColor: .textBackgroundColor)
+        /// Secondary card/control surface background (`controlBackgroundColor`).
+        public static let cardBackground = Color(nsColor: .controlBackgroundColor)
+        /// Hairline border and separator colour (`separatorColor`).
+        public static let separator = Color(nsColor: .separatorColor)
+        /// Subtle badge background.
+        public static let badgeBackground = Color(nsColor: .quaternaryLabelColor).opacity(0.25)
+        /// Consistent opacity for section dividers.
+        public static let dividerOpacity: Double = 0.35
+    }
+
+    // MARK: - Control Metrics
+
+    public enum ControlMetrics {
+        /// Minimum interactive control size on macOS (20pt).
+        public static let minHitTarget: CGFloat = 20
+        /// Minimum interactive control width (20pt).
+        public static let minHitWidth: CGFloat = 20
+        /// Minimum interactive control height (24pt).
+        public static let minHitHeight: CGFloat = 24
+        /// Target size for compact icon-only action buttons (24pt).
+        public static let compactHitTarget: CGFloat = 24
+        /// Standard macOS toolbar control size (28pt).
+        public static let toolbarControlSize: CGFloat = 28
+        /// Large empty-state symbol size (30pt).
+        public static let iconLarge: CGFloat = 30
+        /// Standard 1pt border / separator stroke width.
+        public static let borderWidth: CGFloat = 1
     }
 
     // MARK: - Spacing Scale
@@ -88,14 +122,22 @@ public enum DesignTokens {
     // MARK: - Typography
 
     public enum Typography {
+        /// Sheet and major group headings.
+        public static let title3 = Font.title3.weight(.semibold)
         /// Section and group headings.
         public static let headline = Font.headline
+        /// Secondary section headings.
+        public static let subheadline = Font.subheadline
+        /// Standard body text (13pt default on macOS).
+        public static let body = Font.body
         /// Secondary descriptive text.
         public static let callout = Font.callout
         /// Footnotes and secondary metadata.
         public static let caption = Font.caption
         /// The smallest metadata text.
         public static let caption2 = Font.caption2
+        /// Monospaced digits for row index gutters and numeric badges.
+        public static let monospaced = Font.caption.monospacedDigit()
 
         /// Base body font for AppKit rendering.
         public static var defaultBodyFont: NSFont {
@@ -117,6 +159,19 @@ public enum DesignTokens {
             guard !preference.isDefault else { return nil }
             return resolveItemListFont(preference: preference)
         }
+    }
+
+    // MARK: - Motion
+
+    public enum Motion {
+        /// Hover feedback transition duration.
+        public static let hoverDuration: Double = 0.12
+        /// Press feedback transition duration.
+        public static let pressDuration: Double = 0.08
+        /// Panel / inspector toggle transition duration.
+        public static let panelToggleDuration: Double = 0.18
+        /// Subtle tactile scale on press.
+        public static let pressScale: CGFloat = 0.97
     }
 }
 
@@ -193,6 +248,7 @@ public struct HoverButtonStyle: ButtonStyle {
                             isEnabled: isEnabled
                         ))
                 )
+                .scaleEffect(configuration.isPressed && isEnabled ? DesignTokens.Motion.pressScale : 1)
                 .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous))
                 .onHover { hovering in
                     guard isEnabled else {
@@ -201,8 +257,8 @@ public struct HoverButtonStyle: ButtonStyle {
                     }
                     isHovering = hovering
                 }
-                .animation(.easeInOut(duration: 0.12), value: isHovering)
-                .animation(.easeInOut(duration: 0.08), value: configuration.isPressed)
+                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
+                .animation(.easeOut(duration: DesignTokens.Motion.pressDuration), value: configuration.isPressed)
         }
     }
 }

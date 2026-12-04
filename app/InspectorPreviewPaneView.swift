@@ -14,29 +14,22 @@ struct InspectorPreviewPane: View {
                 let presentation = model.presentation(for: entry)
                 switch presentation?.kind {
                 case .image:
-                    if let previewImage = model.selectedPreviewImage {
-                        Image(nsImage: previewImage)
+                    if let image = model.selectedPreviewImage ?? model.thumbnail(for: entry, maxSize: 240) {
+                        Image(nsImage: image)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
-                                    .strokeBorder(.quaternary, lineWidth: 1)
+                                    .strokeBorder(DesignTokens.Surface.separator, lineWidth: DesignTokens.ControlMetrics.borderWidth)
                             )
-                    } else if let thumbnail = model.thumbnail(for: entry, maxSize: 240) {
-                        Image(nsImage: thumbnail)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
-                                    .strokeBorder(.quaternary, lineWidth: 1)
-                            )
                     } else {
-                        Text(Localization.string(.previewImageUnavailable, language: lang))
-                            .font(DesignTokens.Typography.callout)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                        ContentUnavailableView(
+                            Localization.string(.previewImageUnavailable, language: lang),
+                            systemImage: "photo"
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                     }
                 case .files:
                     ScrollView {
@@ -74,10 +67,11 @@ struct InspectorPreviewPane: View {
                     }
                 }
             } else {
-                Text(Localization.string(.previewSelectPrompt, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                ContentUnavailableView(
+                    Localization.string(.previewSelectPrompt, language: lang),
+                    systemImage: "rectangle.on.rectangle"
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
         }
     }

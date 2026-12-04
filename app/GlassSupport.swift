@@ -25,6 +25,22 @@ extension View {
     func glassSurface(cornerRadius: CGFloat = 16, tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(GlassSurface(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
     }
+
+    /// Opaque content-layer surface with a 1pt separator border (used instead of Liquid Glass for editors and cards).
+    func contentSurface(
+        cornerRadius: CGFloat = DesignTokens.Radius.panel,
+        fill: Color = DesignTokens.Surface.contentBackground
+    ) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(fill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(DesignTokens.Surface.separator, lineWidth: DesignTokens.ControlMetrics.borderWidth)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
 }
 
 /// Small icon button that uses the unified hover button style.
@@ -36,7 +52,10 @@ struct HoverActionButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .frame(width: 18, height: 18)
+                .frame(
+                    width: DesignTokens.ControlMetrics.compactHitTarget,
+                    height: DesignTokens.ControlMetrics.compactHitTarget
+                )
         }
         .buttonStyle(.hover)
         .help(help)

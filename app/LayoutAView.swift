@@ -11,13 +11,13 @@ struct LayoutAView: View {
     var body: some View {
         VStack(spacing: 0) {
             TabBarView(model: model)
-            Divider().opacity(0.35)
+            Divider().opacity(DesignTokens.Surface.dividerOpacity)
             FilterBarView(model: model, searchFocused: $searchFocused)
-            Divider().opacity(0.35)
+            Divider().opacity(DesignTokens.Surface.dividerOpacity)
             ItemListView(model: model, onDismiss: onDismiss)
-            Divider().opacity(0.35)
+            Divider().opacity(DesignTokens.Surface.dividerOpacity)
             PreviewPaneView(model: model, selection: model.selection)
-            Divider().opacity(0.35)
+            Divider().opacity(DesignTokens.Surface.dividerOpacity)
             StatusBarView(model: model)
         }
     }

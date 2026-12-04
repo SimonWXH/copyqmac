@@ -714,10 +714,11 @@ re-applies it on launch and after every preference save, so the picker's change
 reaches the windows that are already open.
 
 `app/DesignTokens.swift` holds the values the interface draws with: semantic
-colours, the spacing scale, the radius hierarchy, and text styles, plus the
+colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
+text styles, and motion constants, plus the
 `FontPreference.nsFont` and `chosenFont` resolution the [Fonts](#fonts) rules
 describe and the `HoverButtonStyle` the custom buttons apply as `.hover` for a
-single shared hover and pressed background. It lives in `app/`, not `core/`,
+single shared hover and pressed style. It lives in `app/`, not `core/`,
 because resolving a colour or a font needs AppKit. The set is not an inventory
 of candidates: it holds the values call sites use, one entry per value, so a
 value only one surface draws may stay a literal until a second surface needs
@@ -972,7 +973,8 @@ menu-bar item available.
   frame the user can drag to resize. The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
   status bar never show the desktop through them; the Liquid Glass surfaces are
-  accents inside the window (the tab chips, the notice, the note editor), not
+  accents inside the window (the tab chips, the notice, and Layout A's note
+  editor; Layout B's inspector note pane uses an opaque content surface), not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
@@ -1178,7 +1180,8 @@ menu-bar item available.
   editor or search field), editing shortcuts (Copy, Paste, Delete) defer to the
   first responder rather than operating on history entries.
 - Glass surfaces come from `glassSurface(...)` and use `.glassEffect` directly
-  on the macOS 26 minimum supported version.
+  on the macOS 26 minimum supported version; opaque content-layer surfaces (such
+  as the inspector note editor) use `contentSurface(...)`.
 
 ## Interface language
 
