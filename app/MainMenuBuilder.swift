@@ -158,6 +158,14 @@ enum MainMenuBuilder {
         )
         toggleSidebar.keyEquivalentModifierMask = [.control, .command]
         viewMenu.addItem(toggleSidebar)
+        let toggleInspector = NSMenuItem(
+            title: lang == .simplifiedChinese ? "切换检查器" : "Toggle Inspector",
+            action: #selector(AppActions.toggleInspector(_:)),
+            keyEquivalent: "i"
+        )
+        toggleInspector.keyEquivalentModifierMask = [.command, .option]
+        toggleInspector.target = actions
+        viewMenu.addItem(toggleInspector)
         viewMenu.addItem(.separator())
         let fullScreen = NSMenuItem(
             title: Localization.string(.menuViewEnterFullScreen, language: lang),
