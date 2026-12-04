@@ -15,7 +15,7 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDe
     private let model: AppModel
     private let activationPolicy: ActivationPolicyController
     private let fontFamilies = FontFamilyCatalog()
-    private let navigation = PreferencesNavigationState()
+    private let navigation = PreferencesNavigationState(userDefaults: .standard)
     private var window: NSWindow?
 
     init(model: AppModel, activationPolicy: ActivationPolicyController) {

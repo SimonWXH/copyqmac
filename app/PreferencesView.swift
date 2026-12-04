@@ -42,15 +42,17 @@ enum PreferencesPane: String, CaseIterable, Hashable {
 @MainActor
 final class PreferencesNavigationState: ObservableObject {
     private static let selectedPaneKey = "CopyQmacPreferencesSelectedPane"
+    private let userDefaults: UserDefaults?
 
     @Published var selectedPane: PreferencesPane {
         didSet {
-            UserDefaults.standard.set(selectedPane.rawValue, forKey: Self.selectedPaneKey)
+            userDefaults?.set(selectedPane.rawValue, forKey: Self.selectedPaneKey)
         }
     }
 
-    init() {
-        if let raw = UserDefaults.standard.string(forKey: Self.selectedPaneKey),
+    init(userDefaults: UserDefaults? = nil) {
+        self.userDefaults = userDefaults
+        if let raw = userDefaults?.string(forKey: Self.selectedPaneKey),
            let saved = PreferencesPane(rawValue: raw) {
             self.selectedPane = saved
         } else {

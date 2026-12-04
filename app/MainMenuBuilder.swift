@@ -149,10 +149,10 @@ enum MainMenuBuilder {
         mainMenu.addItem(submenu(editMenu, title: Localization.string(.menuEdit, language: lang)))
 
         // View
-        let viewMenuTitle = localizedMenuTitle(english: "View", chinese: "显示", language: lang)
+        let viewMenuTitle = Localization.string(.menuView, language: lang)
         let viewMenu = NSMenu(title: viewMenuTitle)
         let toggleSidebar = NSMenuItem(
-            title: localizedMenuTitle(english: "Toggle Sidebar", chinese: "切换边栏", language: lang),
+            title: Localization.string(.menuViewToggleSidebar, language: lang),
             action: #selector(NSSplitViewController.toggleSidebar(_:)),
             keyEquivalent: "s"
         )
@@ -160,7 +160,7 @@ enum MainMenuBuilder {
         viewMenu.addItem(toggleSidebar)
         viewMenu.addItem(.separator())
         let fullScreen = NSMenuItem(
-            title: localizedMenuTitle(english: "Enter Full Screen", chinese: "进入全屏幕", language: lang),
+            title: Localization.string(.menuViewEnterFullScreen, language: lang),
             action: #selector(NSWindow.toggleFullScreen(_:)),
             keyEquivalent: "f"
         )
@@ -308,21 +308,21 @@ enum MainMenuBuilder {
         mainMenu.addItem(submenu(tabsMenu, title: Localization.string(.menuTabs, language: lang)))
 
         // Window
-        let windowMenuTitle = localizedMenuTitle(english: "Window", chinese: "窗口", language: lang)
+        let windowMenuTitle = Localization.string(.menuWindow, language: lang)
         let windowMenu = NSMenu(title: windowMenuTitle)
         windowMenu.addItem(
-            withTitle: localizedMenuTitle(english: "Minimize", chinese: "最小化", language: lang),
+            withTitle: Localization.string(.menuWindowMinimize, language: lang),
             action: #selector(NSWindow.performMiniaturize(_:)),
             keyEquivalent: "m"
         )
         windowMenu.addItem(
-            withTitle: localizedMenuTitle(english: "Zoom", chinese: "缩放", language: lang),
+            withTitle: Localization.string(.menuWindowZoom, language: lang),
             action: #selector(NSWindow.performZoom(_:)),
             keyEquivalent: ""
         )
         windowMenu.addItem(.separator())
         windowMenu.addItem(
-            withTitle: localizedMenuTitle(english: "Bring All to Front", chinese: "前置全部窗口", language: lang),
+            withTitle: Localization.string(.menuWindowBringAllToFront, language: lang),
             action: #selector(NSApplication.arrangeInFront(_:)),
             keyEquivalent: ""
         )
@@ -350,13 +350,6 @@ enum MainMenuBuilder {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.submenu = menu
         return item
-    }
-
-    private static func localizedMenuTitle(english: String, chinese: String, language: AppLanguage) -> String {
-        switch language {
-        case .english: return english
-        case .simplifiedChinese: return chinese
-        }
     }
 }
 
