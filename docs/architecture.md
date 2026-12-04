@@ -1247,8 +1247,8 @@ window layout are identical in both.
 
 ## The menu bar and the activation policy
 
-`MainMenuBuilder` builds the main menu (CopyQmac / File / Edit / Item / Tabs /
-Help) and `AppDelegate` installs it as `NSApp.mainMenu` at launch. Owning a menu
+`MainMenuBuilder` builds the main menu (CopyQmac / File / Edit / View / Item /
+Tabs / Window / Help) and `AppDelegate` installs it as `NSApp.mainMenu` at launch. Owning a menu
 bar, however, is a property of the activation policy, not of the key window: on
 macOS 26 an `.accessory` app (`LSUIElement`, no Dock icon) keeps a key window,
 coloured traffic lights and all, without ever drawing its own menu bar. The menu

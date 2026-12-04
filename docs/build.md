@@ -611,8 +611,8 @@ pgrep -fl CopyQmac.app        # the process should be alive
 ```
 
 The menu-bar item should appear in the system menu bar. A manual launch opens
-the main window, and the full menu bar is CopyQmac / File / Edit / Item / Tabs /
-Help. A launch macOS starts as a login item stays in the menu bar instead (see
+the main window, and the full menu bar is CopyQmac / File / Edit / View / Item
+/ Tabs / Window / Help. A launch macOS starts as a login item stays in the menu bar instead (see
 [Architecture](architecture.md#launch-at-login)). While a window is open the app
 is regular, so the Dock shows its icon; closing the last window removes that icon
 and returns the system menu bar to the previous app (see

@@ -3,8 +3,8 @@
 Detailed reference for CopyQ Mac features, implementation behaviours, and data model.
 
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
-  bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / Item
-  / Tabs / Help), a row of clickable tab pages, a numbered item list with
+  bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
+  / Item / Tabs / Window / Help), a row of clickable tab pages, a numbered item list with
   alternating row shading and the native blue selection highlight, a preview
   pane, and a status bar. The window remembers its size and position between
   launches; a saved frame whose display is no longer attached is pulled back
