@@ -80,7 +80,7 @@ func registerMainMenuTests() {
             // registered with AppKit.
             let viewMenu = menu.items.first { $0.title == "View" }?.submenu
             let toggleSidebar = viewMenu?.items.first {
-                $0.action == #selector(NSSplitViewController.toggleSidebar(_:))
+                $0.action == #selector(AppActions.toggleSidebar(_:))
             }
             expectEqual(toggleSidebar?.keyEquivalent, "s", "View > Toggle Sidebar uses S")
             expectEqual(

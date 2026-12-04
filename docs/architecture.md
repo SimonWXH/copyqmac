@@ -973,8 +973,9 @@ menu-bar item available.
   frame the user can drag to resize. The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
   status bar never show the desktop through them; the Liquid Glass surfaces are
-  accents inside the window (the tab chips, the notice, and Layout A's note
-  editor; Layout B's inspector note pane uses an opaque content surface), not
+  accents inside the window (the tab chips and Layout A's note editor; the
+  notice banner and Layout B's inspector note pane use an opaque content
+  surface), not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
@@ -1002,7 +1003,8 @@ menu-bar item available.
   - **Layout A (Classic)**: A vertical stack composed of the top tab strip, filter bar,
     item list, 170pt bottom preview pane with the note editor, and status bar.
   - **Layout B (Sidebar + Inspector)**: A macOS-native arrangement using `NavigationSplitView`
-    with the system-provided sidebar toggle (Control-Command-S). It features a left sidebar
+    with the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu action
+    (Control-Command-S; animated on menu clicks, instant on keyboard shortcuts). It features a left sidebar
     (default 200pt, adjustable 160...260pt via `.navigationSplitViewColumnWidth`) showing the
     tab list with per-tab counts, capture badge, and drag-and-drop tab reordering. The native
     `.toolbar` hosts the `+` New Tab button, the `.searchable` filter field, the scope picker
@@ -1170,7 +1172,7 @@ menu-bar item available.
   first responder rather than operating on history entries.
 - Glass surfaces come from `glassSurface(...)` and use `.glassEffect` directly
   on the macOS 26 minimum supported version; opaque content-layer surfaces (such
-  as the inspector note editor) use `contentSurface(...)`.
+  as the inspector note editor and the notice banner) use `contentSurface(...)`.
 
 ## Interface language
 
