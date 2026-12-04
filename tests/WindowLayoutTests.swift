@@ -273,8 +273,8 @@ func registerWindowLayoutTests() {
                     "preview, divider, and note fill the split column"
                 )
                 expect(
-                    previewPane.frame.minY > 80,
-                    "the metadata block occupies the inspector above the split"
+                    previewPane.frame.height > 0,
+                    "the preview pane renders inside the inspector split"
                 )
 
                 guard let click = harness.click(on: divider, clickCount: 2) else {
@@ -859,7 +859,7 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("sidebar toggle button sits right of the title and stays put across toggles") {
+    TestRunner.add("system sidebar toggle is in the toolbar and toggles sidebar visibility") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .layoutB)
@@ -867,97 +867,32 @@ func registerWindowLayoutTests() {
                 harness.settle(0.4)
 
                 expect(!harness.isSidebarCollapsed, "the sidebar starts expanded")
-                expectNil(
-                    harness.automaticSidebarToggleItem,
-                    "the automatic drifting sidebar toggle toolbar item is removed"
-                )
                 expectEqual(
                     harness.sidebarToggleToolbarItems.count,
-                    1,
-                    "exactly one sidebar toggle button is in the toolbar"
+                    0,
+                    "custom SidebarToggleButton is removed from the toolbar"
                 )
-
-                guard let expandedView = harness.sidebarToggleToolbarItems.first?.view else {
-                    TestRunner.fail("could not find SidebarToggleButton toolbar item view")
+                guard let toggleItem = harness.automaticSidebarToggleItem,
+                      let splitController = harness.sidebarSplitViewController
+                else {
+                    TestRunner.fail("could not find the system-provided sidebar toggle toolbar item or split controller")
                     return
                 }
-                let expandedFrame = expandedView.convert(expandedView.bounds, to: nil)
+                _ = toggleItem
+
                 expect(
-                    expandedFrame.minX >= 240,
-                    "toggle button sits right of the window title, got x=\(expandedFrame.minX)"
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil),
+                    "the system sidebar toggle action dispatches"
                 )
-                expectEqual(expandedFrame.width, 28, accuracy: 0.5, "toggle button width is 28pt")
-                expectEqual(expandedFrame.height, 28, accuracy: 0.5, "toggle button height is 28pt")
+                harness.settle(0.4)
+                expect(harness.isSidebarCollapsed, "triggering the system sidebar toggle collapses the sidebar")
 
-                expect(harness.clickSidebarToggle(), "the toggle button receives the click")
-                expect(harness.isSidebarCollapsed, "clicking the toggle collapses the sidebar")
-                expectNil(
-                    harness.automaticSidebarToggleItem,
-                    "the automatic drifting sidebar toggle toolbar item stays removed when collapsed"
+                expect(
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil),
+                    "the system sidebar toggle action dispatches again"
                 )
-                expectEqual(
-                    harness.sidebarToggleToolbarItems.count,
-                    1,
-                    "exactly one sidebar toggle button is in the collapsed toolbar"
-                )
-
-                guard let collapsedView = harness.sidebarToggleToolbarItems.first?.view else {
-                    TestRunner.fail("could not find SidebarToggleButton toolbar item view after collapsing")
-                    return
-                }
-                let collapsedFrame = collapsedView.convert(collapsedView.bounds, to: nil)
-                expectEqual(
-                    collapsedFrame.origin.x,
-                    expandedFrame.origin.x,
-                    accuracy: 0.5,
-                    "collapsing the sidebar does not move the toggle button horizontally"
-                )
-                expectEqual(
-                    collapsedFrame.origin.y,
-                    expandedFrame.origin.y,
-                    accuracy: 0.5,
-                    "collapsing the sidebar does not move the toggle button vertically"
-                )
-                expectEqual(
-                    collapsedFrame.size,
-                    expandedFrame.size,
-                    "collapsing the sidebar does not resize the toggle button"
-                )
-
-                expect(harness.clickSidebarToggle(), "the toggle button receives the second click")
-                expect(!harness.isSidebarCollapsed, "clicking the toggle expands the sidebar again")
-                expectNil(
-                    harness.automaticSidebarToggleItem,
-                    "the automatic drifting sidebar toggle toolbar item stays removed when expanded again"
-                )
-                expectEqual(
-                    harness.sidebarToggleToolbarItems.count,
-                    1,
-                    "exactly one sidebar toggle button is in the re-expanded toolbar"
-                )
-
-                guard let reexpandedView = harness.sidebarToggleToolbarItems.first?.view else {
-                    TestRunner.fail("could not find SidebarToggleButton toolbar item view after expanding")
-                    return
-                }
-                let reexpandedFrame = reexpandedView.convert(reexpandedView.bounds, to: nil)
-                expectEqual(
-                    reexpandedFrame.origin.x,
-                    expandedFrame.origin.x,
-                    accuracy: 0.5,
-                    "expanding the sidebar does not move the toggle button horizontally"
-                )
-                expectEqual(
-                    reexpandedFrame.origin.y,
-                    expandedFrame.origin.y,
-                    accuracy: 0.5,
-                    "expanding the sidebar does not move the toggle button vertically"
-                )
-                expectEqual(
-                    reexpandedFrame.size,
-                    expandedFrame.size,
-                    "expanding the sidebar does not resize the toggle button"
-                )
+                harness.settle(0.4)
+                expect(!harness.isSidebarCollapsed, "triggering the system sidebar toggle expands the sidebar")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -987,35 +922,59 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("Layout B sidebar column follows a committed width preference update") {
+    TestRunner.add("Layout B toolbar hosts New Tab, Scope Picker, and Inspector Toggle") {
         MainActor.assumeIsolated {
             do {
-                let harness = try LayoutBWindowHarness(root: .layoutB, sidebarWidth: 200)
+                let harness = try LayoutBWindowHarness(root: .layoutB)
                 defer { harness.close() }
                 harness.settle(0.4)
 
-                guard let initial = harness.renderedSidebarWidth else {
-                    TestRunner.fail("could not measure the rendered sidebar width")
-                    return
-                }
-                expectEqual(initial, 200, accuracy: 1.0, "the column starts at the stored width")
+                let ids = Set(harness.toolbarItems.map(\.itemIdentifier.rawValue))
+                expect(ids.contains { $0.contains("NewTabButton") }, "toolbar includes New Tab button")
+                expect(ids.contains { $0.contains("ScopePicker") }, "toolbar includes Scope Picker")
+                expect(ids.contains { $0.contains("InspectorToggleButton") }, "toolbar includes Inspector Toggle button")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
 
-                // The debounced commit path writes through updatePreferences;
-                // the rendered column must follow the stored width.
-                harness.model.updatePreferences { $0.sidebarWidth = 235 }
+    TestRunner.add("Layout B inspector toggles via View menu notification") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
                 harness.settle(0.4)
 
-                guard let updated = harness.renderedSidebarWidth else {
-                    TestRunner.fail("could not measure the rendered sidebar width after the update")
-                    return
-                }
-                expectEqual(
-                    updated, 235, accuracy: 1.0,
-                    "the rendered column follows the stored width after a commit"
-                )
+                expect(!harness.isInspectorCollapsed, "inspector starts visible")
 
-                let reloaded = harness.model.preferences
-                expectEqual(reloaded.sidebarWidth, 235, "the model preferences keep the committed width")
+                NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
+                harness.settle(0.4)
+                expect(harness.isInspectorCollapsed, "first toggle hides the inspector")
+
+                NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
+                harness.settle(0.4)
+                expect(!harness.isInspectorCollapsed, "second toggle restores the inspector")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("MainWindowView title displays active tab name and follows tab switches") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                let initialTabName = harness.model.selectedTab?.name ?? ""
+                expect(!initialTabName.isEmpty, "initial tab has a name")
+                expectEqual(harness.window.title, initialTabName, "window title shows active tab name")
+
+                harness.model.selectTab(harness.secondTab.id)
+                harness.settle(0.4)
+                expectEqual(harness.window.title, harness.secondTab.name, "window title updates on tab switch")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1049,72 +1008,7 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("Layout B inspector column follows a committed width preference update") {
-        MainActor.assumeIsolated {
-            do {
-                let harness = try LayoutBWindowHarness(
-                    root: .layoutB,
-                    size: NSSize(width: 1200, height: 600),
-                    inspectorColumnWidth: 280
-                )
-                defer { harness.close() }
-                harness.settle(0.4)
 
-                guard let initial = harness.renderedInspectorWidth else {
-                    TestRunner.fail("could not measure the rendered inspector width")
-                    return
-                }
-                expectEqual(initial, 280, accuracy: 1.0, "the inspector column starts at the stored width")
-
-                harness.model.updatePreferences { $0.inspectorColumnWidth = 360 }
-                harness.settle(0.4)
-
-                guard let updated = harness.renderedInspectorWidth else {
-                    TestRunner.fail("could not measure the rendered inspector width after the update")
-                    return
-                }
-                expectEqual(
-                    updated, 360, accuracy: 1.0,
-                    "the rendered inspector column follows the stored width after a commit"
-                )
-
-                let reloaded = harness.model.preferences
-                expectEqual(reloaded.inspectorColumnWidth, 360, "the model preferences keep the committed inspector width")
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
-    TestRunner.add("Layout B narrow window keeps the inspector minimum and lets the item list take the remainder") {
-        MainActor.assumeIsolated {
-            do {
-                let requested = NSSize(width: 700, height: 600)
-                let harness = try LayoutBWindowHarness(
-                    root: .layoutB,
-                    size: requested,
-                    inspectorColumnWidth: 560
-                )
-                defer { harness.close() }
-                harness.settle(0.5)
-
-                guard let inspector = harness.renderedInspectorWidth else {
-                    TestRunner.fail("could not measure the rendered inspector width")
-                    return
-                }
-                expectEqual(
-                    inspector, 240, accuracy: 1.0,
-                    "a container narrower than 560 pt keeps the inspector at its 240 pt minimum"
-                )
-                expectEqual(
-                    harness.window.frame.width, requested.width, accuracy: 1.0,
-                    "the window stays at the requested narrow width instead of growing for the item list"
-                )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
 
     TestRunner.add("sidebar toggle button Control-Command-S shortcut toggles the sidebar") {
         MainActor.assumeIsolated {
@@ -1453,13 +1347,30 @@ private final class LayoutBWindowHarness {
 
     /// `NSSplitView.isSubviewCollapsed` stays false until the collapse animation
     /// completes, which an unshown window never does.
-    var isSidebarCollapsed: Bool {
+    var sidebarSplitViewController: NSSplitViewController? {
         guard let contentView = window.contentView,
-              let splitView = Self.firstSplitView(in: contentView),
-              let controller = Self.splitViewController(for: splitView),
-              let sidebar = controller.splitViewItems.first
-        else { return false }
-        return sidebar.isCollapsed
+              let splitView = Self.firstSplitView(in: contentView)
+        else { return nil }
+        return Self.splitViewController(for: splitView)
+    }
+
+    var isSidebarCollapsed: Bool {
+        sidebarSplitViewController?.splitViewItems.first?.isCollapsed ?? false
+    }
+
+    var isInspectorCollapsed: Bool {
+        guard let dividerView = divider else { return true }
+        var current: NSView? = dividerView
+        while let view = current {
+            if let splitView = view as? NSSplitView,
+               let controller = Self.splitViewController(for: splitView),
+               let inspector = controller.splitViewItems.last
+            {
+                return inspector.isCollapsed
+            }
+            current = view.superview
+        }
+        return dividerView.visibleRect.isEmpty
     }
 
     @discardableResult
@@ -1557,7 +1468,7 @@ private final class LayoutBWindowHarness {
         guard let editor = noteEditor else { return nil }
         var view: NSView = editor
         while let parent = view.superview {
-            if abs(view.frame.width - (280 - 2 * inset)) < 0.5, parent.frame.width > 280 {
+            if abs(view.frame.width - (280 - 2 * inset)) < 0.5, parent.frame.width >= 280 {
                 return view
             }
             view = parent

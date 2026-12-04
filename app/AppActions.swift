@@ -7,6 +7,10 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
+extension Notification.Name {
+    static let copyQmacToggleInspector = Notification.Name("CopyQmacToggleInspector")
+}
+
 @MainActor
 protocol WindowControllerProtocol: AnyObject {
     var isVisible: Bool { get }
@@ -83,6 +87,13 @@ final class AppActions: NSObject, NSMenuItemValidation {
     @objc func showPreferencesAction(_ sender: Any?) { presentPreferences() }
     @objc func showMainWindow(_ sender: Any?) { windowController?.show() }
     @objc func hideWindow(_ sender: Any?) { windowController?.hide() }
+
+    // MARK: - View
+
+    @objc func toggleInspector(_ sender: Any?) {
+        guard model.preferences.windowLayout == .layoutB else { return }
+        NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
+    }
 
     // MARK: - File
 
@@ -711,6 +722,9 @@ final class AppActions: NSObject, NSMenuItemValidation {
              #selector(hideWindow(_:)), #selector(find(_:)),
              #selector(showHelp(_:)):
             return true
+
+        case #selector(toggleInspector(_:)):
+            return model.preferences.windowLayout == .layoutB
 
         case #selector(newTab(_:)), #selector(newItem(_:)),
              #selector(importFromCopyQ(_:)), #selector(importConfiguredSyncFolders(_:)):

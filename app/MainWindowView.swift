@@ -38,6 +38,7 @@ struct MainWindowView: View {
             }
         }
         .background(WindowBackground())
+        .navigationTitle(model.selectedTab?.name ?? "CopyQmac")
         // The smallest size the layout can take. The window uses it as its
         // minimum size, so it cannot be dragged into a shape the list, the
         // preview pane, and the note editor do not fit in.

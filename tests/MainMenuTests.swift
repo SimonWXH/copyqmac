@@ -88,6 +88,16 @@ func registerMainMenuTests() {
                 [.control, .command],
                 "View > Toggle Sidebar uses Control-Command-S"
             )
+            let toggleInspector = viewMenu?.items.first {
+                $0.action == #selector(AppActions.toggleInspector(_:))
+            }
+            expect(toggleInspector != nil, "View menu includes Toggle Inspector")
+            expectEqual(toggleInspector?.keyEquivalent, "i", "View > Toggle Inspector uses I")
+            expectEqual(
+                toggleInspector?.keyEquivalentModifierMask,
+                [.command, .option],
+                "View > Toggle Inspector uses Option-Command-I"
+            )
             let windowMenu = menu.items.first { $0.title == "Window" }?.submenu
             expect(
                 windowMenu?.items.contains { $0.action == #selector(NSWindow.performMiniaturize(_:)) && $0.keyEquivalent == "m" } == true,

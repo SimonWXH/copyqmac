@@ -40,7 +40,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         )
         super.init()
 
-        window.title = "CopyQmac"
+        window.title = model.selectedTab?.name ?? "CopyQmac"
         // A standard window: an opaque body that hides the desktop and a
         // normal title bar, so the traffic lights sit where macOS puts them.
         window.isOpaque = true

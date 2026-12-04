@@ -484,12 +484,13 @@ Tools. `tests/` contains a small assertion harness and the suites:
   Page/Home/End into tab selection and leaving Up/Down to the list, while Return
   never pastes and Escape still reaches the window; the sidebar's tab badges read
   the stored per-tab totals counted in one grouped query and refreshed with the
-  list, so they stay correct while the visible list is capped; and the
-  fixed-position sidebar toggle staying right of the title as the only sidebar
-  toggle item in the toolbar, its frame unchanged through clicks that collapse
-  and re-expand the sidebar, its Control-Command-S key equivalent routing
-  through a real window, and its render pixel-identical between the expanded
-  and collapsed states
+  list, so they stay correct while the visible list is capped; the
+  system-provided sidebar toggle in the toolbar toggling sidebar visibility
+  (with the custom sidebar toggle removed) and its Control-Command-S key
+  equivalent routing through a real window; the native toolbar hosting New Tab,
+  Scope Picker, and Inspector Toggle; the inspector toggling via the View menu
+  notification; and the main window title displaying the active tab name and
+  following tab switches
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at
   the minimum, default, and maximum sidebar widths, a reorder through the
   shipped `.onMove` handler keeping every row full width, a moved row left at
@@ -513,9 +514,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   moving on the first pixel), each default in `Preferences.defaultValue`, a missing
   decode key and an out-of-range stored value both falling back to the clamped
   width, and a store round trip and sanitization preserving the width; a hosted
-  Layout B window renders the stored width on first layout, follows a committed
-  width update, and keeps the inspector at its 240pt minimum when the window is
-  narrower than the two minimums together
+  Layout B window renders both the sidebar and inspector columns at their
+  stored widths on first layout
 - window layout switching: the default preference, a stored blob with no layout
   information, and a legacy blob carrying the pre-control layout field all resolving
   to Layout B while that legacy field is left unchanged on re-encode; a layout

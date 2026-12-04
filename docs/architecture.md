@@ -1001,36 +1001,25 @@ menu-bar item available.
   setting:
   - **Layout A (Classic)**: A vertical stack composed of the top tab strip, filter bar,
     item list, 170pt bottom preview pane with the note editor, and status bar.
-  - **Layout B (Sidebar + Inspector)**: A macOS-native arrangement using `NavigationSplitView`.
-    It features a left sidebar (default 200pt, adjustable 160...260pt) showing the tab list with
-    per-tab counts, capture badge, and drag-and-drop tab reordering. The sidebar column's width is
-    managed explicitly (the split view's own divider is inert); an 8pt drag handle on its trailing
-    edge (`NSCursor.resizeLeftRight` on hover) resizes it, and the width is debounced and persisted
-    as `sidebarWidth` (clamped to 160...260), so it is restored on relaunch. A fixed-position toggle
-    in the navigation toolbar
-    replaces the automatic sidebar toggle: it is pinned right of the window title, stays
-    there whether the sidebar is open or closed, and looks identical in both states
-    (Control-Command-S). A 52pt unified toolbar
-    integrates the filter search field, scope picker (Current tab / All tabs), and inspector
-    toggle button (Cmd-Opt-I); a center column displays the item list at full available
-    height with responsive primary text wrapping up to 6 lines (tail ellipsis
-    beyond); and an adjustable trailing inspector (default 280pt, range
-    240...560pt). An 8pt drag handle on the inspector
-    column's leading edge (`NSCursor.resizeLeftRight` on hover) resizes it with debounced
-    persistence as `inspectorColumnWidth` (clamped to 240...560pt and further capped so the
-    center item list keeps at least 320pt whenever the container is at least 560pt wide;
-    below that the inspector keeps its 240pt minimum and the item list takes the
-    remainder), restoring the chosen width on relaunch. The inspector provides a top metadata
-    block (flavour tag, line count, byte size, timestamp) and preview/note panes sharing the
-    remaining height across a 7pt horizontal drag divider (grip line 22x2pt,
-    `NSCursor.resizeUpDown` on hover and during drag, 60pt minimum height per pane,
-    double-click reset to 0.55). The split ratio is persisted as `inspectorSplitRatio`
-    (clamped to 0.20...0.80). The sidebar is a real keyboard surface: while it has
-    focus, Up/Down/Page/Home/End move its tab selection and the item list and
-    inspector follow, Return does not paste, and Escape still reaches the window.
-    All of that reads one `ListFocus` signal on
-    `AppModel`, so the filter field, the item list, and the sidebar can never
-    claim the same key.
+  - **Layout B (Sidebar + Inspector)**: A macOS-native arrangement using `NavigationSplitView`
+    with the system-provided sidebar toggle (Control-Command-S). It features a left sidebar
+    (default 200pt, adjustable 160...260pt via `.navigationSplitViewColumnWidth`) showing the
+    tab list with per-tab counts, capture badge, and drag-and-drop tab reordering. The native
+    `.toolbar` hosts the `+` New Tab button, the `.searchable` filter field, the scope picker
+    (Current tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on pointer
+    clicks, instant on keyboard shortcuts). A center column displays the item list at full
+    available height with responsive primary text wrapping up to 6 lines (tail ellipsis
+    beyond); and a trailing `.inspector(isPresented:)` column (default 280pt, range
+    240...560pt via `.inspectorColumnWidth`) provides a top metadata block (flavour tag, line
+    count, byte size, timestamp) and preview/note panes sharing the remaining height across a
+    7pt horizontal drag divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during
+    drag, 60pt minimum height per pane, double-click reset to 0.55). The split ratio is
+    persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The main window title
+    displays the active tab name and follows tab switches. The sidebar is a real keyboard
+    surface: while it has focus, Up/Down/Page/Home/End move its tab selection and the item
+    list and inspector follow, Return does not paste, and Escape still reaches the window.
+    All of that reads one `ListFocus` signal on `AppModel`, so the filter field, the item
+    list, and the sidebar can never claim the same key.
   The chosen `Preferences.windowLayout` is stored under its own `windowLayoutChoice`
   key and defaults to Layout B; a missing or unknown value falls back to Layout B, and
   a legacy `windowLayout` field from before the control existed is never read as a
