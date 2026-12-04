@@ -9,10 +9,13 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class PreferencesWindowController: NSObject, NSWindowDelegate {
+final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDelegate {
+    private static let toolbarIdentifier = NSToolbar.Identifier("CopyQmacPreferencesToolbar")
+
     private let model: AppModel
     private let activationPolicy: ActivationPolicyController
     private let fontFamilies = FontFamilyCatalog()
+    private let navigation = PreferencesNavigationState()
     private var window: NSWindow?
 
     init(model: AppModel, activationPolicy: ActivationPolicyController) {
@@ -25,7 +28,9 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
         fontFamilies.load()
         let window = self.window ?? makeWindow()
         self.window = window
-        window.title = Localization.string(.settingsWindowTitle, language: model.preferences.language)
+        let lang = model.preferences.language
+        window.toolbar?.selectedItemIdentifier = navigation.selectedPane.toolbarItemIdentifier
+        window.title = navigation.selectedPane.title(language: lang)
         // The preferences window is an app window too: while it is open the
         // app has to be regular so macOS draws the application menu bar for it.
         activationPolicy.windowWillShow(window)
@@ -34,7 +39,12 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
     }
 
     func updateTitle(for language: AppLanguage) {
-        window?.title = Localization.string(.settingsWindowTitle, language: language)
+        window?.title = navigation.selectedPane.title(language: language)
+        for item in window?.toolbar?.items ?? [] {
+            if let pane = PreferencesPane(toolbarItemIdentifier: item.itemIdentifier) {
+                item.label = pane.title(language: language)
+            }
+        }
     }
 
     private func makeWindow() -> NSWindow {
@@ -44,16 +54,60 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = Localization.string(.settingsWindowTitle, language: model.preferences.language)
+        let toolbar = NSToolbar(identifier: Self.toolbarIdentifier)
+        toolbar.delegate = self
+        toolbar.allowsUserCustomization = false
+        toolbar.autosavesConfiguration = false
+        toolbar.displayMode = .iconAndLabel
+        toolbar.selectedItemIdentifier = navigation.selectedPane.toolbarItemIdentifier
+        window.toolbar = toolbar
+        window.toolbarStyle = .preference
+        window.title = navigation.selectedPane.title(language: model.preferences.language)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentView = NSHostingView(
-            rootView: PreferencesView(model: model, fontFamilies: fontFamilies)
+            rootView: PreferencesView(model: model, fontFamilies: fontFamilies, navigation: navigation)
         )
         AppearanceManager.shared.apply(theme: model.preferences.theme, to: window)
         window.setFrameAutosaveName("CopyQmacPreferencesWindow")
         window.center()
         return window
+    }
+
+    @objc private func selectToolbarPane(_ sender: NSToolbarItem) {
+        guard let pane = PreferencesPane(toolbarItemIdentifier: sender.itemIdentifier) else { return }
+        navigation.selectedPane = pane
+        window?.toolbar?.selectedItemIdentifier = pane.toolbarItemIdentifier
+        window?.title = pane.title(language: model.preferences.language)
+    }
+
+    // MARK: - NSToolbarDelegate
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        PreferencesPane.allCases.map(\.toolbarItemIdentifier)
+    }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        PreferencesPane.allCases.map(\.toolbarItemIdentifier)
+    }
+
+    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        PreferencesPane.allCases.map(\.toolbarItemIdentifier)
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar,
+        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        guard let pane = PreferencesPane(toolbarItemIdentifier: itemIdentifier) else { return nil }
+        let title = pane.title(language: model.preferences.language)
+        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+        item.label = title
+        item.image = NSImage(systemSymbolName: pane.symbolName, accessibilityDescription: title)
+        item.target = self
+        item.action = #selector(selectToolbarPane(_:))
+        return item
     }
 
     // MARK: - NSWindowDelegate

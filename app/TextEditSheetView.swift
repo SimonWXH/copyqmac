@@ -113,6 +113,7 @@ struct TextEditSheet: View {
                     }
                     error = onSave(submission).map { .saveFailure($0) }
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(!canSave)
             }
@@ -126,29 +127,37 @@ struct TextEditSheet: View {
         if let seed = request.rich {
             // The toolbar is part of the editor surface, so the controls and
             // the text they act on read as one panel.
-            VStack(alignment: .leading, spacing: 0) {
-                RichTextToolbar(controller: richController, language: language)
-                Divider()
-                RichTextEditor(
-                    seed: seed.document,
-                    format: seed.format,
-                    font: editorFont,
-                    controller: richController
-                )
-                    .frame(minHeight: 190, maxHeight: .infinity)
-            }
-            .padding(DesignTokens.Spacing.medium)
-            .frame(minHeight: 220, maxHeight: .infinity)
-            .glassSurface(cornerRadius: DesignTokens.Radius.card)
+            editorSurface(
+                VStack(alignment: .leading, spacing: 0) {
+                    RichTextToolbar(controller: richController, language: language)
+                    Divider()
+                    RichTextEditor(
+                        seed: seed.document,
+                        format: seed.format,
+                        font: editorFont,
+                        controller: richController
+                    )
+                        .frame(minHeight: 190, maxHeight: .infinity)
+                }
+            )
         } else {
             // The editor draws with the configured editor font (the app's body
             // font until one is chosen) and keeps its first line clear of the
             // clip; `TextEditor` clipped the tops of tall CJK glyphs there. See
             // `PlainTextEditor`.
-            PlainTextEditor(text: $text, font: editorFont, focusOnAttach: true)
-                .padding(DesignTokens.Spacing.medium)
-                .frame(minHeight: 220, maxHeight: .infinity)
-                .glassSurface(cornerRadius: DesignTokens.Radius.card)
+            editorSurface(
+                PlainTextEditor(text: $text, font: editorFont, focusOnAttach: true)
+            )
         }
+    }
+
+    private func editorSurface<Content: View>(_ content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
+        return content
+            .padding(DesignTokens.Spacing.medium)
+            .frame(minHeight: 220, maxHeight: .infinity)
+            .background(shape.fill(Color(nsColor: .textBackgroundColor)))
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 }

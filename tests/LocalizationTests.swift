@@ -107,7 +107,7 @@ func registerLocalizationTests() {
             let englishMenu = MainMenuBuilder.build(actions: actions, language: .english)
             expectEqual(
                 englishMenu.items.map(\.title),
-                ["CopyQmac", "File", "Edit", "Item", "Tabs", "Help"]
+                ["CopyQmac", "File", "Edit", "View", "Item", "Tabs", "Window", "Help"]
             )
             let englishFile = englishMenu.items.first { $0.title == "File" }?.submenu
             expect(englishFile?.items.contains { $0.title == "New Tab" } == true)
@@ -117,7 +117,7 @@ func registerLocalizationTests() {
             let chineseMenu = MainMenuBuilder.build(actions: actions, language: .simplifiedChinese)
             expectEqual(
                 chineseMenu.items.map(\.title),
-                ["CopyQmac", "文件", "编辑", "条目", "标签页", "帮助"]
+                ["CopyQmac", "文件", "编辑", "显示", "条目", "标签页", "窗口", "帮助"]
             )
             let chineseFile = chineseMenu.items.first { $0.title == "文件" }?.submenu
             expect(chineseFile?.items.contains { $0.title == "新建标签页" } == true)
