@@ -300,6 +300,23 @@ func registerSidebarTabIconTests() {
         expectEqual(try store.tab(id: updated.id)?.resolvedIconName, "bookmark", "the migrated column stores an icon")
     }
 
+    TestRunner.add("a version-10 database that lost its icon column recovers it on open") {
+        let directory = try Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("history.sqlite").path
+
+        let store = try ClipboardStore(path: path)
+        let tab = try store.insertTab(ClipboardTab(name: "Kept"))
+        try store.database.execute("ALTER TABLE tabs DROP COLUMN icon")
+
+        let reopened = try ClipboardStore(path: path)
+        expectEqual(reopened.database.userVersion, 10, "the store stays at schema version 10")
+        let tabs = try reopened.tabs()
+        let recovered = try unwrap(tabs.first { $0.id == tab.id }, "the stored tab must survive reopening")
+        expectEqual(recovered.name, "Kept", "the other tab columns are untouched")
+        expectEqual(recovered.icon, nil, "the recovered column reads as the default icon")
+    }
+
     TestRunner.add("the sidebar row reads its name, entry count, and capture state") {
         let capture = ClipboardTab(name: "Inbox", isDefault: true)
         let other = ClipboardTab(name: "Reading")

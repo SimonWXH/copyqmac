@@ -178,6 +178,7 @@ public final class ClipboardStore {
     }
 
     private func ensureSyncColumns() throws {
+        try? database.execute("ALTER TABLE tabs ADD COLUMN icon TEXT")
         try? database.execute("ALTER TABLE entries ADD COLUMN locally_edited INTEGER NOT NULL DEFAULT 0")
         try? database.execute("ALTER TABLE entries ADD COLUMN last_imported_fingerprint TEXT NOT NULL DEFAULT ''")
         try? database.execute("ALTER TABLE entries ADD COLUMN sync_updated_at REAL NOT NULL DEFAULT 0")
