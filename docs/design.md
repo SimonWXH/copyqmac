@@ -38,8 +38,8 @@ worker:
 Four workers, each running its PRs in sequence: W1 takes PR1 then PR8, W2 takes
 PR2 then PR3, W3 takes PR4 then PR5, and W4 takes PR6 then PR7.
 
-`README.md` and `README_CN.md` describe the shipped top-tabs layout today and
-must be updated in PR2, when that layout actually goes away.
+`README.md` and `README_CN.md` describe the one shipped arrangement, the
+sidebar with its inspector; the top-tabs layout they named before PR2 is gone.
 
 ## Token layers
 
@@ -236,11 +236,9 @@ Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
 
 ## Settings window
 
-Status: planned. The four panes, their order, and their symbols exist today,
-with the first pane named History (`clock`). The captain's own instruction
-(intent item 10) renames it General with `settingsTabGeneral` and `gearshape`,
-which lands in batch 2 (PR2); the theme colour control in General lands in
-PR4.
+The four panes, their order, and their symbols ship today, with the first pane
+named General (`gearshape`); the theme colour control in General lands in
+batch 4 (PR4).
 
 - Four panes in a preference-style toolbar: **General** (`gearshape`),
   **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**

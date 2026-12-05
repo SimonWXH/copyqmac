@@ -559,7 +559,7 @@ blocked capture can still be pasted straight away.
   cannot record: the RTF font table this app writes cannot carry a non-ASCII
   family name, so such an item keeps the plain editor instead of having its
   family silently renamed on save, while HTML keeps any name. The editor font
-  in Preferences ▸ History ▸ Fonts is the base font new text is typed in once
+  in Preferences ▸ General ▸ Fonts is the base font new text is typed in once
   it is chosen, and the list font is a base font for rows whose text carries no
   font of its own; see [Fonts](#fonts).
   A paste that carries only an image, or rich content whose attributes are not
@@ -815,7 +815,7 @@ single-click activation is enabled, a single click activates immediately, while
 `ClickActivationPolicy` suppresses the trailing click and double-click events of
 a fast click sequence on the same row so it activates exactly once.
 
-`Preferences.activation` stores the five switches, which Preferences ▸ History ▸
+`Preferences.activation` stores the five switches, which Preferences ▸ General ▸
 Activation exposes. Their defaults are the behaviour from before the switches
 existed: a click only selects, and activating copies, pastes, focuses, and
 closes the window. Two coherence rules keep the other combinations honest:
@@ -941,7 +941,7 @@ visible; a successful one leaves the window hidden.
 
 ## Launch at login
 
-Preferences ▸ History has a "Launch CopyQmac at login" toggle backed by
+Preferences ▸ General has a "Launch CopyQmac at login" toggle backed by
 `SMAppService.mainApp`. Nothing about the setting is stored in the preferences
 blob: the system is the source of truth, so the toggle is refreshed at launch,
 whenever the app becomes active, and after every change. This also means a
@@ -1112,27 +1112,21 @@ never carried over.
   the same key. Row structure and metrics are in
   [Design](design.md#sidebar); a tab's icon is
   [local only](design.md#tab-icons).
-- **No layout switch.** Status: planned. Lands in batch 2 (PR2). Today
-  `core/Preferences.swift:75` still defines `WindowLayout` and
-  `app/PreferencesView.swift:142` still renders the Top tabs / Sidebar +
-  inspector picker. The target is one arrangement: the top-tabs arrangement
-  ("Layout A") is removed with its code, not kept behind a flag, so there is no
-  `WindowLayout` enum and no layout picker left. `windowLayout` is the
-  pre-picker legacy string: it is carried through unchanged and never read, so an
-  upgrade loses no preference data while the app always opens the one layout.
-  The picker's own key, `windowLayoutChoice`, is the one that is dropped and is
-  no longer written.
+- **One arrangement.** The top-tabs arrangement ("Layout A") is removed with
+  its code, not kept behind a flag, so there is no `WindowLayout` enum and no
+  layout picker left. `windowLayout` is the pre-picker legacy string: it is
+  carried through unchanged and never read, so an upgrade loses no preference
+  data while the app always opens the one layout. The picker's own key,
+  `windowLayoutChoice`, is the one that is dropped and is no longer written.
 - The settings window is a preference-toolbar window with four panes, in this
   order: General (`gearshape`), Tabs (`square.on.square`), Ignored Apps
-  (`hand.raised`), and Shortcuts (`keyboard`). Status: planned. The first pane
-  is History (`clock`) today and is renamed General (`settingsTabGeneral`) in
-  batch 2 (PR2), on the captain's own instruction (intent item 10); the other
-  three names already ship. The first pane is the right one to rename because
-  it holds appearance, language, fonts, the history limit, cross-tab search,
-  activation, and launch at login - only some of which are about history. The
-  API-key guard stays in Ignored Apps and both shortcuts stay in Shortcuts; no
-  other control moves. The window title and the toolbar labels follow the
-  selected pane, and the selection persists across launches.
+  (`hand.raised`), and Shortcuts (`keyboard`). The first pane is General
+  (`settingsTabGeneral`) because it holds appearance, language, fonts, the
+  history limit, cross-tab search, activation, and launch at login - only some
+  of which are about history. The API-key guard stays in Ignored Apps and both
+  shortcuts stay in Shortcuts; no other control moves. The window title and the
+  toolbar labels follow the selected pane, and the selection persists across
+  launches; a stored `history` selection opens General.
 - The window follows the user across Spaces. Its collection behaviour includes
   `moveToActiveSpace`, so the hotkey and the menu-bar item bring it to the
   Space that is active right now instead of leaving it behind on the Space where
@@ -1292,16 +1286,14 @@ binary can check the catalog without a GUI. `CatalogKey` is the one catalog:
 every key carries an English and a Simplified Chinese value, and
 `Localization.string`, `.format`, and `.formatCount` resolve a key for a
 language, and `.byteCount` formats a byte count in that language's own units
-rather than the system formatter's. The picker in Preferences ▸ History ▸
+rather than the system formatter's. The picker in Preferences ▸ General ▸
 Language names each language in its own script. Views and dialogs read
 `model.preferences.language` when they render and pass it into the lookup, so
 the picker's change repaints the open surfaces immediately instead of waiting
-for a relaunch. `AppDelegate` rebuilds the main menu when the stored language or
-the window layout changes, because the Tabs menu names each tab move for the
-layout's axis; batch 2 (PR2) removes the top-tabs arrangement, leaving the
-language as the only trigger. A language change also rebuilds the status menu
-and updates the status item's tooltip and accessibility description and the
-preferences window title.
+for a relaunch. `AppDelegate` rebuilds the main menu when the stored language
+changes, because the Tabs menu names each tab move in that language. A language
+change also rebuilds the status menu and updates the status item's tooltip and
+accessibility description and the preferences window title.
 
 Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built

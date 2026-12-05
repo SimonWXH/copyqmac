@@ -52,17 +52,9 @@ final class PreferencesNavigationState: ObservableObject {
 
     init(userDefaults: UserDefaults? = nil) {
         self.userDefaults = userDefaults
-        if let raw = userDefaults?.string(forKey: Self.selectedPaneKey) {
-            if raw == "history" {
-                self.selectedPane = .general
-            } else if let saved = PreferencesPane(rawValue: raw) {
-                self.selectedPane = saved
-            } else {
-                self.selectedPane = .general
-            }
-        } else {
-            self.selectedPane = .general
-        }
+        let raw = userDefaults?.string(forKey: Self.selectedPaneKey)
+        let migrated = raw == "history" ? PreferencesPane.general.rawValue : raw
+        self.selectedPane = migrated.flatMap(PreferencesPane.init(rawValue:)) ?? .general
     }
 }
 

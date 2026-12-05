@@ -645,6 +645,10 @@ func registerWindowLayoutTests() {
             defaults.set("history", forKey: "CopyQmacPreferencesSelectedPane")
             let migrated = PreferencesNavigationState(userDefaults: defaults)
             expectEqual(migrated.selectedPane, .general)
+
+            defaults.set("tabs", forKey: "CopyQmacPreferencesSelectedPane")
+            let restored = PreferencesNavigationState(userDefaults: defaults)
+            expectEqual(restored.selectedPane, .tabs)
         }
     }
 

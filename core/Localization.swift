@@ -99,8 +99,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuTabsNewTab
     case menuTabsRenameTab
     case menuTabsRemoveTab
-    case menuTabsMoveTabLeft
-    case menuTabsMoveTabRight
     case menuTabsMoveTabUp
     case menuTabsMoveTabDown
     case menuTabsUseAsCaptureTab
@@ -469,8 +467,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     // Main Window: Tab strip
     case tabBarNewTabHelp
     case tabChipCaptureHelp
-    case tabContextMoveLeft
-    case tabContextMoveRight
     case tabContextMoveUp
     case tabContextMoveDown
     case tabContextCompareSyncFolder
@@ -478,9 +474,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
     // Main Window: Filter bar and empty state
     case filterItemsPlaceholder
-    case filterClearHelp
-    case filterAllTabsToggle
-    case filterSearchAllTabsHelp
     case emptyStateNoItems
     case emptyStateNoMatches
     case emptyStateCreateItem
@@ -773,10 +766,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Rename Tab\u{2026}"
         case .menuTabsRemoveTab:
             return "Remove Tab"
-        case .menuTabsMoveTabLeft:
-            return "Move Tab Left"
-        case .menuTabsMoveTabRight:
-            return "Move Tab Right"
         case .menuTabsMoveTabUp:
             return "Move Tab Up"
         case .menuTabsMoveTabDown:
@@ -1451,10 +1440,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "New tab"
         case .tabChipCaptureHelp:
             return "Captures on this machine are written here"
-        case .tabContextMoveLeft:
-            return "Move Left"
-        case .tabContextMoveRight:
-            return "Move Right"
         case .tabContextMoveUp:
             return "Move Up"
         case .tabContextMoveDown:
@@ -1467,12 +1452,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Filter bar and empty state
         case .filterItemsPlaceholder:
             return "Filter items"
-        case .filterClearHelp:
-            return "Clear filter"
-        case .filterAllTabsToggle:
-            return "All tabs"
-        case .filterSearchAllTabsHelp:
-            return "Search across every tab"
         case .emptyStateNoItems:
             return "No items in this tab yet"
         case .emptyStateNoMatches:
@@ -1922,10 +1901,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "重命名标签页\u{2026}"
         case .menuTabsRemoveTab:
             return "移除标签页"
-        case .menuTabsMoveTabLeft:
-            return "向左移动标签页"
-        case .menuTabsMoveTabRight:
-            return "向右移动标签页"
         case .menuTabsMoveTabUp:
             return "上移标签页"
         case .menuTabsMoveTabDown:
@@ -2600,10 +2575,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "新建标签页"
         case .tabChipCaptureHelp:
             return "此设备上的捕获内容写入此处"
-        case .tabContextMoveLeft:
-            return "向左移动"
-        case .tabContextMoveRight:
-            return "向右移动"
         case .tabContextMoveUp:
             return "上移"
         case .tabContextMoveDown:
@@ -2616,12 +2587,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Filter bar and empty state
         case .filterItemsPlaceholder:
             return "筛选条目"
-        case .filterClearHelp:
-            return "清除筛选"
-        case .filterAllTabsToggle:
-            return "所有标签页"
-        case .filterSearchAllTabsHelp:
-            return "在所有标签页中搜索"
         case .emptyStateNoItems:
             return "此标签页尚无条目"
         case .emptyStateNoMatches:

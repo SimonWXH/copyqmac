@@ -1025,11 +1025,9 @@ func registerLocalizationTests() {
 
     TestRunner.add("the main window's own surfaces carry both languages") {
         let mainWindowKeys: [CatalogKey] = [
-            .tabBarNewTabHelp, .tabChipCaptureHelp, .tabContextMoveLeft,
-            .tabContextMoveRight, .tabContextMoveUp, .tabContextMoveDown,
-            .tabContextCompareSyncFolder,
-            .filterItemsPlaceholder, .filterClearHelp, .filterAllTabsToggle,
-            .filterSearchAllTabsHelp, .emptyStateNoItems, .emptyStateNoMatches,
+            .tabBarNewTabHelp, .tabChipCaptureHelp, .tabContextMoveUp,
+            .tabContextMoveDown, .tabContextCompareSyncFolder,
+            .filterItemsPlaceholder, .emptyStateNoItems, .emptyStateNoMatches,
             .emptyStateCreateItem, .rowNoteBadge, .rowPinnedHelp, .rowDeleteHelp,
             .rowNoPreview, .rowMoreFiles, .contextCopyToClipboard,
             .previewImageUnavailable, .previewSelectPrompt, .previewNoteLabel,
@@ -1056,10 +1054,6 @@ func registerLocalizationTests() {
 
         expectEqual(Localization.string(.filterItemsPlaceholder, language: .english), "Filter items")
         expectEqual(Localization.string(.filterItemsPlaceholder, language: .simplifiedChinese), "筛选条目")
-        expectEqual(Localization.string(.filterClearHelp, language: .english), "Clear filter")
-        expectEqual(Localization.string(.filterClearHelp, language: .simplifiedChinese), "清除筛选")
-        expectEqual(Localization.string(.filterAllTabsToggle, language: .english), "All tabs")
-        expectEqual(Localization.string(.filterAllTabsToggle, language: .simplifiedChinese), "所有标签页")
         expectEqual(Localization.string(.emptyStateNoItems, language: .english), "No items in this tab yet")
         expectEqual(Localization.string(.emptyStateNoItems, language: .simplifiedChinese), "此标签页尚无条目")
         expectEqual(Localization.string(.previewSelectPrompt, language: .english), "Select an item to preview it")

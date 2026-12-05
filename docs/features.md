@@ -4,22 +4,22 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
-  / Item / Tabs / Window / Help), a row of clickable tab pages, a numbered item list with
-  alternating row shading and the native blue selection highlight, a preview
-  pane, and a status bar. The window remembers its size and position between
+  / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
+  a numbered item list with alternating row shading and the native blue
+  selection highlight, and a trailing inspector with its preview and note,
+  above a status bar. The window remembers its size and position between
   launches; a saved frame whose display is no longer attached is pulled back
   onto an attached screen so it cannot reopen out of reach. The same window
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
-- **One window layout.** (planned, batch 2, PR2) The app keeps a single
-  arrangement instead of the two it ships today: a native collapsible tab
-  sidebar with each
-  tab's name and per-tab count, a native toolbar holding the New Tab button,
-  search field, scope picker, and inspector toggle alongside the system sidebar
-  toggle, the item list in the centre with responsive primary text wrapping up to
-  a 6-line cap, and a trailing native inspector with entry metadata above a
-  resizable preview and note; the window title displays the active tab name. The
-  older top-tabs arrangement and its picker are gone, and an install whose
+- **One window layout.** The app keeps a single arrangement: a native
+  collapsible tab sidebar with each tab's name and per-tab count, a native
+  toolbar holding the New Tab button, search field, scope picker, and inspector
+  toggle alongside the system sidebar toggle, the item list in the centre with
+  responsive primary text wrapping up to a 6-line cap, and a trailing native
+  inspector with entry metadata above a resizable preview and note; the window
+  title displays the active tab name. The older top-tabs arrangement and its
+  picker are gone, and an install whose
   preferences still carry the pre-picker `windowLayout` string keeps it
   untouched while the picker's own `windowLayoutChoice` key is dropped and the
   app always opens this one layout. The exact geometry is in
@@ -95,8 +95,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   tab captures made on this machine are written into. The tab context menu and
   the Tabs menu name each move for the window's single arrangement - Move Up /
   Move Down in the sidebar - and both commands shift the tab one slot toward the
-  start or the end of the list; batch 2 (PR2) drops the `Move Left` / `Move
-  Right` wording along with the top-tabs arrangement that named it. A tab's sync
+  start or the end of the list. A tab's sync
   folder is the only sync control: fill it in and the tab imports from it and
   writes captures, new items, and edits back to it; leave it empty and the tab
   stays local. The folder field saves what it holds after a short pause, as well
@@ -125,7 +124,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   its own font. The exception is an RTF family name with non-ASCII characters,
   which the app's RTF writer cannot record: that item keeps the plain editor
   instead of having its family silently renamed on save. The Editor font in
-  Preferences ▸ History ▸ Fonts is the base font new text is typed in, while a
+  Preferences ▸ General ▸ Fonts is the base font new text is typed in, while a
   payload's own runs keep their fonts; see Preferences for what it
   changes and what it leaves alone.
   For image and file entries the item reads
@@ -249,7 +248,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   [Architecture](architecture.md#paste-back-path) for the drag pasteboard path.
 - **Activation (CopyQ's History ▸ Activation).** Activating an item - a double
   click, Return, or Item ▸ Activate - always copies it to the clipboard and then
-  runs the switches from Preferences ▸ History ▸ Activation in one fixed order:
+  runs the switches from Preferences ▸ General ▸ Activation in one fixed order:
   copy → paste into the previous app → focus the previous app → close the main
   window → move the item to the top of its tab. A single click activates too once
   "Single click activates" is on; while it is off (the default) a click only
@@ -263,8 +262,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   window shows a hint instead, which is not kept as a failure. The defaults are:
   a click selects, and activating pastes, focuses, and closes the window. See
   [Activation](architecture.md#activation) for the exact order.
-- **Preferences.** Four panes in a preference-toolbar window: History, renamed
-  General in batch 2 (PR2) on the captain's instruction (intent item 10), Tabs,
+- **Preferences.** Four panes in a preference-toolbar window: General, Tabs,
   Ignored Apps, and Shortcuts. The first pane holds the global history limit,
   search scope, appearance, language, the item list and editor fonts, the
   Activation group, and launch at login; the theme colour control joins it in
@@ -274,10 +272,10 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   icon (batch 3, PR3) and sync folder, and the one Pause Sync switch. The
   Activation group holds the five switches above, each with a note on what it
   changes.
-  Appearance is chosen in Preferences ▸ History ▸ Appearance: follow the system
+  Appearance is chosen in Preferences ▸ General ▸ Appearance: follow the system
   appearance or keep the app Light or Dark, which keeps the system's Increase
   Contrast setting. Both fonts are set in the Fonts section of Preferences ▸
-  History. Both start as the font the surface already drew with, so nothing
+  General. Both start as the font the surface already drew with, so nothing
   changes until one is chosen. A chosen editor font styles the whole editor:
   the plain editor draws its text in it, and in the styled editor it is the
   base font new text is typed in - the first keystroke at the opening caret and
@@ -292,7 +290,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   whose text carries no font of its own, so a rich row keeps the fonts it
   stores. The launch-at-login toggle reflects the real Login Items state and
   reports a registration failure instead of showing a stale state.
-- **Interface language.** Preferences ▸ History ▸ Language switches the interface
+- **Interface language.** Preferences ▸ General ▸ Language switches the interface
   between English and 简体中文, and the switch takes effect there and then: the
   menu bar, the status item, the in-window status bar, the preferences window,
   the dialogs and file panels the app presents, the Help dialog, the notice
