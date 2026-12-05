@@ -489,7 +489,7 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("a reported sidebar selection reaches the model on the next main-loop turn") {
+    TestRunner.add("a clicked sidebar row reaches the model on the next main-loop turn") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness()
@@ -498,27 +498,35 @@ func registerWindowLayoutTests() {
                 let firstTabID = harness.model.selectedTabID
                 let targetID = harness.secondTab.id
                 expect(firstTabID != targetID, "the second tab is a different tab")
+                expectEqual(harness.sidebarTable?.numberOfRows, 2, "the sidebar lists both tabs")
 
                 // The List reports a selection from inside SwiftUI's own update,
-                // so the shipped handler must not write the observable model in
-                // that pass; it applies the tab on the next main-loop turn.
-                SidebarTabView(model: harness.model).applySelection(targetID)
-                expectEqual(
-                    harness.model.selectedTabID,
-                    firstTabID,
-                    "the model is left alone during the List's update"
-                )
+                // so the click must leave the observable model alone until a
+                // later main-loop turn. This block was queued before the click,
+                // so it runs before the deferred selection whatever the mouse
+                // tracking does, and it reports the tab the click left behind.
+                var tabWhenTheNextTurnRan: Int64?
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        tabWhenTheNextTurnRan = harness.model.selectedTabID
+                    }
+                }
 
-                harness.settle(0.2)
+                harness.clickSidebarRow(at: 1)
+                expectEqual(
+                    tabWhenTheNextTurnRan,
+                    firstTabID,
+                    "the click must not switch tabs inside the List's update"
+                )
                 expectEqual(
                     harness.model.selectedTabID,
                     targetID,
-                    "the reported selection lands on the next turn"
+                    "the clicked tab lands on the next turn"
                 )
                 expectEqual(
                     harness.sidebarTable?.selectedRow,
                     1,
-                    "the sidebar keeps drawing the row the user selected"
+                    "the sidebar keeps drawing the row the user clicked"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")

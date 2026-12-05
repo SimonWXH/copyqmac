@@ -2249,7 +2249,11 @@ final class AppModel: ObservableObject {
               !failedRichTextIDs.contains(entry.id),
               !pendingRichTextIDs.contains(entry.id)
         else { return }
-        pendingRichTextIDs.append(entry.id)
+        if entry.id == selectedEntryID {
+            pendingRichTextIDs.insert(entry.id, at: 0)
+        } else {
+            pendingRichTextIDs.append(entry.id)
+        }
         scheduleRichTextBatch()
     }
 

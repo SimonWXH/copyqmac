@@ -398,6 +398,55 @@ func registerRichTextTests() {
         }
     }
 
+    TestRunner.add("the selected entry's rich text is parsed before the queued rows") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                func record(_ text: String) throws -> ClipboardEntry {
+                    let payload = "<html><body><p>\(text)</p></body></html>"
+                    guard case .inserted(let entry) = try history.record([
+                        Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data(payload.utf8)),
+                    ]) else { throw UnwrapFailure() }
+                    return entry
+                }
+                let firstQueuedRow = try record("first queued row")
+                let secondQueuedRow = try record("second queued row")
+                let selected = try record("selected entry")
+                model.reload(capturedEntryID: selected.id)
+                model.select(selected.id)
+
+                var firstBatchParse: Set<Int64>?
+                let observation = model.objectWillChange.sink { _ in
+                    MainActor.assumeIsolated {
+                        guard firstBatchParse == nil else { return }
+                        let parsed = Set(
+                            [firstQueuedRow, secondQueuedRow, selected]
+                                .filter { model.richText(for: $0) != nil }
+                                .map(\.id)
+                        )
+                        if !parsed.isEmpty { firstBatchParse = parsed }
+                    }
+                }
+                defer { observation.cancel() }
+
+                expectNil(model.richText(for: firstQueuedRow))
+                expectNil(model.richText(for: secondQueuedRow))
+                expectNil(model.richText(for: selected))
+
+                settleRichTextTurns { firstBatchParse != nil }
+                expectEqual(
+                    firstBatchParse,
+                    Set([selected.id]),
+                    "the selected entry is parsed before the rows queued ahead of it"
+                )
+            } catch {
+                TestRunner.fail("setup threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("removeStyle strips all formatting carriers while preserving text, search body, and non-formatting payloads") {
         do {
             let store = try ClipboardStore(inMemory: true)

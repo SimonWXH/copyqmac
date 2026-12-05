@@ -50,8 +50,7 @@ struct SidebarTabView: View {
     /// it interrupts may render stale or twice - so the model is changed on the
     /// next main-loop turn instead, from a normal model publication. The List
     /// keeps drawing the row it just selected until then, and the model is what
-    /// moves the entry list. Internal so the layout tests can drive the shipped
-    /// handler headlessly.
+    /// moves the entry list.
     func applySelection(_ id: Int64) {
         DispatchQueue.main.async { [model] in
             MainActor.assumeIsolated {
