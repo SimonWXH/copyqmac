@@ -351,7 +351,7 @@ which is a single integer comparison. Two details make this reliable:
 
 ### Capture pause
 
-Status: planned. Lands in batch 5 (PR5); until then the status-bar menu has no
+Status: planned. Lands in batch 5 (PR6); until then the status-bar menu has no
 capture pause and every non-excluded change is captured.
 
 "Pause Clipboard Capture", in the status-bar menu, is a persisted
@@ -634,21 +634,24 @@ blocked capture can still be pasted straight away.
 
 ### Removing an item's styling
 
-Status: planned. Lands in batch 6 (PR6); until then the row context menu has no
+Status: planned. Lands in batch 6 (PR8); until then the row context menu has no
 Remove Item Style.
 
 "Remove Item Style" in the row context menu of a text item is a one-way content
-operation, not a view toggle: it keeps `public.utf8-plain-text` and drops every
-other flavour of that entry (`public.html`, `public.rtf`, and any other
-formatting carrier), so the row draws plain text, the editor opens plain, and
-paste-back writes plain text only. It appears only for entries that carry text
-and at least one other flavour, it acts on the selection through the same bulk
-path as delete, it asks for no confirmation because the entry's own payload is
-what is discarded, and it is not recoverable from the app. A styled entry whose
-tab has a sync folder has its group rewritten on the same path as an edit, so the
-other machine adopts the unstyled item instead of seeing a deletion and a new
-capture. The change is a content edit, so the fingerprint, the full-text index,
-and the row heights are recomputed exactly as they are after saving an edit.
+operation, not a view toggle. It appears only for an entry that carries a text
+payload plus at least one formatting carrier (`public.html`, `public.rtf`,
+`public.rtfd`, `public.webarchive`), and it removes only those formatting
+carriers. It never removes a non-formatting payload: an image, a file URL, or
+anything else stays. It is applied per entry, so selection members without a
+formatting carrier are skipped rather than emptied, and an entry can never be
+left with zero payloads. The row then draws plain text, the editor opens plain,
+and paste-back writes plain text only. It asks for no confirmation because the
+formatting carriers are deliberately discarded, not hidden, and it is not
+recoverable from the app. A styled entry whose tab has a sync folder has its
+group rewritten on the same path as an edit, so the other machine adopts the
+unstyled item instead of seeing a deletion and a new capture. The change is a
+content edit, so the fingerprint, the full-text index, and the row heights are
+recomputed exactly as they are after saving an edit.
 
 ## Fonts
 
@@ -1031,7 +1034,7 @@ menu-bar item available.
 
 ## Tab cycling
 
-Status: planned. Lands in batch 5 (PR5); until then the View menu has no Next Tab
+Status: planned. Lands in batch 5 (PR7); until then the View menu has no Next Tab
 and there is no `⌃⇥` shortcut.
 
 `⌃⇥` cycles to the next tab and wraps from the last tab to the first, which is
@@ -1041,7 +1044,9 @@ key equivalent on View ▸ Next Tab rather than a Carbon hotkey, so it only fire
 while the app is frontmost, the menu shows it, and it never competes with the
 summon shortcut or with the system's window switching. There is no backward
 variant: the tab list is short, and one direction that wraps reaches every tab.
-Cycling keeps the item selection and the filter, like clicking a tab does.
+Cycling keeps the filter and starts a fresh selection in the new tab, exactly
+like clicking a tab does; selection is per tab, and ids from the old tab are
+never carried over.
 
 ## UI composition
 
@@ -1109,14 +1114,17 @@ Cycling keeps the item selection and the filter, like clicking a tab does.
   an upgrade loses no preference data while the app always opens the one layout.
   The `windowLayoutChoice` key that recorded the picker's selection is discarded
   and is no longer written.
-- The settings window is a preference-toolbar window with four panes: History
-  (`clock`), Tabs (`square.on.square`), Ignored Apps (`hand.raised`), and
-  Shortcuts (`keyboard`), in that order. Batch 2 (PR2) renames the first pane to
-  General with `gearshape` and the `settingsTabGeneral` key, because it holds
-  appearance, language, fonts, the history limit, cross-tab search, activation,
-  launch at login, and the API-key guard - only some of which are about history.
-  The window title and the toolbar labels follow the selected pane, and the
-  selection persists across launches.
+- The settings window is a preference-toolbar window with four panes, in this
+  order: General (`gearshape`), Tabs (`square.on.square`), Ignored Apps
+  (`hand.raised`), and Shortcuts (`keyboard`). Status: planned. The first pane
+  is History (`clock`) today and is renamed General (`settingsTabGeneral`) in
+  batch 2 (PR2), on the captain's own instruction (intent item 10); the other
+  three names already ship. The first pane is the right one to rename because
+  it holds appearance, language, fonts, the history limit, cross-tab search,
+  activation, and launch at login - only some of which are about history. The
+  API-key guard stays in Ignored Apps and both shortcuts stay in Shortcuts; no
+  other control moves. The window title and the toolbar labels follow the
+  selected pane, and the selection persists across launches.
 - The window follows the user across Spaces. Its collection behaviour includes
   `moveToActiveSpace`, so the hotkey and the menu-bar item bring it to the
   Space that is active right now instead of leaving it behind on the Space where

@@ -559,16 +559,19 @@ their batch, and nothing here is in `tests/` yet:
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
 - batch 4 (PR4): the twenty-palette derivation is tested against the stop values
-  in [Design](design.md#appendix-a-the-twenty-palettes), a palette picker test
-  covers the default following the system accent, and the pin slot, the row's
-  trailing padding, and the overlay-scroller inset are asserted at their
-  numbers.
-- batch 5 (PR5): a persisted capture pause skips capture ahead of the ignore
-  list, the status item swaps `clipboard` for `clipboard.fill`, and `⌃⇥` cycles
-  with a wrap and keeps the filter and selection.
-- batch 6 (PR6): Remove Item Style keeps the plain-text payload and drops the
-  other flavours, appears only for styled text entries, and rewrites the sync
-  group under the same stem.
+  in [Design](design.md#appendix-a-the-twenty-palettes), and a palette picker
+  test covers the default following the system accent.
+- batch 4 (PR5): the pin slot, the row's trailing padding, and the
+  overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
+  `selectionFill`, and `selectionBorder` resolve to the theme accent.
+- batch 5 (PR6): a persisted capture pause skips capture ahead of the ignore
+  list, and the status item swaps `clipboard` for `clipboard.fill`.
+- batch 5 (PR7): `⌃⇥` cycles with a wrap, keeps the filter, and starts a fresh
+  selection in the new tab.
+- batch 6 (PR8): Remove Item Style keeps the plain-text payload and drops only
+  the formatting carriers, appears only for styled text entries, skips a
+  selected entry without a formatting carrier, never leaves an entry empty, and
+  rewrites the sync group under the same stem.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

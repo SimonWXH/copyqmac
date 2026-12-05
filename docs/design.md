@@ -13,22 +13,33 @@ Language: English, like the rest of `docs/`.
 
 Not all of this is in the app yet. A section that describes behaviour still to
 be built carries one `Status: planned` line naming its batch, and everything
-else describes the code as it is. This is the plan of record, one PR per batch:
+else describes the code as it is.
 
-- batch 1 (PR1): the dragged entry is selected before a cross-tab move, and a
-  cross-tab move drops the pin.
-- batch 2 (PR2): one window arrangement (the top-tabs layout and its picker are
-  removed, `windowLayout` becomes read-only compatibility, `windowLayoutChoice`
-  is dropped) and the settings first page is named General
-  (`settingsTabGeneral`, `gearshape`).
-- batch 3 (PR3): the sidebar rebuild and per-tab icons.
-- batch 4 (PR4): the theme palettes, the pin redesign with its scrollbar
-  gutter, and the `Colors.pin`, `selectionFill`, and `selectionBorder` tokens.
-- batch 5 (PR5): Capture pause and `⌃⇥` tab cycling.
-- batch 6 (PR6): Remove Item Style.
+One PR does one thing. Two pairs stay together because the captain settled
+them that way: PR2 carries the first-page rename with the layout removal, since
+both edit the same settings window, and PR3 carries per-tab icons with the
+sidebar rebuild, since the icon slot is part of the rebuilt row. The number of
+workers stays low by running several one-thing PRs in sequence on the same
+worker:
+
+- PR1, batch 1: the drag selects the dragged entry before the move; a cross-tab
+  move drops the pin, a move inside the tab keeps it.
+- PR2, batch 2: one arrangement, the top-tabs layout and its picker removed,
+  `windowLayout` read-only compatibility, `windowLayoutChoice` dropped, the
+  first settings page renamed General, both READMEs updated.
+- PR3, batch 3: the sidebar rebuild and per-tab icons.
+- PR4, batch 4: the theme palettes and the accent they resolve to.
+- PR5, batch 4: the pin redesign with its scrollbar gutter, `Colors.pin`,
+  `Colors.selectionFill`, and `Colors.selectionBorder`.
+- PR6, batch 5: Capture pause.
+- PR7, batch 5: `⌃⇥` cycling.
+- PR8, batch 6: Remove Item Style.
+
+Four workers, each running its PRs in sequence: W1 takes PR1 then PR8, W2 takes
+PR2 then PR3, W3 takes PR4 then PR5, and W4 takes PR6 then PR7.
 
 `README.md` and `README_CN.md` describe the shipped top-tabs layout today and
-must be updated in batch 2, when that layout actually goes away.
+must be updated in PR2, when that layout actually goes away.
 
 ## Token layers
 
@@ -78,18 +89,21 @@ the app; the system appearance still decides light or dark.
   override it until the user picks a palette.
 - **First version ships three palettes**, out of the twenty transcribed from the
   reference set: *Indigo hour*, *Kyoto dusk*, and *Moss light*. They were chosen
-  to cover a dark-to-light ramp, a high-chroma accent, and a light-to-dark ramp,
+  to cover a dark-to-light ramp, a mid-tone accent, and a light-to-dark ramp,
   so the derivation rules below are exercised in both directions.
 - **A palette is a 5-stop textured gradient; the interface uses flat colours.**
-  Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and a pixel
-  period (Appendix A). The texture appears **only in the settings swatch** that
+  Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
+  texture's parameter (Appendix A): a pixel period where the texture is
+  periodic, a lightness where it is a grain or band texture, and a character
+  ramp for the ASCII one. The texture appears **only in the settings swatch** that
   identifies the palette; it never enters the interface, because a 4-18 pt
   period reads as noise at 1 pt stroke and 11 pt icon sizes, and it would make
   one colour mean different things on different surfaces.
 - **Derivation, per palette, for both appearances.** The light accent is the stop
-  with the highest contrast against the light window background (`#ECECEC`) that
-  falls inside [4.5:1, 9:1]; the dark accent is the stop with the highest
-  contrast against the dark background (`#1E1E1E`) inside the same band. 4.5:1
+  with the highest contrast against the light window background the app draws
+  (`#FFFFFF`, `NSColor.windowBackgroundColor` on macOS 26) that falls inside
+  [4.5:1, 9:1]; the dark accent is the stop with the highest contrast against the
+  dark background (`#1E1E1E`) inside the same band. 4.5:1
   is WCAG AA for normal text, and 9:1 is the ceiling that keeps an accent a
   colour rather than near-black or near-white. When no stop lands in the band,
   the fallback takes the stop whose contrast is closest to the band and prints
@@ -99,9 +113,14 @@ the app; the system appearance still decides light or dark.
 
   | Palette | Light accent | Contrast | Dark accent | Contrast |
   | --- | --- | --- | --- | --- |
-  | Indigo hour | `#403D6E` | 8.42:1 | `#DBA29E` | 7.68:1 |
-  | Kyoto dusk | `#1E3D6E` | 9.13:1 | `#EBAE7E` | 8.64:1 |
-  | Moss light | `#5D765D` | 4.22:1 | `#A6B79C` | 7.84:1 |
+  | Indigo hour | `#826897` | 4.80:1 | `#DBA29E` | 7.68:1 |
+  | Kyoto dusk | `#0A1633` | 17.87:1 | `#EBAE7E` | 8.64:1 |
+  | Moss light | `#5D765D` | 4.98:1 | `#A6B79C` | 7.84:1 |
+
+  Kyoto dusk is the one collision case: its closest stop against white, the warm
+  `#E66C27` at 3.21:1, would read as `Colors.notice`, so its light accent is
+  `#0A1633`, the highest-contrast stop in that palette that does not collide
+  with a semantic colour.
 
   An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
   drawn in an accent colour uses the palette's darkest stop instead.
@@ -121,8 +140,8 @@ Tokens that exist today keep their meaning:
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-The design adds three tokens in batch 4 (PR4); `app/DesignTokens.swift` has
-none of them today:
+The design adds three tokens in the pin batch, PR5; `app/DesignTokens.swift`
+has none of them today:
 
 | Token | Value |
 | --- | --- |
@@ -145,9 +164,11 @@ Status: planned. Lands in batch 3 (PR3); until then a row draws the capture
 arrow or a tray icon, the tab name, and the entry count in a capsule at the
 trailing edge.
 
-The sidebar is one flat list of tabs: no groups and no section headers, because
-the only meaningful partition would be sync state and reordering must not change
-sync settings.
+The style reference for this rebuild is NetNewsWire's sidebar (intent item 3).
+The design of record departs from that reference's most visible trait on
+purpose: it is one flat list of tabs, with no groups and no section headers,
+because the only meaningful partition would be sync state and reordering must
+not change sync settings.
 
 - **Structure.** A SwiftUI `List(selection:)` with `.listStyle(.sidebar)`: the
   system draws the selection highlight, keyboard navigation, scrolling, and the
@@ -176,7 +197,7 @@ sync settings.
 
 ## Pin and the scrollbar gutter
 
-Status: planned. Lands in batch 4 (PR4); until then the pin has no reserved
+Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
 trailing slot and the overlay scrollbar can cover it.
 
 The pin that marks a pinned entry sits at the trailing edge of the item row, and
@@ -215,18 +236,19 @@ Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
 ## Settings window
 
 Status: planned. The four panes, their order, and their symbols exist today,
-with the first pane named History (`clock`). The rename to General
-(`settingsTabGeneral`, `gearshape`) lands in batch 2 (PR2); the theme colour
-control in General lands in batch 4 (PR4).
+with the first pane named History (`clock`). The captain's own instruction
+(intent item 10) renames it General with `settingsTabGeneral` and `gearshape`,
+which lands in batch 2 (PR2); the theme colour control in General lands in
+PR4.
 
 - Four panes in a preference-style toolbar: **General** (`gearshape`),
   **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**
   (`keyboard`). The window title and every toolbar label follow the selected
   pane.
 - The first pane is General, not History: it holds appearance, theme colour,
-  language, fonts, the item limit, cross-tab search, activation behaviour,
-  launch at login, and the API-key guard. History-shaped labels do not describe
-  that content.
+  language, fonts, the item limit, cross-tab search, activation behaviour, and
+  launch at login. The API-key guard stays in Ignored Apps, where it ships, and
+  both shortcuts stay in Shortcuts.
 - Groups use the grouped form style: a section header, one rounded card per
   group, a short sentence-case detail line under each control that needs one.
 - Options that rarely change belong here; options that affect one task belong in
@@ -265,35 +287,42 @@ are computed from those stops by the derivation rule above, with sRGB relative
 luminance and the WCAG contrast formula; this appendix claims no original work.
 
 Stops are sRGB at 0/25/50/75/100%. `L` and `D` are the derived light and dark
-accents with their WCAG contrast against `#ECECEC` and `#1E1E1E`.
+accents with their WCAG contrast against `#FFFFFF` and `#1E1E1E`.
 
-| # | Name | Texture | Period | 0% | 25% | 50% | 75% | 100% | L | L ratio | D | D ratio |
+The parameter column is the texture's own value: a pixel period where the
+texture is periodic, a lightness for the grain and band textures, and the ASCII
+ramp for the ASCII one. The batch-4 palette record stores exactly these values
+for 03, 12, and 13, with no period invented for them.
+
+| # | Name | Texture | Parameter | 0% | 25% | 50% | 75% | 100% | L | L ratio | D | D ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01 | Indigo hour | hatching | 11 px | `#23284F` | `#403D6E` | `#826897` | `#DBA29E` | `#F4C99E` | `#403D6E` | 8.42 | `#DBA29E` | 7.68 |
-| 02 | Cedar smoke | flow lines | 12 px | `#1E1A17` | `#3A312A` | `#685B50` | `#A09487` | `#CFC6BA` | `#685B50` | 5.55 | `#A09487` | 5.62 |
-| 03 | Moon haze | film grain | 5% lightness | `#3A404E` | `#A19D98` | `#E2D8C7` | `#747883` | `#232836` | `#3A404E` | 8.79 | `#A19D98` | 6.19 |
-| 04 | Kyoto dusk | digits | 16 px | `#0A1633` | `#1E3D6E` | `#8294A8` | `#EBAE7E` | `#E66C27` | `#1E3D6E` | 9.13 | `#EBAE7E` | 8.64 |
-| 05 | Harbor dawn | ring halftone | 13 px | `#0F1A30` | `#263953` | `#62687C` | `#B28887` | `#D9AB9E` | `#62687C` | 4.69 | `#D9AB9E` | 8.15 |
-| 06 | Moss light | engraving | 3 layers at 9 px | `#DFE3D3` | `#A6B79C` | `#5D765D` | `#223225` | `#090D0A` | `#5D765D` | 4.22 | `#A6B79C` | 7.84 |
-| 07 | Yuzu grove | triangle dots | 18 px | `#F3EFD2` | `#E9DEA1` | `#CFC770` | `#99A454` | `#5B6E3B` | `#5B6E3B` | 4.76 | `#99A454` | 6.19 |
-| 08 | Aurora field | LED matrix | 13 px | `#8AAEDB` | `#9BC79F` | `#487F48` | `#0F271A` | `#050807` | `#487F48` | 4.04 | `#9BC79F` | 8.78 |
-| 09 | Sage horizon | hex dots | 13 px | `#0E1A31` | `#2B4872` | `#7C9FC4` | `#9DBB87` | `#6F9658` | `#2B4872` | 7.82 | `#9DBB87` | 7.85 |
-| 10 | Kelp forest | fluted glass | 14 px | `#08130F` | `#15332F` | `#51664D` | `#A5A36E` | `#E3D7A4` | `#51664D` | 5.29 | `#A5A36E` | 6.40 |
-| 11 | Low tide | wave lines | 14 px | `#C8D5C7` | `#86B1AC` | `#3E767E` | `#173C4A` | `#0A1A24` | `#3E767E` | 4.34 | `#86B1AC` | 7.06 |
-| 12 | Fuji morning | contour bands | 5.5% lightness | `#F4EAE2` | `#ECC8B8` | `#C0B7BE` | `#7989A7` | `#3E5079` | `#3E5079` | 6.76 | `#C0B7BE` | 8.54 |
-| 13 | Snow country | ascii | ramp `.:-=+*#%@` | `#D6DADF` | `#C7CDD4` | `#9BA2AC` | `#59606B` | `#252A32` | `#59606B` | 5.37 | `#9BA2AC` | 6.48 |
-| 14 | Lantern dusk | braille | 7 px | `#28344F` | `#65637A` | `#C1AC9A` | `#BDA6A3` | `#8E939E` | `#65637A` | 4.91 | `#C1AC9A` | 7.65 |
-| 15 | Tottori dunes | mezzotint | 4 px | `#1A2B4A` | `#476285` | `#B2B4AF` | `#CCA371` | `#A9733F` | `#476285` | 5.30 | `#B2B4AF` | 7.97 |
-| 16 | Autumn ridge | diamond dots | 13 px | `#24160F` | `#5D2E1C` | `#A45631` | `#D38D5C` | `#EAC08C` | `#A45631` | 4.50 | `#D38D5C` | 6.14 |
-| 17 | Persimmon haze | Bayer dither | 8x8 at 5 px | `#C4CCD3` | `#D3BEB8` | `#E0A68F` | `#E28058` | `#D45530` | `#D45530` | 3.46 | `#E0A68F` | 7.95 |
-| 18 | Plum ember | pixel dither | 10 px | `#2A0E16` | `#8F302B` | `#BB866C` | `#8CBBC4` | `#D8D3DC` | `#8F302B` | 6.77 | `#8CBBC4` | 7.95 |
-| 19 | Shrine gate | CRT scanlines | 18 px | `#10121E` | `#2D1827` | `#7C2D32` | `#C57B71` | `#E2D3CE` | `#7C2D32` | 7.80 | `#C57B71` | 5.12 |
-| 20 | Red horizon | halftone | 14 px at 45° | `#0C0B0C` | `#7A2621` | `#D7585E` | `#EEB0BD` | `#C2C6CD` | `#7A2621` | 8.36 | `#D7585E` | 4.32 |
+| 01 | Indigo hour | hatching | 11 px | `#23284F` | `#403D6E` | `#826897` | `#DBA29E` | `#F4C99E` | `#826897` | 4.80 | `#DBA29E` | 7.68 |
+| 02 | Cedar smoke | flow lines | 12 px | `#1E1A17` | `#3A312A` | `#685B50` | `#A09487` | `#CFC6BA` | `#685B50` | 6.56 | `#A09487` | 5.62 |
+| 03 | Moon haze | film grain | 5% lightness | `#3A404E` | `#A19D98` | `#E2D8C7` | `#747883` | `#232836` | `#747883` | 4.41 | `#A19D98` | 6.19 |
+| 04 | Kyoto dusk | digits | 16 px | `#0A1633` | `#1E3D6E` | `#8294A8` | `#EBAE7E` | `#E66C27` | `#0A1633` | 17.87 | `#EBAE7E` | 8.64 |
+| 05 | Harbor dawn | ring halftone | 13 px | `#0F1A30` | `#263953` | `#62687C` | `#B28887` | `#D9AB9E` | `#62687C` | 5.54 | `#D9AB9E` | 8.15 |
+| 06 | Moss light | engraving | 3 layers at 9 px | `#DFE3D3` | `#A6B79C` | `#5D765D` | `#223225` | `#090D0A` | `#5D765D` | 4.98 | `#A6B79C` | 7.84 |
+| 07 | Yuzu grove | triangle dots | 18 px | `#F3EFD2` | `#E9DEA1` | `#CFC770` | `#99A454` | `#5B6E3B` | `#5B6E3B` | 5.62 | `#99A454` | 6.19 |
+| 08 | Aurora field | LED matrix | 13 px | `#8AAEDB` | `#9BC79F` | `#487F48` | `#0F271A` | `#050807` | `#487F48` | 4.77 | `#9BC79F` | 8.78 |
+| 09 | Sage horizon | hex dots | 13 px | `#0E1A31` | `#2B4872` | `#7C9FC4` | `#9DBB87` | `#6F9658` | `#2B4872` | 9.24 | `#9DBB87` | 7.85 |
+| 10 | Kelp forest | fluted glass | 14 px | `#08130F` | `#15332F` | `#51664D` | `#A5A36E` | `#E3D7A4` | `#51664D` | 6.25 | `#A5A36E` | 6.40 |
+| 11 | Low tide | wave lines | 14 px | `#C8D5C7` | `#86B1AC` | `#3E767E` | `#173C4A` | `#0A1A24` | `#3E767E` | 5.13 | `#86B1AC` | 7.06 |
+| 12 | Fuji morning | contour bands | 5.5% lightness | `#F4EAE2` | `#ECC8B8` | `#C0B7BE` | `#7989A7` | `#3E5079` | `#3E5079` | 7.99 | `#C0B7BE` | 8.54 |
+| 13 | Snow country | ascii | ramp `.:-=+*#%@` | `#D6DADF` | `#C7CDD4` | `#9BA2AC` | `#59606B` | `#252A32` | `#59606B` | 6.34 | `#9BA2AC` | 6.48 |
+| 14 | Lantern dusk | braille | 7 px | `#28344F` | `#65637A` | `#C1AC9A` | `#BDA6A3` | `#8E939E` | `#65637A` | 5.80 | `#C1AC9A` | 7.65 |
+| 15 | Tottori dunes | mezzotint | 4 px | `#1A2B4A` | `#476285` | `#B2B4AF` | `#CCA371` | `#A9733F` | `#476285` | 6.26 | `#B2B4AF` | 7.97 |
+| 16 | Autumn ridge | diamond dots | 13 px | `#24160F` | `#5D2E1C` | `#A45631` | `#D38D5C` | `#EAC08C` | `#A45631` | 5.31 | `#D38D5C` | 6.14 |
+| 17 | Persimmon haze | Bayer dither | 8x8 at 5 px | `#C4CCD3` | `#D3BEB8` | `#E0A68F` | `#E28058` | `#D45530` | `#D45530` | 4.08 | `#E0A68F` | 7.95 |
+| 18 | Plum ember | pixel dither | 10 px | `#2A0E16` | `#8F302B` | `#BB866C` | `#8CBBC4` | `#D8D3DC` | `#8F302B` | 8.00 | `#8CBBC4` | 7.95 |
+| 19 | Shrine gate | CRT scanlines | 18 px | `#10121E` | `#2D1827` | `#7C2D32` | `#C57B71` | `#E2D3CE` | `#7C2D32` | 9.22 | `#C57B71` | 5.12 |
+| 20 | Red horizon | halftone | 14 px at 45° | `#0C0B0C` | `#7A2621` | `#D7585E` | `#EEB0BD` | `#C2C6CD` | `#D7585E` | 3.86 | `#D7585E` | 4.32 |
 
-Where the fallback applied (04, 06, 08, 11, 16, 17 in light, 20 in dark) the
-printed ratio is the measured contrast of the chosen stop, so it can sit outside
-the band: Kyoto dusk's light `#1E3D6E` measures 9.13, the nearest stop above it,
-and Persimmon haze's light `#D45530` measures 3.46, the nearest below it.
+Where the fallback applied (03, 09, 17, 19, 20 in light, 20 in dark) the printed
+ratio is the measured contrast of the chosen stop, so it can sit outside the
+band: Sage horizon's light `#2B4872` measures 9.24, the nearest stop above it,
+and Persimmon haze's light `#D45530` measures 4.08, the nearest below it. Kyoto
+dusk's light accent is the collision replacement above, not a fallback.
 
-Accents below 4.5:1 (06, 08, 11, 16 at 4.4957, 17, and 20 in dark) are tints
-only; text in those palettes uses the palette's darkest stop.
+Accents below 4.5:1 (03 and 17 in light at 4.41 and 4.08, 20 in light at 3.86
+and in dark at 4.32) are tints only; text in those palettes uses the palette's
+darkest stop.

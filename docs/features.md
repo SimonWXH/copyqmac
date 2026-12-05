@@ -11,7 +11,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   onto an attached screen so it cannot reopen out of reach. The same window
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
-- **One window layout.** (planned, batch 2) The app keeps a single arrangement
+- **One window layout.** (planned, batch 2, PR2) The app keeps a single
+  arrangement
   instead of the two it ships today: a native collapsible tab sidebar with each
   tab's name and per-tab count, a native toolbar holding the New Tab button,
   search field, scope picker, and inspector toggle alongside the system sidebar
@@ -22,7 +23,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   preferences still carry the old layout field keeps that field untouched while
   the app always opens this one layout. The exact geometry is in
   [Architecture](architecture.md).
-- **Sidebar.** (planned, batch 3) The tab list is a flat list in the system
+- **Sidebar.** (planned, batch 3, PR3) The tab list is a flat list in the system
   sidebar style: no groups and no section headers, because the only meaningful
   partition would be sync state and reordering must not change a tab's sync
   settings. Each row shows the tab's icon, its name, and its entry count at the
@@ -30,7 +31,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   with its full text in a tooltip while the count keeps its place. Selection,
   keyboard navigation, and the reorder gap indicator come from the system list;
   dragging entries onto a tab shows a static accent outline.
-- **Theme colour.** (planned, batch 4) Settings gets twenty named textured
+- **Theme colour.** (planned, batch 4, PR4) Settings gets twenty named textured
   palettes and a default of following the system accent; the first version ships
   three of them - Indigo hour, Kyoto dusk, and Moss light - and the other
   seventeen live in the
@@ -40,35 +41,37 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   surface decoration: the swatch in Settings is the only place the texture
   appears, and the interface uses one flat accent per appearance, derived from
   the palette's stops. Light and dark each get their own accent, so a palette is
-  legible in both appearances (Indigo hour uses `#403D6E` in light and `#DBA29E`
-  in dark, at 8.42:1 and 7.68:1 against the window backgrounds). The accent
+  legible in both appearances (Indigo hour uses `#826897` in light and `#DBA29E`
+  in dark, at 4.80:1 and 7.68:1 against the window backgrounds). The accent
   colours the selection, the sidebar icons, and the pin; errors stay red and
   notices stay orange. Increase Contrast pulls the accent towards the label
   colour.
-- **Tab icons.** (planned, batch 3) Each tab can carry its own icon, chosen in
+- **Tab icons.** (planned, batch 3, PR3) Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons
   are local only: a sync folder holds one tab's items and no tab metadata, so an
   icon never travels to the other machine, and the capture tab shows its state
   through the menu checkmark and an accessibility label rather than only through
   its icon.
-- **Pinned entries.** (planned, batch 4) The pin sits at the trailing edge of the
-  row, in a fixed slot that every row reserves so the metadata never shifts when
-  a row is pinned. The list keeps the overlay scrollbar away from it: the row
-  reserves a gap wide enough for the scrollbar, so the scrollbar no longer covers
-  the pin.
-- **Moving entries between tabs.** (planned, batch 1) Dragging a selection onto a
+- **Pinned entries.** (planned, batch 4, PR5) The pin sits at the trailing edge
+  of the row, in a fixed slot that every row reserves so the metadata never
+  shifts when a row is pinned. The list keeps the overlay scrollbar away from
+  it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
+  longer covers the pin.
+- **Moving entries between tabs.** (planned, batch 1, PR1) Dragging a selection
+  onto a
   tab moves every selected entry, including the row under the pointer even when
   it was not clicked first: the drag moves the selection, so the entry being
   dragged is selected before the move starts. A moved entry loses its pin,
   because the destination orders rows with pinned entries first and a carried pin
   would claim a state the user never set there and reorder that tab.
-- **Ctrl+Tab.** (planned, batch 5) `⌃⇥` moves to the next tab and
+- **Ctrl+Tab.** (planned, batch 5, PR7) `⌃⇥` moves to the next tab and
   wraps from the last tab
   back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works
   while the app is frontmost and appears in the menu; there is no backward
-  variant. Cycling keeps the filter and the item selection, like clicking a tab
-  does.
+  variant. Cycling keeps the filter and starts a fresh selection in the new tab,
+  exactly like clicking a tab does; selection is per tab, so ids from the old
+  tab are never carried over.
 - **Faithful capture.** Every non-empty pasteboard change that is not excluded,
   marked private, skipped because no source app could be attributed, or dropped
   by the AI-service API-key guard is recorded with all available flavours, so
@@ -140,15 +143,19 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   New Item… (⌘N, also in the row context menu, empty list area, status menu,
   and via an empty-tab affordance) adds typed text to the current tab. Both
   Edit Item and New Item write to the tab's sync folder when it has one.
-- **Remove item style.** (planned, batch 6) A rich-text entry's row context menu
-  offers "Remove Item Style", which drops the entry's formatting and keeps its
-  plain text: the row draws default styling, the editor opens plain, and pasting
-  writes plain text only. It appears only for text entries that carry formatting,
-  applies to the
-  whole selection, asks for no confirmation, and cannot be undone - the
-  formatted payload is discarded, not hidden. In a tab with a sync folder the
-  entry's files are rewritten under the same stem, so the other machine adopts
-  the unstyled item instead of seeing a new one.
+- **Remove item style.** (planned, batch 6, PR8) A rich-text entry's row context
+  menu offers "Remove Item Style", which drops the entry's formatting and keeps
+  its plain text: the row draws default styling, the editor opens plain, and
+  pasting writes plain text only. It appears only for an entry that carries a
+  text payload plus at least one formatting carrier (`public.html`,
+  `public.rtf`, `public.rtfd`, `public.webarchive`); it removes only those
+  formatting carriers and never a non-formatting payload such as an image or a
+  file URL, so no entry is left empty. It is applied per entry, so a selected
+  entry without a formatting carrier is skipped rather than emptied, and no
+  confirmation is asked because the formatted payload is deliberately
+  discarded, not hidden. In a tab with a sync folder the entry's files are
+  rewritten under the same stem, so the other machine adopts the unstyled item
+  instead of seeing a new one.
 - **Files.** A file copied in Finder shows its file name as the entry text, the
   way CopyQ shows it (not as the icon image Finder also puts on the pasteboard),
   while paste-back still pastes the real file.
@@ -253,15 +260,17 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   window shows a hint instead, which is not kept as a failure. The defaults are:
   a click selects, and activating pastes, focuses, and closes the window. See
   [Activation](architecture.md#activation) for the exact order.
-- **Preferences.** Four panes in a preference-toolbar window: History (renamed
-  General in batch 2, PR2), Tabs, Ignored Apps, and Shortcuts. The first pane
-  holds the global history limit, search scope, appearance, language, the item
-  list and editor fonts, the Activation group, the AI-service API-key guard,
-  launch at login, and the summon and Paste as Plain Text shortcuts (presets or
-  custom combinations, with a conflict warning); the theme colour control joins
-  it in batch 4 (PR4), and Tabs holds the capture tab, each tab's icon (batch 3,
-  PR3) and sync folder, and the one Pause Sync switch. The Activation group holds
-  the five switches above, each with a note on what it changes.
+- **Preferences.** Four panes in a preference-toolbar window: History, renamed
+  General in batch 2 (PR2) on the captain's instruction (intent item 10), Tabs,
+  Ignored Apps, and Shortcuts. The first pane holds the global history limit,
+  search scope, appearance, language, the item list and editor fonts, the
+  Activation group, and launch at login; the theme colour control joins it in
+  PR4. Ignored Apps holds the ignore list and the AI-service API-key guard, and
+  Shortcuts holds the summon and Paste as Plain Text shortcuts (presets or custom
+  combinations, with a conflict warning); Tabs holds the capture tab, each tab's
+  icon (batch 3, PR3) and sync folder, and the one Pause Sync switch. The
+  Activation group holds the five switches above, each with a note on what it
+  changes.
   Appearance is chosen in Preferences ▸ History ▸ Appearance: follow the system
   appearance or keep the app Light or Dark, which keeps the system's Increase
   Contrast setting. Both fonts are set in the Fonts section of Preferences ▸
@@ -306,15 +315,15 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   that the source marks as concealed, transient, or auto-generated is skipped
   too. These rules apply to what this machine captures; items arriving through a
   sync folder are not filtered.
-- **Pause clipboard capture.** (planned, batch 5) The status-bar menu offers
-  "Pause Clipboard
-  Capture", which stops capture entirely: the clipboard is not read, so no entry
-  is stored, nothing is written to a sync folder, and no exclusion rule is
-  consulted. It outranks the ignore list - while capture is paused, even apps
-  that are not on the list are not captured - and resuming applies the ignore
-  list again. The menu item shows a checkmark while paused, the status item
-  switches to a paused symbol, and the choice survives relaunch. The change that
-  happened while paused is not backfilled: resuming captures the next change.
+- **Pause clipboard capture.** (planned, batch 5, PR6) The status-bar menu offers
+  "Pause Clipboard Capture", which stops capture entirely: the clipboard is not
+  read, so no entry is stored, nothing is written to a sync folder, and no
+  exclusion rule is consulted. It outranks the ignore list - while capture is
+  paused, even apps that are not on the list are not captured - and resuming
+  applies the ignore list again. The menu item shows a checkmark while paused,
+  the status item switches to a paused symbol, and the choice survives relaunch.
+  The change that happened while paused is not backfilled: resuming captures the
+  next change.
 - **AI service API keys.** Leave the switch on and a capture made on this Mac
   whose plain text carries an OpenAI, Anthropic, Google, or OpenRouter
   credential is skipped before anything is stored: no history row, no
