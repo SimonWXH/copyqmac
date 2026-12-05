@@ -81,8 +81,7 @@ struct MainWindowView: View {
 ///
 /// It is opaque on purpose: the list, the preview pane, and the status bar
 /// must not show the desktop wallpaper through them. The glass surfaces are
-/// accents inside the window (the tab chips, the notice, the note editor),
-/// not the window itself.
+/// accents inside the window, not the window itself.
 private struct WindowBackground: View {
     var body: some View {
         DesignTokens.Colors.windowBackground

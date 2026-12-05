@@ -96,7 +96,7 @@ public enum DesignTokens {
         public static let card: CGFloat = 10
         /// 12pt: Section separation.
         public static let large: CGFloat = 12
-        /// 14pt: Horizontal inset of the filter bar and the status bar.
+        /// 14pt: Horizontal inset of the status bar.
         public static let bar: CGFloat = 14
         /// 16pt: Window edge inset.
         public static let xLarge: CGFloat = 16
@@ -111,7 +111,7 @@ public enum DesignTokens {
         public static let topLevel: CGFloat = 12
         /// 10pt: Content plates (sync folder card and editor surfaces).
         public static let card: CGFloat = 10
-        /// 8pt: Panels (tab chips and the note editor).
+        /// 8pt: Panels (sidebar rows and the note editor).
         public static let panel: CGFloat = 8
         /// 6pt: Inline image borders.
         public static let media: CGFloat = 6

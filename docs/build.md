@@ -374,8 +374,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   inspector reads from a cached presentation (counted with the background
   full-text read and carried through the cache), and a guard that the render path
   never computes a fingerprint
-- item text wrapping: primary text wrapping to a 6-line expanded cap over the
-  2-line default cap, row heights growing with each extra wrapped line and
+- item text wrapping: primary text wrapping to a 6-line cap, row heights
+  growing with each extra wrapped line and
   returning to the compact height when the column widens again, the same height
   in light and dark appearance, and single-line secondary metadata keeping a row
   compact in a narrow column
@@ -457,9 +457,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   localizing the rows on launch, a row materialized after a switch using the new
   wording, and localized dialog, file-panel, and Help copy including shortcut
   labels that keep modifier glyphs and translate key names; it also checks the
-  main window's filter bar, empty states, row help, content-kind badge, and
-  text-edit copy, the translated row context menu, and the report summaries and
-  notice messages that carry counts, byte sizes, file names, and system errors
+  main window's toolbar search field, empty states, row help, content-kind
+  badge, and text-edit copy, the translated row context menu, and the report
+  summaries and notice messages that carry counts, byte sizes, file names, and
+  system errors
 - appearance: the theme preference's system default, tolerant decoding (a
   stored blob without the key and an unrecognized value both keeping system),
   JSON and store round-trips, the System/Light/Dark mapping to the standard or
@@ -647,8 +648,8 @@ terminal once; without it, `screencapture` fails with "could not create image
 from display".
 
 Automated UI verification without a screenshot uses the Accessibility API;
-`osascript` with System Events can read the window tree, click tab chips, trigger
-menu items, and type into the filter and note field.
+`osascript` with System Events can read the window tree, click sidebar rows,
+trigger menu items, and type into the search and note field.
 
 Automatic paste-back needs Accessibility permission for `CopyQmac.app`; the app
 asks for it on the first paste attempt and is listed in System Settings ▸ Privacy

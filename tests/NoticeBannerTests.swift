@@ -147,7 +147,7 @@ func registerNoticeBannerTests() {
             expectEqual(
                 banner.frame.minY,
                 scrollView.bounds.minY + 12,
-                "the banner sits at the top of the list, not over the tab strip"
+                "the banner sits at the top of the list, above the rows"
             )
             let shortHeight = banner.frame.height
 

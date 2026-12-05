@@ -72,30 +72,6 @@ func registerItemTextWrappingTests() {
         }
     }
 
-    TestRunner.add("Layout A preserves 2-line cap while Layout B allows 6-line wrapping") {
-        MainActor.assumeIsolated {
-            let selection = SelectionState()
-            let rowLong = wrappingRow(id: 1, text: sampleText6Lines)
-
-            // Layout A: maxTextLines = 2
-            let fixtureA = wrappingTable(rows: [rowLong], width: 280, maxTextLines: EntryRowMetrics.defaultMaxTextLines, selection: selection)
-            wrappingDrainMainQueue()
-            fixtureA.tableView.layoutSubtreeIfNeeded()
-            let heightLayoutA = fixtureA.tableView.rect(ofRow: 0).height
-
-            // Layout B: maxTextLines = 6
-            let fixtureB = wrappingTable(rows: [rowLong], width: 280, maxTextLines: EntryRowMetrics.expandedMaxTextLines, selection: selection)
-            wrappingDrainMainQueue()
-            fixtureB.tableView.layoutSubtreeIfNeeded()
-            let heightLayoutB = fixtureB.tableView.rect(ofRow: 0).height
-
-            expect(
-                heightLayoutB > heightLayoutA + RowHeightPolicy.tolerance,
-                "Layout B 6-line row height (\(heightLayoutB)) must exceed Layout A 2-line row height (\(heightLayoutA))"
-            )
-        }
-    }
-
     TestRunner.add("Row height adapts smoothly when column width is narrowed and widened") {
         MainActor.assumeIsolated {
             let selection = SelectionState()

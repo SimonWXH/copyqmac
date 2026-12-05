@@ -1328,11 +1328,12 @@ into an English window.
 Localized in this build: the menu bar, the status item and its menu, the
 in-window status bar, the preferences window, the confirmation, report,
 compare, and help dialogs, the file panels, the notice banner's message
-controls, the main window's own content (the filter bar, the empty states, the
-entry-row help and content-kind badge, the row and tab context menus, the
-preview and note labels, and the text editor sheet with its styled toolbar),
-the in-window success notices with the report summaries they carry, and the
-item rows' relative timestamps, whose numeric values are left as they are. The
+controls, the main window's own content (the toolbar search field, the empty
+states, the entry-row help and content-kind badge, the row and tab context
+menus, the preview and note labels, and the text editor sheet with its styled
+  toolbar), the in-window success notices with the report summaries they carry,
+  and the item rows' relative timestamps, whose numeric values are left as they
+  are. The
 language touches no other behaviour: capture, storage, sync, item rendering, and
 the window arrangement are identical in both.
 

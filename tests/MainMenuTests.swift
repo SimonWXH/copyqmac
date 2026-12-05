@@ -120,7 +120,7 @@ func registerMainMenuTests() {
         }
     }
 
-    TestRunner.add("the Tabs menu names each move by the window layout") {
+    TestRunner.add("the Tabs menu names each tab move for the sidebar arrangement") {
         MainActor.assumeIsolated {
             NSApplication.shared.setActivationPolicy(.prohibited)
             let history: ClipboardHistory

@@ -1,6 +1,8 @@
-// Tests for Layout B: split-ratio clamping, pane-height sums, minimum-height guard,
-// pointer-to-ratio drag mapping, the shipped divider's drag events, the sidebar's
-// tab counts, default reset, and windowLayout decode fallback.
+// Tests for the one window arrangement: split-ratio clamping, pane-height sums,
+// minimum-height guard, pointer-to-ratio drag mapping, the shipped divider's drag
+// events, the sidebar's tab counts, default reset, the legacy windowLayout field
+// carried through unchanged, the settings pane, the sidebar and inspector column
+// widths, the toolbar and sidebar toggles, and the main window title.
 
 import AppKit
 import Foundation

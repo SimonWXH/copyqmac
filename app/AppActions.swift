@@ -168,7 +168,7 @@ final class AppActions: NSObject, NSMenuItemValidation {
 
     // MARK: - Sync reconciliation and trash
 
-    /// Entry point for the tab strip context menu, which has no menu-item
+    /// Entry point for the sidebar's context menu, which has no menu-item
     /// sender to carry the tab id.
     func resyncTab(id: Int64) {
         presentResync(tabID: id)
@@ -289,7 +289,7 @@ final class AppActions: NSObject, NSMenuItemValidation {
 
     // MARK: - Write local items back to a sync folder
 
-    /// Entry point for the tab strip context menu: writes the tab's local
+    /// Entry point for the sidebar's context menu: writes the tab's local
     /// entries back into its sync folder after an explicit confirmation whose
     /// counts come from the plan.  The plan reads the folder and the store off
     /// the main thread, so a large folder never freezes the window.

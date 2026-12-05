@@ -8,7 +8,7 @@
 // after its first line and an image arrives in the format it was copied in.
 //
 // The promise rides alongside the standard representations instead of replacing
-// them: the tab chips keep receiving `com.copyqmac.entry-ids`, and apps that
+// them: the sidebar keeps receiving `com.copyqmac.entry-ids`, and apps that
 // accept text, HTML, RTF or image data keep accepting those types. Finder
 // prefers the promise, which is what makes a drop there land as a file.
 

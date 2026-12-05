@@ -472,7 +472,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case tabContextCompareSyncFolder
     case tabContextWriteBack
 
-    // Main Window: Filter bar and empty state
+    // Main Window: Search field and empty state
     case filterItemsPlaceholder
     case emptyStateNoItems
     case emptyStateNoMatches
@@ -1449,7 +1449,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .tabContextWriteBack:
             return "Write Local Items to Sync Folder\u{2026}"
 
-        // Main Window: Filter bar and empty state
+        // Main Window: Search field and empty state
         case .filterItemsPlaceholder:
             return "Filter items"
         case .emptyStateNoItems:
@@ -2584,7 +2584,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .tabContextWriteBack:
             return "把本地内容写回同步文件夹\u{2026}"
 
-        // Main Window: Filter bar and empty state
+        // Main Window: Search field and empty state
         case .filterItemsPlaceholder:
             return "筛选条目"
         case .emptyStateNoItems:
