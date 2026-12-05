@@ -317,8 +317,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   rows they trashed; and tab moves through `CopyQSyncRelocation` - the plan and
   its confirmation, rewriting into a destination folder, and trashing when the
   destination has no folder - plus the pin rule a tab move applies: a row that
-  changes tab arrives unpinned while one that stays in its tab keeps it, and the
-  group the move writes or leaves in a shared folder carries the same state
+  changes tab arrives unpinned while one that stays in its tab keeps it, the
+  group the move writes or leaves in a shared folder carries the same state, and
+  paused sync blocks the move that would clear that pin
 - CopyQ sync and format bridge: itemsync folder and .cpq archive import and backup
   export, exact tab syncFolder matching, content deduplication, batch sync folder
   import, protected path safety checks, and pasteboard MIME flavour enrichment
