@@ -366,11 +366,11 @@ private final class SidebarTabLayoutHarness {
         return host.fittingSize.height
     }
 
-    /// The band the sidebar list gives each row, so a test can show the content
-    /// fits inside it.
+    /// The band the sidebar list actually lays out for a row, not the height it
+    /// would use before the hosted row's automatic height is applied.
     func rowBandHeight() -> CGFloat? {
         guard let table, table.numberOfRows > 0 else { return nil }
-        return table.rowHeight
+        return table.rect(ofRow: 0).height
     }
 
     /// The inset cell content view of a row, as opposed to the full-width
