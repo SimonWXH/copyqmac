@@ -185,9 +185,9 @@ public enum DesignTokens {
         public static let topLevel: CGFloat = 12
         /// 10pt: Content plates (sync folder card and editor surfaces).
         public static let card: CGFloat = 10
-        /// 8pt: Panels (sidebar rows and the note editor).
+        /// 8pt: Panels (the note editor).
         public static let panel: CGFloat = 8
-        /// 6pt: Inline image borders.
+        /// 6pt: Inline image borders, tab icon tiles, and the sidebar drop outline.
         public static let media: CGFloat = 6
         /// 5pt: Tags (thumbnails, fallback icons, toolbar buttons).
         public static let tag: CGFloat = 5
