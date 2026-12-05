@@ -1069,11 +1069,11 @@ never carried over.
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
   dictate the window's maximum size. The window's transient banner
-  (`NoticeBannerView`) floats over the top of the item list, below the toolbar
-  and the filter field: it never pushes them down, never covers them, and
-  never takes focus. Over the list it also never contributes height; the empty
-  list has no scroll view to overlay, so there the banner sits above the
-  empty-state content instead. It is built in AppKit for one reason:
+  (`NoticeBannerView`) floats over the top of the item list, below the toolbar:
+  it never pushes it down, never covers it, and never takes focus. Over the list
+  it also never contributes height; the empty list has no scroll view to
+  overlay, so there the banner sits above the empty-state content instead. It is
+  built in AppKit for one reason:
   `hitTest(_:)` returns nothing for the whole plate and only the banner's
   own buttons for their rects, so clicks and double clicks on the rows underneath
   reach the list while the message is up. It fades out after a few seconds
@@ -1331,11 +1331,10 @@ compare, and help dialogs, the file panels, the notice banner's message
 controls, the main window's own content (the toolbar search field, the empty
 states, the entry-row help and content-kind badge, the row and tab context
 menus, the preview and note labels, and the text editor sheet with its styled
-  toolbar), the in-window success notices with the report summaries they carry,
-  and the item rows' relative timestamps, whose numeric values are left as they
-  are. The
-language touches no other behaviour: capture, storage, sync, item rendering, and
-the window arrangement are identical in both.
+toolbar), the in-window success notices with the report summaries they carry,
+and the item rows' relative timestamps, whose numeric values are left as they
+are. The language touches no other behaviour: capture, storage, sync, item
+rendering, and the window arrangement are identical in both.
 
 ## The menu bar and the activation policy
 

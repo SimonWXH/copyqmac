@@ -375,10 +375,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   full-text read and carried through the cache), and a guard that the render path
   never computes a fingerprint
 - item text wrapping: primary text wrapping to a 6-line cap, row heights
-  growing with each extra wrapped line and
-  returning to the compact height when the column widens again, the same height
-  in light and dark appearance, and single-line secondary metadata keeping a row
-  compact in a narrow column
+  growing with each extra wrapped line and returning to the compact height when
+  the column widens again, the same height in light and dark appearance, and
+  single-line secondary metadata keeping a row compact in a narrow column
 - display and interaction rules that have to hold outside the GUI: file entries
   showing the file name (and being reindexed by name on upgrade), the
   Accessibility prompt policy (asked on the first untrusted attempt, never while
@@ -470,10 +469,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   mapping keeping a divider drag one-for-one with the pointer from the ratio the
   divider is drawn at (the preview growing by exactly the distance the note
   shrinks, the two still summing to the column height, and each pane keeping its
-  minimum),
-  the default reset, the split ratio round-tripping through the store, and the
-  shipped divider view reporting drags from a window-coordinate anchor so it
-  follows the pointer while it moves itself and persisting the ratio once on
+  minimum), the default reset, the split ratio round-tripping through the store,
+  and the shipped divider view reporting drags from a window-coordinate anchor
+  so it follows the pointer while it moves itself and persisting the ratio once on
   release, a double-click asking for the default ratio without starting a drag,
   and the shipped window hosted with a stored split ratio: the metadata block
   above a split column whose preview pane, 7pt divider, and note pane fill the

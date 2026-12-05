@@ -298,9 +298,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   search field, empty states, row and tab context menus, preview and note
   labels, hover help, and the text editor sheet), the in-window success notices
   and report summaries, and the item rows' relative timestamps ("just now", "5
-  min ago", "2 h ago", "Yesterday"), whose numeric values stay as they are. English
-  remains the default, so nothing changes for anyone who never touches the
-  picker. Clipboard capture, storage, sync, item rendering, and window layout
+  min ago", "2 h ago", "Yesterday"), whose numeric values stay as they are.
+  English remains the default, so nothing changes for anyone who never touches
+  the picker. Clipboard capture, storage, sync, item rendering, and window layout
   behave exactly the same in both languages.
 - **Ignored apps.** A capture is skipped when an app on the ignore list was
   frontmost at any point since the last clipboard check: no history row or
