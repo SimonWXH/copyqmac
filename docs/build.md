@@ -307,6 +307,16 @@ Tools. `tests/` contains a small assertion harness and the suites:
 - tab move wording: the tab context menu and the Tabs menu naming the move in
   both languages (`Move Up`/`Move Down` in the sidebar) while the shortcuts, the
   backward-then-forward order, and the commands themselves stay the same
+- tab cycling: `⌃⇥` as the Tabs menu's Next Tab item in both languages, carried
+  by the Tab key on Control alone and the only Tab binding in the Tabs menu;
+  AppKit's own key-equivalent dispatch walking the tabs forward and
+  wrapping at the last one while Shift-Control-Tab resolves to nothing; the
+  model refusing to cycle with a single tab; the window's key monitor leaving
+  Control-Tab out of both the list keys and the type-to-search text so the menu
+  can resolve it; the menu item validating off while an item editor is open, a
+  note is being written, or the tab rename field has the keyboard; and a cycle
+  that keeps the filter and starts a fresh selection with none of the old tab's
+  ids carried across
 - multi-selection and bulk actions: the selection maths behind Command-click,
   Shift-click and Shift-arrow ranges, Command-A, and Escape; focus and anchor
   handling; a selection surviving refreshes and clearing on a tab change;
@@ -577,8 +587,6 @@ their batch, and nothing here is in `tests/` yet:
 - batch 4 (PR5): the pin slot, the row's trailing padding, and the
   overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
   `selectionFill`, and `selectionBorder` resolve to the theme accent.
-- batch 5 (PR7): `⌃⇥` cycles with a wrap, keeps the filter, and starts a fresh
-  selection in the new tab.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

@@ -50,7 +50,8 @@ approximation of it.
 ### Tabs, notes and syncing
 
 - Create, rename, reorder and remove tabs, and choose which tab captures made on this
-  machine are written into.
+  machine are written into. `⌃⇥` moves to the next tab and wraps from the last
+  back to the first; there is no reverse shortcut.
 - Every entry has a note, edited with `⌘E`, saved as you type and included in search.
 - A tab's sync folder is the only sync control: point a tab at a folder and it imports
   from it and writes captures, new items and edits back to it; leave it empty and the

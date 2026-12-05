@@ -3,6 +3,7 @@
 // makes visible actually has something in it.
 
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 
 @MainActor
@@ -184,6 +185,130 @@ func registerMainMenuTests() {
                     items.allSatisfy { $0.mask == [.command, .option] },
                     "each move keeps Command-Option"
                 )
+            }
+        }
+    }
+
+    TestRunner.add("the Tabs menu carries the next-tab cycle on Control-Tab only") {
+        MainActor.assumeIsolated {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            let history: ClipboardHistory
+            do {
+                history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+            } catch {
+                TestRunner.fail("could not open the in-memory store: \(error)")
+                return
+            }
+            let actions = AppActions(
+                model: AppModel(history: history, isAccessibilityTrusted: { true }),
+                windowController: MainMenuWindowControllerStub(),
+                presentPreferences: {}
+            )
+
+            let cases: [(AppLanguage, String)] = [
+                (.english, "Next Tab"),
+                (.simplifiedChinese, "下一个标签页"),
+            ]
+            for (language, title) in cases {
+                let menu = MainMenuBuilder.build(actions: actions, language: language)
+                let tabs = menu.items.first {
+                    $0.title == Localization.string(.menuTabs, language: language)
+                }?.submenu
+                let cyclingItems = tabs?.items.filter {
+                    $0.action == #selector(AppActions.nextTab(_:))
+                } ?? []
+                let cycling = cyclingItems.first
+
+                expectNotNil(cycling, "\(language) offers the next-tab cycle in the Tabs menu")
+                expectEqual(cycling?.title, title, "\(language) names the item for what it does")
+                expectEqual(cycling?.keyEquivalent, "\u{9}", "the cycle is carried by the Tab key")
+                expectEqual(
+                    cycling?.keyEquivalentModifierMask,
+                    [.control],
+                    "\(language) cycles on Control-Tab, with no other modifier"
+                )
+
+                // One direction, and only one: the only Tab key in the Tabs menu
+                // has to be this single forward cycle on Control alone, so a
+                // reverse variant in any spelling is rejected.
+                expectEqual(cyclingItems.count, 1, "\(language) has exactly one tab cycle item")
+                let tabKeyed = tabs?.items.filter { $0.keyEquivalent == "\u{9}" } ?? []
+                expectEqual(tabKeyed.count, 1, "\(language) binds the Tab key exactly once in the Tabs menu")
+                expectEqual(
+                    tabKeyed.first?.action,
+                    #selector(AppActions.nextTab(_:)),
+                    "\(language) gives the Tab key to the forward cycle and nothing else"
+                )
+                expectEqual(
+                    tabKeyed.first?.keyEquivalentModifierMask,
+                    [.control],
+                    "\(language) cycles forward on Control alone, with no reverse variant"
+                )
+            }
+        }
+    }
+
+    TestRunner.add("AppKit dispatches Control-Tab to the next tab, wraps, and leaves Shift-Control-Tab alone") {
+        MainActor.assumeIsolated {
+            do {
+                NSApplication.shared.setActivationPolicy(.prohibited)
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history, isAccessibilityTrusted: { true })
+                model.bootstrap()
+                let firstTabID = model.selectedTabID
+                guard let second = model.addTab(named: "Second"),
+                      let third = model.addTab(named: "Third")
+                else {
+                    TestRunner.fail("the cycle needed three tabs")
+                    return
+                }
+                model.selectTab(firstTabID)
+                let actions = AppActions(
+                    model: model,
+                    windowController: MainMenuWindowControllerStub(),
+                    presentPreferences: {}
+                )
+                let menu = MainMenuBuilder.build(actions: actions)
+
+                // The real dispatch path: the menu the app installs resolves the
+                // key equivalent and runs the action, so the tab change proves
+                // the shortcut is wired rather than only present in the menu.
+                func press(_ mask: NSEvent.ModifierFlags, characters: String = "\u{9}") -> Bool? {
+                    guard let event = NSEvent.keyEvent(
+                        with: .keyDown,
+                        location: .zero,
+                        modifierFlags: mask,
+                        timestamp: 0,
+                        windowNumber: 0,
+                        context: nil,
+                        characters: characters,
+                        charactersIgnoringModifiers: characters,
+                        isARepeat: false,
+                        keyCode: UInt16(kVK_Tab)
+                    ) else {
+                        TestRunner.fail("could not build the \(mask) Tab event")
+                        return nil
+                    }
+                    return menu.performKeyEquivalent(with: event)
+                }
+
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu")
+                expectEqual(model.selectedTabID, second.id, "the dispatch cycles to the next tab")
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu again")
+                expectEqual(model.selectedTabID, third.id, "the dispatch keeps walking forward")
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu at the last tab")
+                expectEqual(model.selectedTabID, firstTabID, "the dispatch wraps back to the first tab")
+
+                // Shift-Tab arrives as the BackTab character, which this menu
+                // never binds.
+                expectEqual(
+                    press([.control, .shift], characters: "\u{19}"),
+                    false,
+                    "Shift-Control-Tab has no menu equivalent, so nothing claims it"
+                )
+                expectEqual(model.selectedTabID, firstTabID, "there is no reverse cycle to take")
+            } catch {
+                TestRunner.fail("threw \(error)")
             }
         }
     }

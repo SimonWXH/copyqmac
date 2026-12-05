@@ -322,6 +322,76 @@ func registerTypeToSearchTests() {
         }
     }
 
+    TestRunner.add("Control-Tab is not typing, and an editor keeps the current tab") {
+        MainActor.assumeIsolated {
+            do {
+                // The window's key monitor runs before AppKit resolves a menu
+                // key equivalent, so it has to leave Control-Tab alone: as text
+                // it would filter instead, and the menu item never fires.
+                guard let cycle = NSEvent.keyEvent(
+                    with: .keyDown,
+                    location: .zero,
+                    modifierFlags: .control,
+                    timestamp: 0,
+                    windowNumber: 0,
+                    context: nil,
+                    characters: "\u{9}",
+                    charactersIgnoringModifiers: "\u{9}",
+                    isARepeat: false,
+                    keyCode: UInt16(kVK_Tab)
+                ) else {
+                    TestRunner.fail("could not build a Control-Tab event")
+                    return
+                }
+                expectNil(WindowKeyMonitor.map(cycle), "Control-Tab is not a list key")
+                expectNil(WindowKeyMonitor.printableText(cycle), "Control-Tab is not search text")
+
+                let harness = try TypeToSearchWindowHarness()
+                defer { harness.close() }
+                let model = harness.model
+                guard let second = model.addTab(named: "Second") else {
+                    TestRunner.fail("second tab was not created")
+                    return
+                }
+                let actions = AppActions(model: model, windowController: nil, presentPreferences: {})
+                let menu = MainMenuBuilder.build(actions: actions)
+                let cycling = menu.items
+                    .compactMap(\.submenu)
+                    .flatMap(\.items)
+                    .first { $0.action == #selector(AppActions.nextTab(_:)) }
+                expectNotNil(cycling, "the cycle has a menu item to validate")
+                guard let cycling else { return }
+
+                model.selectTab(model.tabs[0].id)
+                expectEqual(actions.validateMenuItem(cycling), true, "the cycle is available in the list")
+
+                harness.model.setListFocused(true)
+                model.selectFirst()
+                model.requestEditSelectedEntry()
+                expect(model.isEditingText, "the item editor is open")
+                expectEqual(model.canCycleTabs, false, "an open editor takes the shortcut")
+                expectEqual(actions.validateMenuItem(cycling), false, "the menu item is off while editing an item")
+                expectEqual(model.selectNextTab(), false, "the editor keeps the current tab")
+                expectEqual(model.selectedTabID, model.tabs[0].id, "no tab switch happened under the editor")
+                model.cancelTextEdit()
+
+                model.setNoteEditing(true)
+                expectEqual(model.canCycleTabs, false, "a note being written takes the shortcut")
+                expectEqual(model.selectNextTab(), false, "writing a note keeps the current tab")
+                expectEqual(model.selectedTabID, model.tabs[0].id, "the note editor keeps its tab")
+                model.setNoteEditing(false)
+
+                model.pendingRenameTabID = second.id
+                expectEqual(model.canCycleTabs, false, "the rename field takes the shortcut")
+                model.pendingRenameTabID = nil
+
+                expectEqual(model.canCycleTabs, true, "the cycle returns once no text is being edited")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("mapped list keys keep their old behavior while type-to-search is available") {
         MainActor.assumeIsolated {
             do {

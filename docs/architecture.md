@@ -1053,19 +1053,18 @@ menu-bar item available.
 
 ## Tab cycling
 
-Status: planned. Lands in batch 5 (PR7); until then the View menu has no Next Tab
-and there is no `⌃⇥` shortcut.
-
 `⌃⇥` cycles to the next tab and wraps from the last tab to the first, which is
 what a user cycling repeatedly expects: holding the shortcut walks the whole tab
 list and returns to where it started instead of stopping at the end. It is a menu
-key equivalent on View ▸ Next Tab rather than a Carbon hotkey, so it only fires
+key equivalent on Tabs ▸ Next Tab rather than a Carbon hotkey, so it only fires
 while the app is frontmost, the menu shows it, and it never competes with the
 summon shortcut or with the system's window switching. There is no backward
 variant: the tab list is short, and one direction that wraps reaches every tab.
 Cycling keeps the filter and starts a fresh selection in the new tab, exactly
 like clicking a tab does; selection is per tab, and ids from the old tab are
-never carried over.
+never carried over. The menu item validates off while an item editor is open, a
+note is being written, or the tab rename field has the keyboard, so the shortcut
+never switches tabs out from under text being edited.
 
 ## UI composition
 
@@ -1320,9 +1319,10 @@ Language names each language in its own script. Views and dialogs read
 `model.preferences.language` when they render and pass it into the lookup, so
 the picker's change repaints the open surfaces immediately instead of waiting
 for a relaunch. `AppDelegate` rebuilds the main menu when the stored language
-changes, because the Tabs menu names each tab move in that language. A language
-change also rebuilds the status menu and updates the status item's tooltip and
-accessibility description and the preferences window title.
+changes, because every menu, item, and key-equivalent title it builds is
+resolved in that language. A language change also rebuilds the status menu and
+updates the status item's tooltip and accessibility description and the
+preferences window title.
 
 Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built

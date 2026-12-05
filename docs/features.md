@@ -71,13 +71,13 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   tab, which is a reorder, keeps the pin. A move that would have to touch its
   sync group is refused while sync is paused, so a paused move never leaves the
   row and its file disagreeing.
-- **Ctrl+Tab.** (planned, batch 5, PR7) `⌃⇥` moves to the next tab and
-  wraps from the last tab
-  back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works
-  while the app is frontmost and appears in the menu; there is no backward
+- **Ctrl+Tab.** `⌃⇥` moves to the next tab and wraps from the last
+  tab back to the first. It is a menu key equivalent on Tabs ▸ Next Tab, so it
+  works while the app is frontmost and appears in the menu; there is no backward
   variant. Cycling keeps the filter and starts a fresh selection in the new tab,
   exactly like clicking a tab does; selection is per tab, so ids from the old
-  tab are never carried over.
+  tab are never carried over. An item editor, a note being written, and the
+  rename field keep the shortcut for themselves.
 - **Faithful capture.** Every non-empty pasteboard change that is not excluded,
   marked private, skipped because no source app could be attributed, or dropped
   by the AI-service API-key guard is recorded with all available flavours, so

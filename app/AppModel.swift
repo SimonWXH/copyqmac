@@ -661,6 +661,26 @@ final class AppModel: ObservableObject {
         reload(reason: .first)
     }
 
+    /// Whether cycling can hand the list to another tab. There has to be a
+    /// second tab to move to, and every editor keeps the keyboard: an open item
+    /// editor, a note being written, and the rename field all own their typing.
+    var canCycleTabs: Bool {
+        tabs.count > 1 && !isEditingText && !isEditingNote && pendingRenameTabID == nil
+    }
+
+    /// Moves to the next tab and wraps from the last back to the first, which
+    /// is what a user pressing the key repeatedly expects. There is no backward
+    /// variant: the tab list is short, and one direction that wraps reaches
+    /// every tab. It is the same switch a click performs, so the filter stays
+    /// and the new tab starts without a selection.
+    @discardableResult
+    func selectNextTab() -> Bool {
+        guard canCycleTabs else { return false }
+        guard let index = tabs.firstIndex(where: { $0.id == selectedTabID }) else { return false }
+        selectTab(tabs[(index + 1) % tabs.count].id)
+        return true
+    }
+
     /// Applies Page Up, Page Down, Home, and End to the sidebar's tab
     /// selection. Up and Down stay with the List, which already moves its own
     /// selection, and note editing keeps the keyboard.

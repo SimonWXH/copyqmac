@@ -700,6 +700,8 @@ final class AppActions: NSObject, NSMenuItemValidation {
         if let tab = model.selectedTab { model.removeTab(tab) }
     }
 
+    @objc func nextTab(_ sender: Any?) { model.selectNextTab() }
+
     @objc func moveTabLeft(_ sender: Any?) {
         if let tab = model.selectedTab { model.moveTab(tab, delta: -1) }
     }
@@ -828,6 +830,11 @@ final class AppActions: NSObject, NSMenuItemValidation {
 
         case #selector(removeInternalMarkerEntries(_:)):
             return !model.isEditingText
+
+        case #selector(nextTab(_:)):
+            // The shortcut belongs to the window, so it stands down whenever the
+            // keyboard is in an editor instead of the list.
+            return model.canCycleTabs
 
         case #selector(renameTab(_:)), #selector(removeTab(_:)),
              #selector(moveTabLeft(_:)), #selector(moveTabRight(_:)),
