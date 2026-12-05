@@ -137,10 +137,8 @@ func registerMainMenuTests() {
             )
 
             @MainActor func moveItems(
-                _ layout: WindowLayout,
                 language: AppLanguage
             ) -> [(title: String, backward: Bool, key: String, mask: NSEvent.ModifierFlags)] {
-                actions.model.updatePreferences { $0.windowLayout = layout }
                 let menu = MainMenuBuilder.build(actions: actions, language: language)
                 let tabs = menu.items.first {
                     $0.title == Localization.string(.menuTabs, language: language)
@@ -161,18 +159,16 @@ func registerMainMenuTests() {
 
             let leftArrow = String(UnicodeScalar(NSLeftArrowFunctionKey)!)
             let rightArrow = String(UnicodeScalar(NSRightArrowFunctionKey)!)
-            let cases: [(WindowLayout, AppLanguage, [String])] = [
-                (.layoutA, .english, ["Move Tab Left", "Move Tab Right"]),
-                (.layoutA, .simplifiedChinese, ["向左移动标签页", "向右移动标签页"]),
-                (.layoutB, .english, ["Move Tab Up", "Move Tab Down"]),
-                (.layoutB, .simplifiedChinese, ["上移标签页", "下移标签页"]),
+            let cases: [(AppLanguage, [String])] = [
+                (.english, ["Move Tab Up", "Move Tab Down"]),
+                (.simplifiedChinese, ["上移标签页", "下移标签页"]),
             ]
-            for (layout, language, titles) in cases {
-                let items = moveItems(layout, language: language)
+            for (language, titles) in cases {
+                let items = moveItems(language: language)
                 expectEqual(
                     items.map(\.title),
                     titles,
-                    "\(layout) in \(language) names each move for its axis"
+                    "\(language) names each move for its axis"
                 )
                 expectEqual(
                     items.map(\.backward),

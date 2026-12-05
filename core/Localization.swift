@@ -150,7 +150,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsWindowTitle
 
     // Settings Window: Tab items
-    case settingsTabHistory
+    case settingsTabGeneral
     case settingsTabTabs
     case settingsTabIgnoredApps
     case settingsTabShortcut
@@ -162,10 +162,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsThemeLight
     case settingsThemeDark
     case settingsThemeDetail
-    case settingsWindowLayoutLabel
-    case settingsWindowLayoutTopTabs
-    case settingsWindowLayoutSidebarInspector
-    case settingsWindowLayoutDetail
 
     // Settings Window: Language Section
     case settingsSectionLanguage
@@ -861,8 +857,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "CopyQmac Preferences"
 
         // Settings Window: Tab items
-        case .settingsTabHistory:
-            return "History"
+        case .settingsTabGeneral:
+            return "General"
         case .settingsTabTabs:
             return "Tabs"
         case .settingsTabIgnoredApps:
@@ -883,14 +879,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Dark"
         case .settingsThemeDetail:
             return "Choose whether CopyQmac follows the system appearance or stays light or dark."
-        case .settingsWindowLayoutLabel:
-            return "Window layout"
-        case .settingsWindowLayoutTopTabs:
-            return "Top tabs"
-        case .settingsWindowLayoutSidebarInspector:
-            return "Sidebar + inspector"
-        case .settingsWindowLayoutDetail:
-            return "Choose between the classic top tabs layout and the sidebar with inspector layout."
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:
@@ -2018,8 +2006,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "CopyQmac 偏好设置"
 
         // Settings Window: Tab items
-        case .settingsTabHistory:
-            return "历史记录"
+        case .settingsTabGeneral:
+            return "通用"
         case .settingsTabTabs:
             return "标签页"
         case .settingsTabIgnoredApps:
@@ -2040,14 +2028,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "深色"
         case .settingsThemeDetail:
             return "选择 CopyQmac 跟随系统外观，或固定为浅色或深色外观。"
-        case .settingsWindowLayoutLabel:
-            return "窗口布局"
-        case .settingsWindowLayoutTopTabs:
-            return "顶部标签页"
-        case .settingsWindowLayoutSidebarInspector:
-            return "侧边栏与检查器"
-        case .settingsWindowLayoutDetail:
-            return "选择经典的顶部标签页布局，或带有检查器的侧边栏布局。"
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:

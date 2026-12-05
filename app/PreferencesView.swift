@@ -1,10 +1,10 @@
-// Preferences window (F-11): history, tabs, and the summon shortcut.
+// Preferences window (F-11): general, tabs, ignored apps, and shortcuts.
 
 import AppKit
 import SwiftUI
 
 enum PreferencesPane: String, CaseIterable, Hashable {
-    case history
+    case general
     case tabs
     case ignoredApps
     case shortcut
@@ -15,7 +15,7 @@ enum PreferencesPane: String, CaseIterable, Hashable {
 
     var symbolName: String {
         switch self {
-        case .history: return "clock"
+        case .general: return "gearshape"
         case .tabs: return "square.on.square"
         case .ignoredApps: return "hand.raised"
         case .shortcut: return "keyboard"
@@ -24,7 +24,7 @@ enum PreferencesPane: String, CaseIterable, Hashable {
 
     func title(language: AppLanguage) -> String {
         switch self {
-        case .history: return Localization.string(.settingsTabHistory, language: language)
+        case .general: return Localization.string(.settingsTabGeneral, language: language)
         case .tabs: return Localization.string(.settingsTabTabs, language: language)
         case .ignoredApps: return Localization.string(.settingsTabIgnoredApps, language: language)
         case .shortcut: return Localization.string(.settingsTabShortcut, language: language)
@@ -52,11 +52,16 @@ final class PreferencesNavigationState: ObservableObject {
 
     init(userDefaults: UserDefaults? = nil) {
         self.userDefaults = userDefaults
-        if let raw = userDefaults?.string(forKey: Self.selectedPaneKey),
-           let saved = PreferencesPane(rawValue: raw) {
-            self.selectedPane = saved
+        if let raw = userDefaults?.string(forKey: Self.selectedPaneKey) {
+            if raw == "history" {
+                self.selectedPane = .general
+            } else if let saved = PreferencesPane(rawValue: raw) {
+                self.selectedPane = saved
+            } else {
+                self.selectedPane = .general
+            }
         } else {
-            self.selectedPane = .history
+            self.selectedPane = .general
         }
     }
 }
@@ -82,8 +87,8 @@ struct PreferencesView: View {
         let lang = model.preferences.language
         Group {
             switch navigation.selectedPane {
-            case .history:
-                HistoryPreferences(model: model, fontFamilies: fontFamilies)
+            case .general:
+                GeneralPreferences(model: model, fontFamilies: fontFamilies)
             case .tabs:
                 TabsPreferences(model: model, renamingTab: $renamingTab, renameText: $renameText)
             case .ignoredApps:
@@ -114,9 +119,9 @@ struct PreferencesView: View {
     }
 }
 
-// MARK: - History
+// MARK: - General
 
-private struct HistoryPreferences: View {
+private struct GeneralPreferences: View {
     @ObservedObject var model: AppModel
     @ObservedObject var fontFamilies: FontFamilyCatalog
     @State private var maxItemsText = ""
@@ -136,18 +141,6 @@ private struct HistoryPreferences: View {
                 }
                 .pickerStyle(.segmented)
                 Text(Localization.string(.settingsThemeDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-
-                Picker(
-                    Localization.string(.settingsWindowLayoutLabel, language: lang),
-                    selection: windowLayoutBinding
-                ) {
-                    Text(Localization.string(.settingsWindowLayoutTopTabs, language: lang)).tag(WindowLayout.layoutA)
-                    Text(Localization.string(.settingsWindowLayoutSidebarInspector, language: lang)).tag(WindowLayout.layoutB)
-                }
-                .pickerStyle(.segmented)
-                Text(Localization.string(.settingsWindowLayoutDetail, language: lang))
                     .font(DesignTokens.Typography.callout)
                     .foregroundStyle(.secondary)
             }
@@ -318,13 +311,6 @@ private struct HistoryPreferences: View {
         )
     }
 
-    private var windowLayoutBinding: Binding<WindowLayout> {
-        Binding(
-            get: { model.preferences.windowLayout },
-            set: { value in model.updatePreferences { $0.windowLayout = value } }
-        )
-    }
-
     private var languageBinding: Binding<AppLanguage> {
         Binding(
             get: { model.preferences.language },
@@ -339,7 +325,7 @@ private struct HistoryPreferences: View {
         )
     }
 
-    /// One History ▸ Activation switch. The whole group is stored together, so
+    /// One General ▸ Activation switch. The whole group is stored together, so
     /// a change rewrites one preferences blob.
     private func activationBinding(
         _ keyPath: WritableKeyPath<ActivationOptions, Bool>

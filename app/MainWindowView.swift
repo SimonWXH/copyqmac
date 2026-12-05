@@ -1,8 +1,6 @@
-// The main CopyQmac window. Layout A is the classic arrangement: a tab strip,
-// a filter field, the numbered item list, a preview pane with the note editor,
-// and a status bar. Layout B moves the tab list into a sidebar, the filter into
-// a unified toolbar, and the preview and note into a trailing inspector.
-// `Preferences.windowLayout` chooses between them.
+// The main CopyQmac window: a collapsible tab sidebar, a unified toolbar with
+// the filter field, the numbered item list, and a trailing inspector holding
+// the preview pane and note editor.
 //
 // The window is the primary surface (the menu-bar item only shows and hides
 // it). Styling follows macOS 26: system font, Liquid Glass surfaces, and the
@@ -21,22 +19,11 @@ struct MainWindowView: View {
 
     var body: some View {
         let lang = model.preferences.language
-        Group {
-            switch model.preferences.windowLayout {
-            case .layoutA:
-                LayoutAView(
-                    model: model,
-                    searchFocused: $searchFocused,
-                    onDismiss: onDismiss
-                )
-            case .layoutB:
-                LayoutBView(
-                    model: model,
-                    searchFocused: $searchFocused,
-                    onDismiss: onDismiss
-                )
-            }
-        }
+        LayoutBView(
+            model: model,
+            searchFocused: $searchFocused,
+            onDismiss: onDismiss
+        )
         .background(WindowBackground())
         .navigationTitle(model.selectedTab?.name ?? "CopyQmac")
         // The smallest size the layout can take. The window uses it as its
@@ -51,7 +38,6 @@ struct MainWindowView: View {
         }
         .onChange(of: model.focusSearchToken) { _, _ in searchFocused = true }
         .onChange(of: searchFocused) { _, focused in model.setFilterFocused(focused) }
-        .onChange(of: model.preferences.windowLayout) { _, _ in model.setSidebarFocused(false) }
         .onChange(of: model.pendingRenameTabID) { _, newValue in
             guard let newValue,
                   let tab = model.tabs.first(where: { $0.id == newValue }) else { return }

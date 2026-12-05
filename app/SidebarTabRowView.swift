@@ -65,7 +65,7 @@ struct SidebarTabRow: View {
             return true
         }
         .contextMenu {
-            let titles = TabContextMenu.titles(for: model.preferences.windowLayout, language: lang)
+            let titles = TabContextMenu.titles(language: lang)
             Button(titles.rename) {
                 model.pendingRenameTabID = tab.id
             }

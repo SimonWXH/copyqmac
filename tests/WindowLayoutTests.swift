@@ -575,58 +575,26 @@ func registerWindowLayoutTests() {
         }
     }
 
-    // MARK: - WindowLayout Preferences and Decode Fallback
+    // MARK: - Preferences Legacy Carry-Through and Settings First Pane
 
-    TestRunner.add("windowLayout defaults to layoutB in preferences defaultValue") {
-        let prefs = Preferences.defaultValue
-        expectEqual(prefs.windowLayout, .layoutB)
-        expectEqual(prefs.inspectorSplitRatio, 0.55)
-    }
-
-    TestRunner.add("windowLayout decode fallback for missing value resolves to layoutB") {
-        let json = #"{"defaultMaxItems":250,"language":"en"}"#
-        let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        expectEqual(decoded.windowLayout, .layoutB, "missing windowLayout must fall back to layoutB")
-    }
-
-    TestRunner.add("a legacy windowLayout field means no choice and resolves to layoutB") {
+    TestRunner.add("a legacy windowLayout field is carried through unchanged without writing windowLayoutChoice") {
         let json = #"{"defaultMaxItems":250,"language":"en","windowLayout":"layoutA"}"#
         let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        expectEqual(decoded.windowLayout, .layoutB, "a pre-control windowLayout value must not be adopted as a choice")
 
         let encoded = try JSONEncoder().encode(decoded)
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
         expectEqual(object?["windowLayout"] as? String, "layoutA", "the legacy field is left untouched")
+        expect(object?["windowLayoutChoice"] == nil, "windowLayoutChoice is dropped and never written")
     }
 
-    TestRunner.add("windowLayout decode fallback for unknown value resolves to layoutB") {
-        let json = #"{"defaultMaxItems":250,"language":"en","windowLayoutChoice":"unknown_futuristic_layout"}"#
-        let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        expectEqual(decoded.windowLayout, .layoutB, "unknown windowLayoutChoice string must fall back to layoutB")
-    }
-
-    TestRunner.add("a chosen windowLayout survives encode and decode under its own key") {
+    TestRunner.add("an older windowLayoutChoice field is ignored and dropped on encode") {
         let json = #"{"defaultMaxItems":250,"language":"en","windowLayoutChoice":"layoutA"}"#
         let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        expectEqual(decoded.windowLayout, .layoutA, "the new key carries the choice")
 
         let encoded = try JSONEncoder().encode(decoded)
-        let roundTripped = try JSONDecoder().decode(Preferences.self, from: encoded)
-        expectEqual(roundTripped.windowLayout, .layoutA)
-
         let object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any]
-        expectEqual(object?["windowLayoutChoice"] as? String, "layoutA")
+        expect(object?["windowLayoutChoice"] == nil, "windowLayoutChoice is no longer written")
         expect(object?["windowLayout"] == nil, "a blob with no legacy field does not gain one")
-    }
-
-    TestRunner.add("known windowLayout values survive encode and decode") {
-        for layout in WindowLayout.allCases {
-            var prefs = Preferences.defaultValue
-            prefs.windowLayout = layout
-            let encoded = try JSONEncoder().encode(prefs)
-            let decoded = try JSONDecoder().decode(Preferences.self, from: encoded)
-            expectEqual(decoded.windowLayout, layout)
-        }
     }
 
     TestRunner.add("split ratio in preferences json is clamped on decode") {
@@ -639,170 +607,44 @@ func registerWindowLayoutTests() {
         expectEqual(decodedHigh.inspectorSplitRatio, 0.80)
     }
 
-    TestRunner.add("windowLayout and inspectorSplitRatio survive store round-trip") {
+    TestRunner.add("inspectorSplitRatio survives store round-trip") {
         let store = try ClipboardStore(inMemory: true)
         var prefs = try store.preferences()
-        expectEqual(prefs.windowLayout, .layoutB, "fresh store defaults to layoutB")
+        expectEqual(prefs.inspectorSplitRatio, 0.55)
 
-        prefs.windowLayout = .layoutA
         prefs.inspectorSplitRatio = 0.68
         try store.setPreferences(prefs)
 
         let reloaded = try store.preferences()
-        expectEqual(reloaded.windowLayout, .layoutA)
         expectEqual(reloaded.inspectorSplitRatio, 0.68)
 
-        prefs.windowLayout = .layoutB
         prefs.inspectorSplitRatio = 0.42
         try store.setPreferences(prefs)
 
         let reloadedB = try store.preferences()
-        expectEqual(reloadedB.windowLayout, .layoutB)
         expectEqual(reloadedB.inspectorSplitRatio, 0.42)
     }
 
-    TestRunner.add("settings layout control is localized in English and Simplified Chinese") {
-        expectEqual(Localization.string(.settingsWindowLayoutLabel, language: .english), "Window layout")
-        expectEqual(Localization.string(.settingsWindowLayoutTopTabs, language: .english), "Top tabs")
-        expectEqual(Localization.string(.settingsWindowLayoutSidebarInspector, language: .english), "Sidebar + inspector")
-        expectEqual(Localization.string(.settingsWindowLayoutLabel, language: .simplifiedChinese), "窗口布局")
-        expectEqual(Localization.string(.settingsWindowLayoutTopTabs, language: .simplifiedChinese), "顶部标签页")
-        expectEqual(Localization.string(.settingsWindowLayoutSidebarInspector, language: .simplifiedChinese), "侧边栏与检查器")
-    }
-
-    TestRunner.add("switching layouts at runtime preserves selection, current tab, and unfiltered list state") {
+    TestRunner.add("first settings pane is General with gearshape icon and stored history lands on general") {
         MainActor.assumeIsolated {
-            do {
-                let store = try ClipboardStore(inMemory: true)
-                let history = ClipboardHistory(store: store)
-                _ = try history.defaultTab()
-                let secondTab = try history.addTab(name: "Secondary")
+            expectEqual(PreferencesPane.allCases.first, .general)
+            expectEqual(PreferencesPane.general.symbolName, "gearshape")
+            expectEqual(PreferencesPane.general.title(language: .english), "General")
+            expectEqual(PreferencesPane.general.title(language: .simplifiedChinese), "通用")
 
-                _ = try history.record([Fixtures.text("Tab 1 Item")])
-                guard case .inserted(let entryA) = try history.record([Fixtures.text("Second Tab Alpha")], into: secondTab),
-                      case .inserted(let entryB) = try history.record([Fixtures.text("Second Tab Beta")], into: secondTab),
-                      case .inserted(let entryC) = try history.record([Fixtures.text("Second Tab Gamma")], into: secondTab)
-                else {
-                    TestRunner.fail("failed to insert test entries")
-                    return
-                }
-                _ = entryA
-
-                let model = AppModel(history: history)
-                model.bootstrap()
-
-                expectEqual(model.preferences.windowLayout, .layoutB, "initial layout defaults to layoutB")
-
-                model.selectTab(secondTab.id)
-                model.select(entryB.id)
-
-                expectEqual(model.selectedTabID, secondTab.id)
-                expectEqual(model.selectedEntryID, entryB.id)
-                expectEqual(model.selectedEntryIDs, [entryB.id])
-                expectEqual(model.searchText, "")
-                let initialEntryIDs = model.entries.map(\.id)
-                expectEqual(initialEntryIDs.count, 3)
-
-                // Switch to Layout A
-                model.updatePreferences { $0.windowLayout = .layoutA }
-                expectEqual(model.preferences.windowLayout, .layoutA)
-                expectEqual(model.selectedTabID, secondTab.id, "tab preserved when switching to layoutA")
-                expectEqual(model.selectedEntryID, entryB.id, "selection preserved when switching to layoutA")
-                expectEqual(model.selectedEntryIDs, [entryB.id], "selection list preserved when switching to layoutA")
-                expectEqual(model.entries.map(\.id), initialEntryIDs, "unfiltered entries preserved when switching to layoutA")
-                expectEqual(model.searchText, "", "unfiltered list state preserved when switching to layoutA")
-
-                // Switch back to Layout B
-                model.updatePreferences { $0.windowLayout = .layoutB }
-                expectEqual(model.preferences.windowLayout, .layoutB)
-                expectEqual(model.selectedTabID, secondTab.id, "tab preserved when switching back to layoutB")
-                expectEqual(model.selectedEntryID, entryB.id, "selection preserved when switching back to layoutB")
-                expectEqual(model.selectedEntryIDs, [entryB.id], "selection list preserved when switching back to layoutB")
-                expectEqual(model.entries.map(\.id), initialEntryIDs, "unfiltered entries preserved when switching back to layoutB")
-                expectEqual(model.searchText, "", "unfiltered list state preserved when switching back to layoutB")
-
-                // Multi-selection preserved across switches
-                model.selection.set(ids: [entryB.id, entryC.id], focus: entryC.id)
-                expectEqual(model.selectedEntryIDs, [entryB.id, entryC.id])
-
-                model.updatePreferences { $0.windowLayout = .layoutA }
-                expectEqual(model.preferences.windowLayout, .layoutA)
-                expectEqual(model.selectedEntryIDs, [entryB.id, entryC.id], "multi-selection preserved when switching to layoutA")
-                expectEqual(model.selectedTabID, secondTab.id)
-
-                model.updatePreferences { $0.windowLayout = .layoutB }
-                expectEqual(model.preferences.windowLayout, .layoutB)
-                expectEqual(model.selectedEntryIDs, [entryB.id, entryC.id], "multi-selection preserved when switching back to layoutB")
-                expectEqual(model.selectedTabID, secondTab.id)
-            } catch {
-                TestRunner.fail("threw \(error)")
+            let suiteName = "CopyQmacTests.PreferencesPane.\(UUID().uuidString)"
+            guard let defaults = UserDefaults(suiteName: suiteName) else {
+                TestRunner.fail("failed to create isolated UserDefaults suite")
+                return
             }
-        }
-    }
+            defer { defaults.removePersistentDomain(forName: suiteName) }
 
-    TestRunner.add("settings Window layout control writes the chosen layout through its binding") {
-        MainActor.assumeIsolated {
-            do {
-                let harness = try SettingsLayoutPickerHarness()
-                defer { harness.close() }
+            let fresh = PreferencesNavigationState(userDefaults: defaults)
+            expectEqual(fresh.selectedPane, .general)
 
-                expectEqual(
-                    harness.segmentLabels,
-                    ["Top tabs", "Sidebar + inspector"],
-                    "the control is the Window layout picker"
-                )
-                expectEqual(harness.selectedSegment, 1, "the control starts on Layout B")
-                expectEqual(harness.model.preferences.windowLayout, .layoutB)
-
-                harness.selectSegment(0)
-                expectEqual(harness.selectedSegment, 0)
-                expectEqual(
-                    harness.model.preferences.windowLayout,
-                    .layoutA,
-                    "clicking Top tabs stores layoutA"
-                )
-
-                harness.selectSegment(1)
-                expectEqual(harness.selectedSegment, 1)
-                expectEqual(
-                    harness.model.preferences.windowLayout,
-                    .layoutB,
-                    "clicking Sidebar + inspector stores layoutB"
-                )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
-    TestRunner.add("hosted MainWindowView swaps the rendered arrangement across runtime layout switches") {
-        MainActor.assumeIsolated {
-            do {
-                let harness = try LayoutBWindowHarness(root: .mainWindow)
-                defer { harness.close() }
-
-                expectEqual(harness.model.preferences.windowLayout, .layoutB, "the harness starts in layoutB")
-                expect(harness.divider != nil, "Layout B renders the inspector split divider")
-                expect(harness.sidebarTable != nil, "Layout B renders the tab sidebar")
-                expect(harness.noteEditor != nil, "Layout B renders the note editor")
-
-                harness.model.updatePreferences { $0.windowLayout = .layoutA }
-                harness.settle(0.3)
-
-                expectEqual(harness.model.preferences.windowLayout, .layoutA)
-                expect(harness.divider == nil, "Layout A does not render the inspector split divider")
-                expect(harness.sidebarTable == nil, "Layout A does not render the tab sidebar")
-                expect(harness.noteEditor != nil, "Layout A still renders its bottom preview and note pane")
-
-                harness.model.updatePreferences { $0.windowLayout = .layoutB }
-                harness.settle(0.3)
-
-                expectEqual(harness.model.preferences.windowLayout, .layoutB)
-                expect(harness.divider != nil, "switching back to Layout B restores the inspector split divider")
-                expect(harness.sidebarTable != nil, "switching back to Layout B restores the tab sidebar")
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
+            defaults.set("history", forKey: "CopyQmacPreferencesSelectedPane")
+            let migrated = PreferencesNavigationState(userDefaults: defaults)
+            expectEqual(migrated.selectedPane, .general)
         }
     }
 
@@ -1217,7 +1059,6 @@ private final class LayoutBWindowHarness {
         _ = NSApplication.shared
         let store = try ClipboardStore(inMemory: true)
         var preferences = try store.preferences()
-        preferences.windowLayout = .layoutB
         preferences.inspectorSplitRatio = inspectorSplitRatio
         preferences.sidebarWidth = sidebarWidth
         preferences.inspectorColumnWidth = inspectorColumnWidth
@@ -1539,92 +1380,6 @@ private final class LayoutBWindowHarness {
         }
         for subview in view.subviews {
             if let found = firstEditableTextView(in: subview) { return found }
-        }
-        return nil
-    }
-}
-
-// MARK: - Settings layout picker harness
-
-/// The real preferences window content in an unshown window, so the Window
-/// layout segmented control the app ships is what the test clicks.
-@MainActor
-private final class SettingsLayoutPickerHarness {
-    let model: AppModel
-    private let window: NSWindow
-    private let hosting: NSHostingView<AnyView>
-    private let control: NSSegmentedControl
-
-    init() throws {
-        _ = NSApplication.shared
-        let store = try ClipboardStore(inMemory: true)
-        let history = ClipboardHistory(store: store)
-        _ = try history.defaultTab()
-        let model = AppModel(history: history)
-        model.bootstrap()
-        self.model = model
-
-        hosting = NSHostingView(
-            rootView: AnyView(PreferencesView(model: model, fontFamilies: FontFamilyCatalog()))
-        )
-        hosting.frame = NSRect(x: 0, y: 0, width: 600, height: 470)
-        window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 470),
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        window.contentView = hosting
-        window.layoutIfNeeded()
-        hosting.layoutSubtreeIfNeeded()
-        Self.pump(0.6)
-        hosting.layoutSubtreeIfNeeded()
-
-        guard let control = Self.layoutControl(in: hosting) else { throw UnwrapFailure() }
-        self.control = control
-    }
-
-    var segmentLabels: [String] {
-        (0..<control.segmentCount).map { control.label(forSegment: $0) ?? "" }
-    }
-
-    var selectedSegment: Int { control.selectedSegment }
-
-    func selectSegment(_ index: Int) {
-        control.setSelected(true, forSegment: index)
-        if let action = control.action {
-            NSApp.sendAction(action, to: control.target, from: control)
-        }
-        pump(0.2)
-    }
-
-    func close() {
-        window.contentView = nil
-    }
-
-    private func pump(_ seconds: TimeInterval) {
-        Self.pump(seconds)
-    }
-
-    private static func pump(_ seconds: TimeInterval) {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
-            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-    }
-
-    private static func layoutControl(in view: NSView) -> NSSegmentedControl? {
-        let layoutLabels = [
-            Localization.string(.settingsWindowLayoutTopTabs, language: .english),
-            Localization.string(.settingsWindowLayoutSidebarInspector, language: .english)
-        ]
-        if let segmented = view as? NSSegmentedControl {
-            let labels = (0..<segmented.segmentCount).map { segmented.label(forSegment: $0) }
-            if labels == layoutLabels { return segmented }
-        }
-        for subview in view.subviews {
-            if let found = layoutControl(in: subview) { return found }
         }
         return nil
     }

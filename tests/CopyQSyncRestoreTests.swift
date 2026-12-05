@@ -954,11 +954,11 @@ func registerCopyQSyncRestoreTests() {
 
         // The tab menu command carries both languages.
         expectEqual(
-            TabContextMenu.titles(for: .layoutB, language: .english).writeBackToSyncFolder,
+            TabContextMenu.titles(language: .english).writeBackToSyncFolder,
             "Write Local Items to Sync Folder\u{2026}"
         )
         expectEqual(
-            TabContextMenu.titles(for: .layoutB, language: .simplifiedChinese).writeBackToSyncFolder,
+            TabContextMenu.titles(language: .simplifiedChinese).writeBackToSyncFolder,
             "把本地内容写回同步文件夹\u{2026}"
         )
     }

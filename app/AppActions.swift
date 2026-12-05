@@ -92,12 +92,10 @@ final class AppActions: NSObject, NSMenuItemValidation {
     // MARK: - View
 
     @objc func toggleSidebar(_ sender: Any?) {
-        guard model.preferences.windowLayout == .layoutB else { return }
         NotificationCenter.default.post(name: .copyQmacToggleSidebar, object: nil)
     }
 
     @objc func toggleInspector(_ sender: Any?) {
-        guard model.preferences.windowLayout == .layoutB else { return }
         NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
     }
 
@@ -730,7 +728,7 @@ final class AppActions: NSObject, NSMenuItemValidation {
             return true
 
         case #selector(toggleSidebar(_:)), #selector(toggleInspector(_:)):
-            return model.preferences.windowLayout == .layoutB
+            return true
 
         case #selector(newTab(_:)), #selector(newItem(_:)),
              #selector(importFromCopyQ(_:)), #selector(importConfiguredSyncFolders(_:)):

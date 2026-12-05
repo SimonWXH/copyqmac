@@ -386,9 +386,6 @@ private final class TypeToSearchWindowHarness {
     init() throws {
         _ = NSApplication.shared
         let store = try ClipboardStore(inMemory: true)
-        var preferences = try store.preferences()
-        preferences.windowLayout = .layoutB
-        try store.setPreferences(preferences)
         let history = ClipboardHistory(store: store)
         let match = try Self.insert("zebra searchable needle", into: history)
         matchID = match.id
