@@ -489,6 +489,43 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("a reported sidebar selection reaches the model on the next main-loop turn") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness()
+                defer { harness.close() }
+
+                let firstTabID = harness.model.selectedTabID
+                let targetID = harness.secondTab.id
+                expect(firstTabID != targetID, "the second tab is a different tab")
+
+                // The List reports a selection from inside SwiftUI's own update,
+                // so the shipped handler must not write the observable model in
+                // that pass; it applies the tab on the next main-loop turn.
+                SidebarTabView(model: harness.model).applySelection(targetID)
+                expectEqual(
+                    harness.model.selectedTabID,
+                    firstTabID,
+                    "the model is left alone during the List's update"
+                )
+
+                harness.settle(0.2)
+                expectEqual(
+                    harness.model.selectedTabID,
+                    targetID,
+                    "the reported selection lands on the next turn"
+                )
+                expectEqual(
+                    harness.sidebarTable?.selectedRow,
+                    1,
+                    "the sidebar keeps drawing the row the user selected"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("window hide and show preserves keyboard focus state without resync drift") {
         MainActor.assumeIsolated {
             do {

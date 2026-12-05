@@ -12,8 +12,8 @@ struct SidebarTabView: View {
             get: { model.selectedTabID },
             set: {
                 if let id = $0 {
-                    model.selectTab(id)
                     model.setSidebarFocused(true)
+                    applySelection(id)
                 }
             }
         )) {
@@ -38,6 +38,25 @@ struct SidebarTabView: View {
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
             model.setSidebarFocused(focused)
+        }
+    }
+
+    /// Applies the tab a sidebar selection reports.
+    ///
+    /// The List reports the selection from inside SwiftUI's own update of this
+    /// view, and selecting a tab publishes the new tab's entries. Publishing
+    /// observable state during a view update is undefined behaviour - SwiftUI
+    /// logs it as "Publishing changes from within view updates" and the update
+    /// it interrupts may render stale or twice - so the model is changed on the
+    /// next main-loop turn instead, from a normal model publication. The List
+    /// keeps drawing the row it just selected until then, and the model is what
+    /// moves the entry list. Internal so the layout tests can drive the shipped
+    /// handler headlessly.
+    func applySelection(_ id: Int64) {
+        DispatchQueue.main.async { [model] in
+            MainActor.assumeIsolated {
+                model.selectTab(id)
+            }
         }
     }
 
