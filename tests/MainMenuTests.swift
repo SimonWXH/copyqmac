@@ -227,16 +227,28 @@ func registerMainMenuTests() {
                     "\(language) cycles on Control-Tab, with no other modifier"
                 )
 
-                // One direction, and only one: a reverse Control-Shift-Tab item
-                // would be a second shortcut the design does not have.
+                // One direction, and only one: wherever the Tab key is bound, it
+                // has to be this single forward cycle on Control alone, so a
+                // reverse variant in any spelling is rejected.
                 expectEqual(cyclingItems.count, 1, "\(language) has exactly one tab cycle item")
-                let shifted = tabs?.items.filter {
-                    $0.keyEquivalentModifierMask.contains(.shift)
-                } ?? []
+                var tabKeyed: [NSMenuItem] = []
+                func collectTabKeyed(_ menu: NSMenu) {
+                    for item in menu.items {
+                        if item.keyEquivalent == "\u{9}" { tabKeyed.append(item) }
+                        if let submenu = item.submenu { collectTabKeyed(submenu) }
+                    }
+                }
+                collectTabKeyed(menu)
+                expectEqual(tabKeyed.count, 1, "\(language) binds the Tab key exactly once")
                 expectEqual(
-                    shifted.count,
-                    0,
-                    "\(language) needs no Shift in the Tabs menu, so nothing cycles backwards"
+                    tabKeyed.first?.action,
+                    #selector(AppActions.nextTab(_:)),
+                    "\(language) gives the Tab key to the forward cycle and nothing else"
+                )
+                expectEqual(
+                    tabKeyed.first?.keyEquivalentModifierMask,
+                    [.control],
+                    "\(language) cycles forward on Control alone, with no reverse variant"
                 )
             }
         }
