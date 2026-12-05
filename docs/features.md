@@ -61,13 +61,16 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   shifts when a row is pinned. The list keeps the overlay scrollbar away from
   it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
   longer covers the pin.
-- **Moving entries between tabs.** (planned, batch 1, PR1) Dragging a selection
-  onto a
-  tab moves every selected entry, including the row under the pointer even when
-  it was not clicked first: the drag moves the selection, so the entry being
-  dragged is selected before the move starts. A moved entry loses its pin,
-  because the destination orders rows with pinned entries first and a carried pin
-  would claim a state the user never set there and reorder that tab.
+- **Moving entries between tabs.** Dragging a selection onto a tab moves every
+  dragged entry, including the row under the pointer even when it was not
+  clicked first: the drag reports the rows it carries as the selection, so the
+  entry being dragged is selected before the move starts, and the row under the
+  pointer leads it. A moved entry loses its pin, because the destination orders
+  rows with pinned entries first and a carried pin would claim a state the user
+  never set there and reorder that tab. A move that keeps the entry in its own
+  tab, which is a reorder, keeps the pin. A move that would have to touch its
+  sync group is refused while sync is paused, so a paused move never leaves the
+  row and its file disagreeing.
 - **Ctrl+Tab.** (planned, batch 5, PR7) `⌃⇥` moves to the next tab and
   wraps from the last tab
   back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works
@@ -231,12 +234,13 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   oldest items through the same trash path as a delete. A source tab with a sync
   folder rewrites its file groups into a destination that has a folder, or moves
   them to the trash when the destination has none. A tab move asks for
-  confirmation only when it would rewrite or delete sync files, and the disk
-  work is rolled back if the move itself fails. Copy copies the
-  focused entry (the last one activated) without changing the rest of the
-  selection. Dragging a row out of the list instead copies its supported standard
-  macOS representations into a drag pasteboard: plain text, HTML or RTF, images, and
-  file URLs, with legacy type names attached where older apps expect them.
+  confirmation only when it would rewrite a group under a new stem or move one
+  to the trash, and the disk work is rolled back if the move itself fails. Copy
+  copies the focused entry (the last one activated) without changing the rest of
+  the selection. Dragging a row out of the list instead copies its supported
+  standard macOS representations into a drag pasteboard: plain text, HTML or
+  RTF, images, and file URLs, with legacy type names attached where older apps
+  expect them.
   Multi-file entries keep every file and custom or bookkeeping payloads are not
   exposed. A drop on Finder writes real files through a per-entry file promise: a
   text or rich-text entry arrives as a `.txt` of its plain text, named after the

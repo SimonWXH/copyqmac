@@ -811,6 +811,12 @@ struct EntryListView: NSViewRepresentable {
             willBeginAt screenPoint: NSPoint,
             forRowIndexes rowIndexes: IndexSet
         ) {
+            // A drop onto a tab moves the selection, and the rows a drag
+            // carries are the rows the table has selected. Report them here so
+            // the model is holding the dragged set before any drop acts on it,
+            // whether or not the mouse-down selection change already reached
+            // it.
+            reportDraggedRows(rowIndexes, in: tableView as? EntryTableView)
             let pasteboard = session.draggingPasteboard
             let entries = rowIndexes.compactMap { row -> ClipboardEntry? in
                 guard parent.rows.indices.contains(row) else { return nil }
@@ -818,6 +824,49 @@ struct EntryListView: NSViewRepresentable {
             }
             PasteboardBridge.writeDragData(for: entries, to: pasteboard)
             attachFilePromises(for: entries, to: pasteboard)
+        }
+
+        /// Reports the rows a drag is carrying as the selection the drop acts
+        /// on.
+        ///
+        /// The dragged set is the table's selection, so a drag that starts on
+        /// one row of a multi-selection keeps the whole selection, while a drag
+        /// on a row outside it replaces the selection with that row. The row
+        /// under the pointer becomes the focus, and no click is reported
+        /// because the rows are reported as they are.
+        private func reportDraggedRows(_ rowIndexes: IndexSet, in tableView: EntryTableView?) {
+            let ids = Set(rowIndexes.compactMap { row -> Int64? in
+                parent.rows.indices.contains(row) ? parent.rows[row].id : nil
+            })
+            guard !ids.isEmpty else { return }
+            let clickedRow = tableView?.clickedRowForSelection ?? -1
+            let clickedID = parent.rows.indices.contains(clickedRow)
+                ? parent.rows[clickedRow].id
+                : nil
+            let focus = clickedID.flatMap { ids.contains($0) ? $0 : nil }
+                ?? rowIndexes.first.flatMap { row -> Int64? in
+                    parent.rows.indices.contains(row) ? parent.rows[row].id : nil
+                }
+            parent.onSelectionChange(
+                ListSelectionChange(
+                    clickedID: nil,
+                    ids: ids,
+                    focus: focus,
+                    extending: false,
+                    command: false
+                )
+            )
+        }
+
+        func tableView(
+            _ tableView: NSTableView,
+            draggingSession session: NSDraggingSession,
+            endedAt screenPoint: NSPoint,
+            operation: NSDragOperation
+        ) {
+            // The drag consumes the mouse-up that ends it, so this is the only
+            // place that can drop the row recorded at mouse-down.
+            (tableView as? EntryTableView)?.clearMouseDownRow()
         }
 
         /// Adds one file promise per dragged entry so a drop on Finder writes
@@ -1172,6 +1221,14 @@ final class EntryTableView: NSTableView {
     /// the table changed its selection outside a mouse-down.
     var clickedRowForSelection: Int {
         mouseDownRow >= 0 ? mouseDownRow : clickedRow
+    }
+
+    /// Drops the row recorded at mouse-down once the gesture that set it is
+    /// over. A drag session consumes the mouse-up that would clear it, so the
+    /// drag's own end calls this; otherwise a later keyboard or refresh change
+    /// would be read as a click on the row the drag started from.
+    func clearMouseDownRow() {
+        mouseDownRow = -1
     }
 
     override func setFrameSize(_ newSize: NSSize) {

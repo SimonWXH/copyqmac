@@ -22,8 +22,6 @@ sidebar rebuild, since the icon slot is part of the rebuilt row. The number of
 workers stays low by running several one-thing PRs in sequence on the same
 worker:
 
-- PR1, batch 1: the drag selects the dragged entry before the move; a cross-tab
-  move drops the pin, a move inside the tab keeps it.
 - PR2, batch 2: one arrangement, the top-tabs layout and its picker removed,
   `windowLayout` read-only compatibility, `windowLayoutChoice` dropped, the
   first settings page renamed General, both READMEs updated.
@@ -35,7 +33,7 @@ worker:
 - PR7, batch 5: `⌃⇥` cycling.
 - PR8, batch 6: Remove Item Style.
 
-Four workers, each running its PRs in sequence: W1 takes PR1 then PR8, W2 takes
+Four workers, each running their PRs in sequence: W1 takes PR8, W2 takes
 PR2 then PR3, W3 takes PR4 then PR5, and W4 takes PR6 then PR7.
 
 `README.md` and `README_CN.md` describe the one shipped arrangement, the

@@ -469,6 +469,197 @@ func registerMultiSelectionTests() {
         }
     }
 
+    // MARK: - Dragging entries between tabs
+
+    TestRunner.add("a drag moves the dragged entry instead of the earlier selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let destinationID = model.selectedTabID
+                guard let source = model.addTab(named: "Source") else {
+                    TestRunner.fail("source tab was not created")
+                    return
+                }
+                var ids: [Int64] = []
+                for index in 0..<2 {
+                    guard case .inserted(let entry) = try history.record(
+                        [Fixtures.text("drag \(index)")],
+                        into: source,
+                        at: Date(timeIntervalSince1970: Double(500 + index))
+                    ) else {
+                        TestRunner.fail("drag entry \(index) was not inserted")
+                        return
+                    }
+                    ids.append(entry.id)
+                }
+                model.reload()
+                model.select(ids[0])
+                expectEqual(model.selectedEntryCount, 1, "one entry is selected before the drag")
+
+                // A drag reports the rows it carries as the selection, with no
+                // clicked row, because the table already highlighted them.
+                model.applyListSelection(ListSelectionChange(
+                    clickedID: nil,
+                    ids: [ids[1]],
+                    focus: ids[1],
+                    extending: false,
+                    command: false
+                ))
+                expectEqual(model.selectedEntryIDs, [ids[1]], "the drag replaces the earlier selection")
+
+                model.moveSelection(toTabID: destinationID)
+                model.selectTab(destinationID)
+                expectEqual(model.entries.first?.id, ids[1], "the dragged entry moves")
+                model.selectTab(source.id)
+                expectEqual(
+                    model.entries.map(\.id),
+                    [ids[0]],
+                    "the entry selected before the drag stays in the source tab"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a drag inside a multi-selection keeps the whole selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let destinationID = model.selectedTabID
+                guard let source = model.addTab(named: "Source") else {
+                    TestRunner.fail("source tab was not created")
+                    return
+                }
+                var ids: [Int64] = []
+                for index in 0..<3 {
+                    guard case .inserted(let entry) = try history.record(
+                        [Fixtures.text("multi drag \(index)")],
+                        into: source,
+                        at: Date(timeIntervalSince1970: Double(600 + index))
+                    ) else {
+                        TestRunner.fail("multi drag entry \(index) was not inserted")
+                        return
+                    }
+                    ids.append(entry.id)
+                }
+                model.reload()
+                model.select(ids[0])
+                model.toggleSelection(ids[2])
+                expectEqual(model.selectedEntryCount, 2, "two entries are selected before the drag")
+
+                model.applyListSelection(ListSelectionChange(
+                    clickedID: nil,
+                    ids: Set([ids[0], ids[2]]),
+                    focus: ids[2],
+                    extending: false,
+                    command: false
+                ))
+                expectEqual(model.selectedEntryCount, 2, "the drag does not collapse the multi-selection")
+
+                model.moveSelection(toTabID: destinationID)
+                model.selectTab(destinationID)
+                expectEqual(
+                    Array(model.entries.map(\.id).prefix(2)),
+                    [ids[2], ids[0]],
+                    "every dragged entry moved, in display order"
+                )
+                model.selectTab(source.id)
+                expectEqual(model.entries.map(\.id), [ids[1]], "the row outside the drag stayed put")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a cross-tab move drops the pin while a move inside the tab keeps it") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            let first = try unwrap(try store.defaultTab(), "default tab")
+            let second = try store.insertTab(ClipboardTab(name: "Second"))
+            let dragged = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 100),
+                pinned: true,
+                tabID: first.id,
+                flavours: [Fixtures.text("pinned")]
+            ))
+            let inPlace = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 200),
+                pinned: true,
+                tabID: second.id,
+                flavours: [Fixtures.text("pinned in place")]
+            ))
+
+            try store.moveEntries(ids: [dragged.id], toTabID: second.id)
+            let moved = try unwrap(try store.entry(id: dragged.id), "the moved entry")
+            expectEqual(moved.tabID, second.id, "the row follows the move")
+            expectEqual(moved.pinned, false, "a moved entry loses its pin")
+
+            try store.moveEntries(ids: [inPlace.id], toTabID: second.id)
+            let kept = try unwrap(try store.entry(id: inPlace.id), "the entry that stayed")
+            expectEqual(kept.pinned, true, "a move inside the tab keeps the pin")
+
+            try store.reorderEntries(tabID: second.id, order: [inPlace.id, dragged.id])
+            let reordered = try unwrap(try store.entry(id: inPlace.id), "the reordered entry")
+            expectEqual(reordered.pinned, true, "a reorder keeps the pin")
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a pin-cleared move into a full destination evicts the oldest resident, not the moved row") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            var preferences = try store.preferences()
+            preferences.defaultMaxItems = 3
+            try store.setPreferences(preferences)
+            let destination = try store.insertTab(ClipboardTab(name: "Destination"))
+            let source = try store.insertTab(ClipboardTab(name: "Source"))
+
+            var residentIDs: [Int64] = []
+            for index in 0..<3 {
+                let resident = try store.insert(ClipboardEntry(
+                    createdAt: Date(timeIntervalSince1970: Double(100 + index)),
+                    tabID: destination.id,
+                    flavours: [Fixtures.text("resident \(index)")]
+                ))
+                residentIDs.append(resident.id)
+            }
+            let dragged = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 500),
+                pinned: true,
+                tabID: source.id,
+                flavours: [Fixtures.text("dragged")]
+            ))
+
+            let report = try ClipboardHistory(store: store).move(ids: [dragged.id], toTabID: destination.id)
+            expect(report.failures.isEmpty, "the move reports no failure")
+
+            let moved = try unwrap(try store.entry(id: dragged.id), "the moved entry")
+            expectEqual(moved.pinned, false, "the moved entry arrives unpinned")
+            expectEqual(
+                try store.recentEntryIDs(limit: 10, tabID: destination.id).first,
+                dragged.id,
+                "the moved entry sits at the top of the destination"
+            )
+            expectNil(try store.entry(id: residentIDs[0]), "the oldest resident is the row the limit evicts")
+            for id in residentIDs.dropFirst() {
+                expectNotNil(try store.entry(id: id), "the newer residents survive the trim")
+            }
+            expectEqual(
+                try store.count(tabID: destination.id),
+                preferences.defaultMaxItems,
+                "the destination ends at its limit"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
     // MARK: - Bulk delete
 
     TestRunner.add("bulk delete routes every entry through the sync trash") {
@@ -656,6 +847,218 @@ func registerMultiSelectionTests() {
             let records = try trashRecords(in: paths.trash)
             expectEqual(records.map(\.stem), [sourceStem], "the old group is recoverable")
             expectEqual(records.map(\.reason), [.movedToTab])
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a cross-tab move clears the pin in the rewritten destination group") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncB.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = false
+            try store.setPreferences(preferences)
+
+            let sourceStem = "copyq_20261025135000123"
+            try writeSyncGroup("pinned move", stem: sourceStem, in: paths.syncA, pinned: true)
+            let entry = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3500),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("pinned move"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(sourceStem.utf8)
+                    ),
+                ]
+            ))
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            let report = try history.move(ids: [entry.id], toTabID: destinationTab.id)
+            expectEqual(report.movedGroupCount, 1, "the pinned group is rewritten")
+
+            let moved = try unwrap(try store.entry(id: entry.id), "the moved entry")
+            expectEqual(moved.pinned, false, "the row arrives unpinned")
+            let destinationItem = try unwrap(
+                try CopyQSyncFolder.read(atPath: paths.syncB.path).items.first,
+                "the destination item"
+            )
+            expectEqual(destinationItem.isPinned, false, "the destination group does not carry the pin")
+            expectEqual(destinationItem.text, "pinned move", "the payload survives the move")
+            expectEqual(
+                try store.lastImportedPayloadFingerprint(id: entry.id),
+                CopyQSyncBridge.writtenPayloadFingerprint(of: destinationItem),
+                "the recorded synced version matches the group it was written from"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a move between tabs that share a folder drops the pin from the group") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncA.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = false
+            try store.setPreferences(preferences)
+
+            let sourceStem = "copyq_20261025136000123"
+            try writeSyncGroup("shared folder", stem: sourceStem, in: paths.syncA, pinned: true)
+            let entry = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3600),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("shared folder"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(sourceStem.utf8)
+                    ),
+                ]
+            ))
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            let report = try history.move(ids: [entry.id], toTabID: destinationTab.id)
+            expectEqual(report.movedGroupCount, 0, "the group already sits in the shared folder")
+            expectEqual(report.trashedGroupCount, 0, "nothing leaves the shared folder")
+
+            let moved = try unwrap(try store.entry(id: entry.id), "the moved entry")
+            expectEqual(moved.tabID, destinationTab.id, "the row follows the move")
+            expectEqual(moved.pinned, false, "the row arrives unpinned")
+
+            let groups = try CopyQSyncFolder.read(atPath: paths.syncA.path)
+            expectEqual(groups.items.count, 1, "the move writes no second group")
+            let item = try unwrap(groups.items.first, "the shared group")
+            expectEqual(item.baseName, sourceStem, "the group keeps its stem")
+            expectEqual(item.isPinned, false, "the shared group no longer claims the pin")
+            expectEqual(
+                try store.lastImportedPayloadFingerprint(id: entry.id),
+                CopyQSyncBridge.writtenPayloadFingerprint(of: item),
+                "the recorded synced version matches the rewritten group"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a paused move between tabs that share a folder blocks the pin-cleared rewrite") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncA.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = true
+            try store.setPreferences(preferences)
+
+            let pinnedStem = "copyq_20261025137000123"
+            try writeSyncGroup("pinned shared", stem: pinnedStem, in: paths.syncA, pinned: true)
+            let pinned = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3700),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("pinned shared"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(pinnedStem.utf8)
+                    ),
+                ]
+            ))
+            let plainStem = "copyq_20261025137000124"
+            try writeSyncGroup("plain shared", stem: plainStem, in: paths.syncA)
+            let plain = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3701),
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("plain shared"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(plainStem.utf8)
+                    ),
+                ]
+            ))
+
+            let plan = CopyQSyncRelocation.plan(
+                entries: [pinned],
+                to: destinationTab,
+                in: store
+            )
+            expectEqual(plan.blockedGroupCount, 1, "the plan blocks the group the pin clear would rewrite")
+            expectEqual(
+                plan.blockingReason,
+                CopyQSyncRelocationError.syncUnavailable.errorDescription,
+                "the plan names the paused sync"
+            )
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            do {
+                _ = try history.move(ids: [pinned.id], toTabID: destinationTab.id)
+                TestRunner.fail("the paused pin-cleared move should be blocked")
+            } catch {
+                expectEqual(
+                    error as? CopyQSyncRelocationError,
+                    .syncUnavailable,
+                    "the move reports the paused sync"
+                )
+            }
+
+            let kept = try unwrap(try store.entry(id: pinned.id), "the blocked entry")
+            expectEqual(kept.tabID, sourceTab.id, "the blocked row stays in its tab")
+            expectEqual(kept.pinned, true, "the blocked row keeps its pin")
+            let keptGroup = try unwrap(
+                try CopyQSyncFolder.read(atPath: paths.syncA.path).items.first {
+                    $0.baseName == pinnedStem
+                },
+                "the untouched pinned group"
+            )
+            expectEqual(keptGroup.isPinned, true, "the blocked move leaves the folder group untouched")
+
+            let plainMoved = try history.move(ids: [plain.id], toTabID: destinationTab.id)
+            expect(plainMoved.failures.isEmpty, "a move that changes no row still needs no folder write")
+            expectEqual(
+                try store.entry(id: plain.id)?.tabID,
+                destinationTab.id,
+                "the unpinned row moves while sync is paused"
+            )
         } catch {
             TestRunner.fail("threw \(error)")
         }
@@ -1703,9 +2106,12 @@ private func multiSelectionScratch() throws -> (root: URL, syncA: URL, syncB: UR
     return (root, syncA, syncB, trash)
 }
 
-private func writeSyncGroup(_ text: String, stem: String, in folder: URL) throws {
+private func writeSyncGroup(_ text: String, stem: String, in folder: URL, pinned: Bool = false) throws {
     var data = CopyQDataMap()
     data.set(CopyQFormat.text, Data(text.utf8))
+    if pinned {
+        data.set(CopyQFormat.itemPinned, nil)
+    }
     try CopyQSyncFolder.write(CopyQSyncItem(baseName: stem, data: data), into: folder.path)
 }
 

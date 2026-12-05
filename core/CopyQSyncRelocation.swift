@@ -100,6 +100,10 @@ public struct CopyQSyncRelocationReport: Equatable, Sendable {
     /// Entries whose owned stem changed (or was dropped).
     public var rewrittenEntryCount: Int = 0
     public var failures: [String] = []
+    /// Entries whose group needed no relocation, so this pass wrote nothing
+    /// for them; the caller still rewrites that group when the move changes
+    /// the row it describes.
+    var inPlaceEntryIDs: [Int64] = []
     var transactions: [Transaction] = []
 
     public init() {}
@@ -217,14 +221,20 @@ public enum CopyQSyncRelocation {
                     ).errorDescription
                     continue
                 }
-                // Same folder on both tabs: the group already lives where it
-                // belongs, so only the row moves and nothing needs writing.
-                if usableDestination == sourceFolder { continue }
-                guard writesAllowed else {
-                    plan.blockedGroupCount += 1
-                    plan.blockingReason = CopyQSyncRelocationError.syncUnavailable.errorDescription
-                    continue
+                let sameFolder = usableDestination == sourceFolder
+                let rowChanges = ClipboardStore.moveClearsPin(
+                    entry.pinned,
+                    from: entry.tabID,
+                    to: destination.id
+                )
+                if !sameFolder || rowChanges {
+                    guard writesAllowed else {
+                        plan.blockedGroupCount += 1
+                        plan.blockingReason = CopyQSyncRelocationError.syncUnavailable.errorDescription
+                        continue
+                    }
                 }
+                if sameFolder { continue }
                 plan.rewrittenGroupCount += 1
             } else {
                 guard writesAllowed else {
@@ -241,12 +251,18 @@ public enum CopyQSyncRelocation {
     /// Rewrites or trashes every owned group for `entries`, then returns the
     /// staged changes. The caller moves the rows afterwards and can undo the
     /// disk work with `rollback` if the store write fails.
+    ///
+    /// `pinClearingEntryIDs` names the rows whose pin the caller clears in the
+    /// row move that follows. A move between two tabs that share one folder
+    /// leaves the group in place, but clearing a pin still changes what that
+    /// group must say, so it needs the same paused-sync guard as a rewrite.
     @discardableResult
     public static func moveOwnedGroups(
         entries: [ClipboardEntry],
         to destination: ClipboardTab,
         in store: ClipboardStore,
         trashRoot: URL? = nil,
+        pinClearingEntryIDs: Set<Int64> = [],
         watcher: CopyQSyncWatcher? = nil,
         fileManager: FileManager = .default
     ) throws -> CopyQSyncRelocationReport {
@@ -300,8 +316,16 @@ public enum CopyQSyncRelocation {
                     guard let destinationFolder = usableDestination else {
                         throw CopyQSyncRelocationError.destinationFolderUnavailable(configuredDestination)
                     }
-                    // Same folder on both tabs: nothing on disk needs to move.
-                    guard destinationFolder != sourceFolder else { continue }
+                    // Same folder on both tabs: the relocation leaves the
+                    // group where it belongs. A pin-cleared row still needs
+                    // that group rewritten, so it follows the paused guard.
+                    guard destinationFolder != sourceFolder else {
+                        if pinClearingEntryIDs.contains(entry.id), !writesAllowed {
+                            throw CopyQSyncRelocationError.syncUnavailable
+                        }
+                        report.inPlaceEntryIDs.append(entry.id)
+                        continue
+                    }
                     guard writesAllowed else {
                         throw CopyQSyncRelocationError.syncUnavailable
                     }

@@ -851,10 +851,19 @@ the source group goes to the trash; when the destination has no folder, the
 source group still goes to the trash. A source tab with a folder always owns its
 files, so there is no release-in-place case. The row move is persisted last, and
 a failure restores the staged files, stems, and trash batches. A moved entry
-loses its pin (planned, batch 1 / PR1): the destination orders rows by
+loses its pin: the destination orders rows by
 `pinned DESC, position DESC`, so a carried pin would both claim a state the user
-never set in that tab and reorder the destination. Moving within a tab keeps the
-pin.
+never set in that tab and reorder the destination. `ClipboardStore.moveEntries`
+writes that rule into the move itself, so a row that changes tab arrives
+unpinned and a call that leaves a row in its own tab keeps it. Moving within a
+tab is a reorder, which never touches the pin. The row state reaches the folder
+in the same move: the rewritten destination group is built from the unpinned
+entry, and a move between two tabs that share one folder rewrites the pin out of
+the group it leaves in place, so the file, its recorded synced version, and the
+row describe the same state once that write succeeds. Clearing a pin is folder
+work even when the group stays where it is, so while sync is paused that move is
+refused and the row keeps its tab and its pin instead of leaving the group
+behind.
 
 ## Paste-back path
 
@@ -1187,8 +1196,13 @@ never carried over.
   collapse to one row, Shift extends, Command-A selects all, Escape clears a
   multi-selection before the window would hide).
   Rows drag with a private pasteboard type that the sidebar's tab rows accept,
-  which is how a whole selection moves to another tab. The same writer feeds
-  external drags; their pasteboard contents are described in
+  which is how a whole selection moves to another tab. A drag reports the rows
+  it carries as the selection as the session begins - the row under the pointer
+  leads it, and a drag inside a multi-selection keeps the whole selection - so a
+  drop moves what the user is dragging rather than a selection the click left
+  behind. The end of the drag clears the row the press recorded, because the
+  drag consumes the mouse-up that would otherwise clear it. The same writer
+  feeds external drags; their pasteboard contents are described in
   [Paste-back path](#paste-back-path).
 - The list scrolls only when the selected row is not fully inside the viewport
   (`SelectionRevealPolicy`). After a capture or tab change `AppModel` asks for a

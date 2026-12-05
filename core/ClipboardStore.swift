@@ -1327,12 +1327,27 @@ public final class ClipboardStore {
         }
     }
 
+    /// True when moving a row from `tabID` to `destinationTabID` clears its
+    /// pin. `moveEntries` applies the same rule in SQL, and the sync writers
+    /// use it to tell whether a same-folder move still needs a folder write.
+    public static func moveClearsPin(
+        _ pinned: Bool,
+        from tabID: Int64,
+        to destinationTabID: Int64
+    ) -> Bool {
+        pinned && tabID != destinationTabID
+    }
+
     /// Moves entries into another tab, placing them at the top of the
     /// destination in the order given.
     ///
     /// The rows keep their ids, notes, flavours, and creation times; only
-    /// their tab and sort position change. Callers do the sync-folder file
-    /// work first, so a failed file move never leaves rows in the wrong tab.
+    /// their tab and sort position change, plus the pin of a row that changes
+    /// tab. A row that changes tab loses its pin, because the destination
+    /// orders rows with pinned entries first and a carried pin would claim a
+    /// state the user never set in that tab; a call that leaves a row in its
+    /// own tab keeps it. Callers do the sync-folder file work first, so a
+    /// failed file move never leaves rows in the wrong tab.
     ///
     /// The destination is re-ranked within its existing position range rather
     /// than above it, so a later capture still sorts above the moved block.
@@ -1351,15 +1366,21 @@ public final class ClipboardStore {
                 .filter { !moved.contains($0) }
             let base = max(currentTop, Double(order.count))
 
-            let update = try database.prepare(
-                "UPDATE entries SET tab_id = ?, position = ? WHERE id = ?"
-            )
+            // The pin rule reads the row's own tab, which SQLite still has at
+            // its pre-update value while it evaluates this statement.
+            let update = try database.prepare("""
+                UPDATE entries
+                SET tab_id = ?, position = ?,
+                    pinned = CASE WHEN tab_id = ? THEN pinned ELSE 0 END
+                WHERE id = ?
+                """)
             defer { update.finalize() }
             for (index, id) in order.enumerated() {
                 update.reset()
                 try update.bind(1, tabID)
                 try update.bind(2, base - Double(index))
-                try update.bind(3, id)
+                try update.bind(3, tabID)
+                try update.bind(4, id)
                 try update.run()
             }
         }
