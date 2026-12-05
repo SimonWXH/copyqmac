@@ -157,17 +157,45 @@ struct EntryContextActions {
 
 // MARK: - Row metrics
 
+/// The marker that shows an entry is pinned, wherever it is drawn: the item
+/// row's trailing slot and the inspector's metadata block.
+enum PinMarker {
+    /// SF Symbol `pin.fill`.
+    static let symbolName = "pin.fill"
+    /// The marker draws at 11 pt, semibold.
+    static let pointSize: CGFloat = 11
+    /// The marker's weight.
+    static let weight = Font.Weight.semibold
+    /// The marker's resolved font.
+    static let font = Font.system(size: pointSize, weight: weight)
+}
+
 /// Metrics governing row presentation and line limits in entry lists.
 enum EntryRowMetrics {
     /// Default line limit for compact single-column views.
     static let defaultMaxTextLines = 2
     /// Expanded line limit for the item list column.
     static let expandedMaxTextLines = 6
+    /// Width of the trailing slot that holds the pin on every row, pinned or
+    /// not, so the metadata beside it never moves when a row becomes pinned.
+    static let pinSlotWidth: CGFloat = 16
+    /// The row's trailing padding (`Spacing.card`), which keeps the pin clear of
+    /// the column's trailing edge.
+    static let trailingPadding: CGFloat = DesignTokens.Spacing.card
+
+    /// The distance from the pin's trailing edge to the trailing edge of the
+    /// scroll view's viewport, where the overlay scroller floats: the row's own
+    /// trailing padding plus the scroller gutter the list reserves.
+    static func pinClearance(scrollerStyle: NSScroller.Style) -> CGFloat {
+        trailingPadding + EntryListScrollView.overlayScrollerInset(for: scrollerStyle)
+    }
 }
 
 // MARK: - Row content
 
-private struct EntryRowContent: View {
+/// One row's content, hosted by a cell. Internal rather than file-private so
+/// the row-geometry suite can render it and measure where the pin lands.
+struct EntryRowContent: View {
     let row: EntryRow
     let actions: EntryRowActions
     let language: AppLanguage
@@ -223,14 +251,10 @@ private struct EntryRowContent: View {
             }
             Spacer(minLength: DesignTokens.Spacing.xSmall)
 
-            if row.pinned {
-                Image(systemName: "pin.fill")
-                    .font(DesignTokens.Typography.caption)
-                    .foregroundStyle(DesignTokens.Colors.notice)
-                    .help(Localization.string(.rowPinnedHelp, language: language))
-            }
+            EntryRowPinSlot(pinned: row.pinned, language: language)
         }
         .padding(.vertical, DesignTokens.Spacing.xSmall)
+        .padding(.trailing, EntryRowMetrics.trailingPadding)
         .frame(width: width > 0 ? width : nil, alignment: .leading)
         .contentShape(Rectangle())
     }
@@ -330,6 +354,30 @@ private struct EntryRowContent: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+// MARK: - Pin slot
+
+/// The pin's fixed trailing slot.
+///
+/// Every row reserves it, pinned or not, so a row that becomes pinned does not
+/// shift the metadata beside it. The symbol is `pin.fill` at 11 pt semibold in
+/// the theme accent: a pin is a state marker, not a warning.
+struct EntryRowPinSlot: View {
+    let pinned: Bool
+    let language: AppLanguage
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            if pinned {
+                Image(systemName: PinMarker.symbolName)
+                    .font(PinMarker.font)
+                    .foregroundStyle(DesignTokens.Colors.pin)
+                    .help(Localization.string(.rowPinnedHelp, language: language))
+            }
+        }
+        .frame(width: EntryRowMetrics.pinSlotWidth, alignment: .trailing)
     }
 }
 
@@ -1148,7 +1196,43 @@ final class EntryListScrollView: NSScrollView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        // The list owns its insets: the rows reserve the overlay scroller's
+        // gutter themselves, and the window this list sits in has no title bar
+        // or safe area overlapping it for AppKit to compensate.
+        automaticallyAdjustsContentInsets = false
         addSubview(banner)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(preferredScrollerStyleDidChange),
+            name: NSScroller.preferredScrollerStyleDidChangeNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    /// The right content inset that keeps the rows clear of the overlay
+    /// scroller: exactly the scroller's width, 17 pt on macOS 26. The legacy
+    /// style already reserves a column of its own, so it gets no inset - adding
+    /// both would double the gap.
+    static func overlayScrollerInset(for style: NSScroller.Style) -> CGFloat {
+        guard style == .overlay else { return 0 }
+        return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
+    }
+
+    /// Applies the gutter the current scroller style needs.
+    func updateScrollerGutter() {
+        let gutter = Self.overlayScrollerInset(for: scrollerStyle)
+        guard abs(contentInsets.right - gutter) >= 0.5 else { return }
+        var insets = contentInsets
+        insets.right = gutter
+        contentInsets = insets
+    }
+
+    @objc private func preferredScrollerStyleDidChange() {
+        updateScrollerGutter()
     }
 
     /// Keeps the banner above the clip view. Setting `documentView` installs the
@@ -1171,6 +1255,7 @@ final class EntryListScrollView: NSScrollView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override func layout() {
+        updateScrollerGutter()
         super.layout()
         positionBanner()
     }

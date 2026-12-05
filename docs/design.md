@@ -47,7 +47,7 @@ per value the interface draws, removed when nothing uses it.
 
 | Group | Members | Use |
 | --- | --- | --- |
-| `Colors` | `label`, `windowBackground`, `selection`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor` for AppKit call sites) | Foreground and emphasis colours |
+| `Colors` | `label`, `windowBackground`, `selection`, `destructive`, `notice`, `hover`, `hoverPressed`, `pin` (`hoverNSColor`, `hoverPressedNSColor` for AppKit call sites) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
@@ -141,8 +141,10 @@ Tokens that exist today keep their meaning:
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-The design adds three tokens in the pin batch, PR5; `app/DesignTokens.swift`
-has none of them today:
+The pin batch adds `Colors.pin`; `Colors.selectionFill` and
+`Colors.selectionBorder` arrive with their first SwiftUI consumer, and the item
+list applies the documented active and inactive strengths through
+`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`:
 
 | Token | Value |
 | --- | --- |
@@ -201,9 +203,6 @@ not change sync settings.
   row's accessibility label ("capture tab"), never by colour alone.
 
 ## Pin and the scrollbar gutter
-
-Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
-trailing slot and the overlay scrollbar can cover it.
 
 The pin that marks a pinned entry sits at the trailing edge of the item row, and
 the overlay scrollbar floats over that edge. The row reserves room for both.
