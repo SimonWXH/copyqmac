@@ -364,10 +364,19 @@ enum MainMenuBuilder {
 
 @MainActor
 enum StatusMenuBuilder {
+    /// The menu and the items whose title or checkmark follow a preference, so
+    /// the caller can refresh them without searching the menu.
+    struct Menu {
+        let menu: NSMenu
+        let showItem: NSMenuItem
+        let capturePauseItem: NSMenuItem
+        let pauseSyncItem: NSMenuItem
+    }
+
     static func build(
         actions: AppActions,
         language: AppLanguage? = nil
-    ) -> (menu: NSMenu, showItem: NSMenuItem, pauseSyncItem: NSMenuItem) {
+    ) -> Menu {
         let lang = language ?? actions.model.preferences.language
         let menu = NSMenu()
         let showItem = menu.addItem(
@@ -411,6 +420,15 @@ enum StatusMenuBuilder {
             action: #selector(AppActions.exportBackup(_:)),
             keyEquivalent: ""
         ).target = actions
+        // The two global pauses sit together at the end of the command block.
+        // This one is a checkbox with a stable title: the checkmark says capture
+        // is paused, and clicking it again resumes capture.
+        let capturePauseItem = menu.addItem(
+            withTitle: Localization.string(.statusItemPauseCapture, language: lang),
+            action: #selector(AppActions.toggleCapturePauseAction(_:)),
+            keyEquivalent: ""
+        )
+        capturePauseItem.target = actions
         let pauseSyncItem = menu.addItem(
             withTitle: Localization.string(.menuFilePauseSync, language: lang),
             action: #selector(AppActions.toggleSyncPauseAction(_:)),
@@ -423,6 +441,11 @@ enum StatusMenuBuilder {
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
-        return (menu, showItem, pauseSyncItem)
+        return Menu(
+            menu: menu,
+            showItem: showItem,
+            capturePauseItem: capturePauseItem,
+            pauseSyncItem: pauseSyncItem
+        )
     }
 }

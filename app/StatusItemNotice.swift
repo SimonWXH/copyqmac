@@ -45,6 +45,31 @@ final class StatusItemNotice {
 
     var isShowing: Bool { timer != nil }
 
+    /// The menu-bar symbol for a resting status item.
+    ///
+    /// Pausing capture swaps the outline clipboard for the filled one, so the
+    /// menu bar itself shows that capture is off, without widening the item and
+    /// without taking focus. It is a template image, so it follows the menu bar's
+    /// appearance in both states.
+    static func restingSymbolName(isCapturePaused: Bool) -> String {
+        isCapturePaused ? "clipboard.fill" : "clipboard"
+    }
+
+    /// The VoiceOver label that goes with `restingSymbolName(isCapturePaused:)`.
+    /// A shape cannot be described by the image alone, so the paused state is
+    /// spelled out for the same reason the checkmark carries it in the menu.
+    static func restingSymbolAccessibilityDescription(
+        isCapturePaused: Bool,
+        language: AppLanguage
+    ) -> String {
+        Localization.string(
+            isCapturePaused
+                ? .statusItemCapturePausedAccessibilityDescription
+                : .statusItemAccessibilityDescription,
+            language: language
+        )
+    }
+
     /// The appearance for the current state. `hasIcon` picks the resting title
     /// fallback, which is only shown when the status item carries no image.
     func appearance(hasIcon: Bool) -> StatusItemNoticeAppearance {

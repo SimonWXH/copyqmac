@@ -2073,6 +2073,20 @@ final class AppModel: ObservableObject {
         syncWatcher.updateConfiguration(store: history.store)
     }
 
+    // MARK: - Capture pause
+
+    /// Stops clipboard capture entirely. Nothing else has to be told: the watcher
+    /// reads this flag from the preferences on its next pasteboard change and
+    /// returns before it reads the pasteboard, so the change is consumed and is
+    /// not backfilled when capture resumes.
+    func setCapturePaused(_ value: Bool) {
+        updatePreferences { $0.capturePaused = value }
+    }
+
+    func toggleCapturePause() {
+        updatePreferences { $0.capturePaused.toggle() }
+    }
+
     // MARK: - Sync reconciliation and trash
 
     func tab(id: Int64) -> ClipboardTab? {

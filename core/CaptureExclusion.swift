@@ -135,13 +135,22 @@ public enum PasteboardPrivacy {
 /// produced it. Pure logic, so the tests can exercise every rule headlessly.
 public struct CaptureExclusionPolicy: Equatable, Sendable {
     public var rules: [CaptureExclusionRule]
+    /// `Preferences.capturePaused`: the gate that sits ahead of `rules`.
+    ///
+    /// While it is set the watcher returns before it reads the pasteboard, so no
+    /// rule below is consulted and an app that is not on the ignore list is
+    /// skipped too. Nothing about `rules` changes, so clearing the pause restores
+    /// the ignore list exactly as it was.
+    public var isCapturePaused: Bool
 
-    public init(rules: [CaptureExclusionRule]) {
+    public init(rules: [CaptureExclusionRule], isCapturePaused: Bool = false) {
         self.rules = rules
+        self.isCapturePaused = isCapturePaused
     }
 
     public init(preferences: Preferences) {
         self.rules = preferences.captureExclusions
+        self.isCapturePaused = preferences.capturePaused
     }
 
     /// The first enabled rule matching the source bundle identifier.

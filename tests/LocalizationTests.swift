@@ -134,15 +134,17 @@ func registerLocalizationTests() {
                 presentPreferences: {}
             )
 
-            let (enMenu, enShow, enPause) = StatusMenuBuilder.build(actions: actions, language: .english)
-            expectEqual(enShow.title, "Show CopyQmac")
-            expectEqual(enPause.title, "Pause Sync")
-            expect(enMenu.items.contains { $0.title == "Quit CopyQmac" })
+            let english = StatusMenuBuilder.build(actions: actions, language: .english)
+            expectEqual(english.showItem.title, "Show CopyQmac")
+            expectEqual(english.capturePauseItem.title, "Pause Clipboard Capture")
+            expectEqual(english.pauseSyncItem.title, "Pause Sync")
+            expect(english.menu.items.contains { $0.title == "Quit CopyQmac" })
 
-            let (zhMenu, zhShow, zhPause) = StatusMenuBuilder.build(actions: actions, language: .simplifiedChinese)
-            expectEqual(zhShow.title, "显示 CopyQmac")
-            expectEqual(zhPause.title, "暂停同步")
-            expect(zhMenu.items.contains { $0.title == "退出 CopyQmac" })
+            let chinese = StatusMenuBuilder.build(actions: actions, language: .simplifiedChinese)
+            expectEqual(chinese.showItem.title, "显示 CopyQmac")
+            expectEqual(chinese.capturePauseItem.title, "暂停剪贴板采集")
+            expectEqual(chinese.pauseSyncItem.title, "暂停同步")
+            expect(chinese.menu.items.contains { $0.title == "退出 CopyQmac" })
 
             let enTooltip = Localization.statusItemTooltip(hotkey: "⌥V", language: .english)
             expectEqual(enTooltip, "CopyQmac clipboard history (⌥V)")

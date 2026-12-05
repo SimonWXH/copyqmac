@@ -351,9 +351,6 @@ which is a single integer comparison. Two details make this reliable:
 
 ### Capture pause
 
-Status: planned. Lands in batch 5 (PR6); until then the status-bar menu has no
-capture pause and every non-excluded change is captured.
-
 "Pause Clipboard Capture", in the status-bar menu, is a persisted
 `Preferences.capturePaused` flag that stops capture at the top of the path: while
 it is set, `ClipboardWatcher` records the observed `changeCount` and returns

@@ -446,6 +446,12 @@ Tools. `tests/` contains a small assertion harness and the suites:
   injected timer: widen and name the skip, replacement and timer restart on a
   second blocked capture, the resting appearance restored on expiry, and a
   language change re-rendering the notice without restarting it
+- capture pause: the status-bar checkbox and the menu-bar symbol following one
+  persisted preference, a paused capture reading no pasteboard payload at all
+  (counted through a pasteboard item data provider) and storing nothing, the
+  pause decided ahead of the ignore list with that list deciding again once
+  capture resumes, the API-key guard unable to fire while paused, and resuming
+  capturing the next change instead of backfilling the paused one
 - localization: the English and Simplified Chinese catalog (every key filled in
   both languages, the same key set in both, and no Chinese value left as the
   English text apart from the app name), the language preference round trip and
@@ -567,8 +573,6 @@ their batch, and nothing here is in `tests/` yet:
 - batch 4 (PR5): the pin slot, the row's trailing padding, and the
   overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
   `selectionFill`, and `selectionBorder` resolve to the theme accent.
-- batch 5 (PR6): a persisted capture pause skips capture ahead of the ignore
-  list, and the status item swaps `clipboard` for `clipboard.fill`.
 - batch 5 (PR7): `⌃⇥` cycles with a wrap, keeps the filter, and starts a fresh
   selection in the new tab.
 - batch 6 (PR8): Remove Item Style keeps the plain-text payload and drops only
