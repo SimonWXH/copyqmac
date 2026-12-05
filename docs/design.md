@@ -1,0 +1,331 @@
+# CopyQ Mac Design System
+
+The design decisions behind CopyQ Mac's interface, written for people and
+agents working on it: which tokens exist, when a surface uses a system colour
+and when it uses the theme accent, and the numbers the settled design fixes.
+It describes the rules the interface follows; `app/DesignTokens.swift` holds the
+values those rules resolve to, and `docs/architecture.md` holds the
+implementation facts around them.
+
+Language: English, like the rest of `docs/`.
+
+## Status of planned work
+
+Not all of this is in the app yet. A section that describes behaviour still to
+be built carries one `Status: planned` line naming its batch, and everything
+else describes the code as it is.
+
+One PR does one thing. Two pairs stay together because the captain settled
+them that way: PR2 carries the first-page rename with the layout removal, since
+both edit the same settings window, and PR3 carries per-tab icons with the
+sidebar rebuild, since the icon slot is part of the rebuilt row. The number of
+workers stays low by running several one-thing PRs in sequence on the same
+worker:
+
+- PR1, batch 1: the drag selects the dragged entry before the move; a cross-tab
+  move drops the pin, a move inside the tab keeps it.
+- PR2, batch 2: one arrangement, the top-tabs layout and its picker removed,
+  `windowLayout` read-only compatibility, `windowLayoutChoice` dropped, the
+  first settings page renamed General, both READMEs updated.
+- PR3, batch 3: the sidebar rebuild and per-tab icons.
+- PR4, batch 4: the theme palettes and the accent they resolve to.
+- PR5, batch 4: the pin redesign with its scrollbar gutter, `Colors.pin`,
+  `Colors.selectionFill`, and `Colors.selectionBorder`.
+- PR6, batch 5: Capture pause.
+- PR7, batch 5: `⌃⇥` cycling.
+- PR8, batch 6: Remove Item Style.
+
+Four workers, each running its PRs in sequence: W1 takes PR1 then PR8, W2 takes
+PR2 then PR3, W3 takes PR4 then PR5, and W4 takes PR6 then PR7.
+
+`README.md` and `README_CN.md` describe the shipped top-tabs layout today and
+must be updated in PR2, when that layout actually goes away.
+
+## Token layers
+
+`app/DesignTokens.swift` lives in `app/`, not `core/`, because resolving a
+colour or a font needs AppKit. It is not an inventory of candidates: one entry
+per value the interface draws, removed when nothing uses it.
+
+| Group | Members | Use |
+| --- | --- | --- |
+| `Colors` | `label`, `windowBackground`, `selection`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor` for AppKit call sites) | Foreground and emphasis colours |
+| `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
+| `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
+| `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
+| `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
+| `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
+| `Motion` | `hoverDuration` 0.12, `pressDuration` 0.08, `panelToggleDuration` 0.18, `pressScale` 0.97 | Interaction timing |
+
+Rules:
+
+- **System semantic colours first.** `label`, `windowBackground`,
+  `contentBackground`, `cardBackground`, `separator`, `hover`, and `hoverPressed`
+  resolve from AppKit's dynamic colours, so light, dark, and Increase Contrast
+  work without a second palette. Never hard-code their values.
+- **One colour, one meaning.** `destructive` is red and `notice` is orange and
+  neither follows the theme; the theme accent never stands in for an error or a
+  warning.
+- **The accent layer is themeable; the canvas is not.** Theme colours change
+  selection, focus, tinted icons, the pin, and drag outlines. Window and content
+  backgrounds stay on system colours.
+- **New values are added, not inlined.** A surface that needs a colour, spacing,
+  radius, or text style that the tokens do not have adds one member (with a
+  comment naming the reason); it does not write a literal that the next surface
+  will copy.
+
+## Theme colours
+
+Status: planned. Lands in batch 4 (PR4); until then Settings has no palette
+picker and `Colors.selection` is `Color.accentColor`.
+
+`Preferences.theme` (the appearance policy: system, light, dark) and the theme
+palette are different settings. The palette chooses the **accent** colour inside
+the app; the system appearance still decides light or dark.
+
+- **Default: follow the system accent.** The palette setting starts as the
+  system accent (`Color.accentColor`, the user's System Settings choice). HIG
+  expects sidebar icons and selection to follow that choice, so the app must not
+  override it until the user picks a palette.
+- **First version ships three palettes**, out of the twenty transcribed from the
+  reference set: *Indigo hour*, *Kyoto dusk*, and *Moss light*. They were chosen
+  to cover a dark-to-light ramp, a mid-tone accent, and a light-to-dark ramp,
+  so the derivation rules below are exercised in both directions.
+- **A palette is a 5-stop textured gradient; the interface uses flat colours.**
+  Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
+  texture's parameter (Appendix A): a pixel period where the texture is
+  periodic, a lightness where it is a grain or band texture, and a character
+  ramp for the ASCII one. The texture appears **only in the settings swatch** that
+  identifies the palette; it never enters the interface, because a 4-18 pt
+  period reads as noise at 1 pt stroke and 11 pt icon sizes, and it would make
+  one colour mean different things on different surfaces.
+- **Derivation, per palette, for both appearances.** The light accent is the stop
+  with the highest contrast against the light window background the app draws
+  (`#FFFFFF`, `NSColor.windowBackgroundColor` on macOS 26) that falls inside
+  [4.5:1, 9:1]; the dark accent is the stop with the highest contrast against the
+  dark background (`#1E1E1E`) inside the same band. 4.5:1
+  is WCAG AA for normal text, and 9:1 is the ceiling that keeps an accent a
+  colour rather than near-black or near-white. When no stop lands in the band,
+  the fallback takes the stop whose contrast is closest to the band and prints
+  that stop's measured ratio, which then sits outside the band; two stops
+  equally close resolve to the higher-contrast one. The shipped values for the
+  three palettes:
+
+  | Palette | Light accent | Contrast | Dark accent | Contrast |
+  | --- | --- | --- | --- | --- |
+  | Indigo hour | `#826897` | 4.80:1 | `#DBA29E` | 7.68:1 |
+  | Kyoto dusk | `#0A1633` | 17.87:1 | `#EBAE7E` | 8.64:1 |
+  | Moss light | `#5D765D` | 4.98:1 | `#A6B79C` | 7.84:1 |
+
+  Kyoto dusk is the one collision case: its closest stop against white, the warm
+  `#E66C27` at 3.21:1, would read as `Colors.notice`, so its light accent is
+  `#0A1633`, the highest-contrast stop in that palette that does not collide
+  with a semantic colour.
+
+  An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
+  drawn in an accent colour uses the palette's darkest stop instead, or `label`
+  when even that stop is under 4.5:1.
+- **Selection fill and border.** The list selection is the accent at 14% over
+  the window background in light appearance and 20% in dark, with a 1 pt border
+  at 45% when a surface needs an explicit boundary (drop targets). Text stays
+  `label`, so selection never trades away text contrast.
+- **Increase Contrast.** Resolve the accent towards `label` by 20% while the
+  system's Increase Contrast setting is on.
+
+Tokens that exist today keep their meaning:
+
+| Token | Value |
+| --- | --- |
+| `Colors.selection` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
+| `Colors.notice` | unchanged orange |
+| `Colors.destructive` | unchanged red |
+| `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
+
+The design adds three tokens in the pin batch, PR5; `app/DesignTokens.swift`
+has none of them today:
+
+| Token | Value |
+| --- | --- |
+| `Colors.pin` | the same accent (the pin is a state marker, not a warning) |
+| `Colors.selectionFill` | accent at 14% (light) / 20% (dark) |
+| `Colors.selectionBorder` | accent at 45% |
+
+Where the accent has to reach: SwiftUI surfaces take it through `.tint` on the
+window root and the settings window; the item list draws its own row selection
+(an `NSTableRowView` subclass), because a themed fill is not expressible through
+`selectionHighlightStyle`; the sidebar takes it through the `List` selection and
+`Label` tint; the menu bar item stays monochrome and template.
+
+The full twenty-palette table is Appendix A. Everything else in this document
+uses Indigo hour's accents as the example.
+
+## Sidebar
+
+Status: planned. Lands in batch 3 (PR3); until then a row draws the capture
+arrow or a tray icon, the tab name, and the entry count in a capsule at the
+trailing edge.
+
+The style reference for this rebuild is NetNewsWire's sidebar (intent item 3).
+The design of record departs from that reference's most visible trait on
+purpose: it is one flat list of tabs, with no groups and no section headers,
+because the only meaningful partition would be sync state and reordering must
+not change sync settings.
+
+- **Structure.** A SwiftUI `List(selection:)` with `.listStyle(.sidebar)`: the
+  system draws the selection highlight, keyboard navigation, scrolling, and the
+  reorder gap indicator. Rows are custom `Label`-style content inside that list,
+  not a custom list.
+- **Row metrics.** Row height 24-28 pt, decided by the list's
+  `.controlSize(.regular)` (no fixed height); icon slot 16x16 pt with a 12 pt
+  regular symbol; 8 pt between icon and name; name at 13 pt (`Typography.callout`)
+  in regular weight; trailing count at 11 pt (`Typography.caption2`) with
+  `.monospacedDigit()` in `.secondary`, no capsule or badge background;
+  4 pt vertical and 10 pt horizontal padding.
+- **Selection.** The system's full-row rounded highlight (about 6 pt radius,
+  4 pt inset). The selected row does not also bold its label.
+- **Long names.** `.lineLimit(1)` with `.truncationMode(.tail)` plus
+  `.help(tab.name)` for the full name; the count keeps its trailing position
+  (`.fixedSize()` on the count, layout priority on the name).
+- **Reorder.** `.onMove` reports the move; tabs keep their model order, and a
+  completed drag must leave every row filling the column width.
+- **Dropping entries.** A row accepts the internal entry drag and shows a static
+  2 pt accent outline (radius 6 pt) only while `canMoveSelection` is true. No
+  animation.
+- **Capture state.** The capture tab's default icon is
+  `arrow.down.to.line`; because a tab can replace its icon, capture state is also
+  shown by the row's context menu checkmark on "Use as Capture Tab" and by the
+  row's accessibility label ("capture tab"), never by colour alone.
+
+## Pin and the scrollbar gutter
+
+Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
+trailing slot and the overlay scrollbar can cover it.
+
+The pin that marks a pinned entry sits at the trailing edge of the item row, and
+the overlay scrollbar floats over that edge. The row reserves room for both.
+
+- Pin: SF Symbol `pin.fill`, 11 pt semibold, in `Colors.pin`.
+- A 16 pt fixed trailing slot holds the pin on every row, so the metadata labels
+  never shift when a row becomes pinned.
+- The row adds 10 pt trailing padding (`Spacing.card`).
+- The list's scroll view adds a right content inset equal to
+  `NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
+  macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
+  reserves that column, so adding both would double the gap.
+- Total clearance from the row content to the column edge: 10 + 17 = **27 pt**,
+  leaving at least 16 pt of visual room beyond the drawn scroller knob.
+
+## Tab icons
+
+Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
+`tray` icon and the capture tab its download arrow.
+
+- Each tab stores an optional SF Symbol name on the tab; `nil` means the
+  default: `arrow.down.to.line` for the capture tab, `tray` for every other tab.
+- The picker offers a curated whitelist of 24 SF Symbols in a 6x4 grid plus a
+  "Default" entry, opened from a 20 pt icon button in front of the tab name in
+  Settings ▸ Tabs. An unknown or unavailable symbol falls back to `tray`.
+- Icons are **local only**: a CopyQ sync folder has no tab metadata (one folder
+  is one tab, item files only), so an icon never leaves the machine and two
+  machines may show different icons for the same synced tab.
+- The capture tab may change its icon. See the capture-state rule in the sidebar
+  section for how the state stays legible.
+- A planned extension for a later version, not part of this schema: fall back to
+  CopyQ's own icon library for a tab whose SF Symbol choice has no Apple
+  equivalent.
+
+## Settings window
+
+Status: planned. The four panes, their order, and their symbols exist today,
+with the first pane named History (`clock`). The captain's own instruction
+(intent item 10) renames it General with `settingsTabGeneral` and `gearshape`,
+which lands in batch 2 (PR2); the theme colour control in General lands in
+PR4.
+
+- Four panes in a preference-style toolbar: **General** (`gearshape`),
+  **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**
+  (`keyboard`). The window title and every toolbar label follow the selected
+  pane.
+- The first pane is General, not History: it holds appearance, theme colour,
+  language, fonts, the item limit, cross-tab search, activation behaviour, and
+  launch at login. The API-key guard stays in Ignored Apps, where it ships, and
+  both shortcuts stay in Shortcuts.
+- Groups use the grouped form style: a section header, one rounded card per
+  group, a short sentence-case detail line under each control that needs one.
+- Options that rarely change belong here; options that affect one task belong in
+  that task's surface.
+
+## Motion
+
+- No animation for the state changes people repeat dozens of times a day: the
+  sidebar selection, the pin appearing, row height changes, and tab switching are
+  instant. The system's own highlight is the feedback.
+- Hover keeps `Motion.hoverDuration` 0.12: a pointer crossing a row is a soft
+  state change rather than an action the user is committing to, so it may ease
+  in instead of snapping.
+- Pressed buttons use `Motion.pressScale` 0.97 and `pressDuration` 0.08.
+- Drag targets use static outlines, never pulsing or scaling.
+- Tooltips keep the system's timing; the app does not invent a delay.
+
+## Accessibility
+
+- State is never carried by colour alone: the pin has a symbol and a help label,
+  capture state has a checkmark and an accessibility label, selection is a shape
+  as well as a tint.
+- Text contrast stays at or above 4.5:1; non-text UI at or above 3:1. The
+  palette accents in this document are checked against the two window
+  backgrounds for exactly that reason.
+- Increase Contrast resolves the accent towards the label colour; Reduce
+  Transparency leaves selection fills opaque.
+- Every icon-only control has an accessibility label and a tooltip.
+
+## Appendix A: the twenty palettes
+
+The named ramps and their stop values were transcribed from Damir Sokolovsky's
+(@heydamir) published set, https://x.com/heydamir/status/2127852614994075657, on
+the captain's instruction, for design consistency. The accents and their ratios
+are computed from those stops by the derivation rule above, with sRGB relative
+luminance and the WCAG contrast formula; this appendix claims no original work.
+
+Stops are sRGB at 0/25/50/75/100%. `L` and `D` are the derived light and dark
+accents with their WCAG contrast against `#FFFFFF` and `#1E1E1E`.
+
+The parameter column is the texture's own value: a pixel period where the
+texture is periodic, a lightness for the grain and band textures, and the ASCII
+ramp for the ASCII one. The batch-4 palette record stores exactly these values
+for 03, 12, and 13, with no period invented for them.
+
+| # | Name | Texture | Parameter | 0% | 25% | 50% | 75% | 100% | L | L ratio | D | D ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | Indigo hour | hatching | 11 px | `#23284F` | `#403D6E` | `#826897` | `#DBA29E` | `#F4C99E` | `#826897` | 4.80 | `#DBA29E` | 7.68 |
+| 02 | Cedar smoke | flow lines | 12 px | `#1E1A17` | `#3A312A` | `#685B50` | `#A09487` | `#CFC6BA` | `#685B50` | 6.56 | `#A09487` | 5.62 |
+| 03 | Moon haze | film grain | 5% lightness | `#3A404E` | `#A19D98` | `#E2D8C7` | `#747883` | `#232836` | `#747883` | 4.41 | `#A19D98` | 6.19 |
+| 04 | Kyoto dusk | digits | 16 px | `#0A1633` | `#1E3D6E` | `#8294A8` | `#EBAE7E` | `#E66C27` | `#0A1633` | 17.87 | `#EBAE7E` | 8.64 |
+| 05 | Harbor dawn | ring halftone | 13 px | `#0F1A30` | `#263953` | `#62687C` | `#B28887` | `#D9AB9E` | `#62687C` | 5.54 | `#D9AB9E` | 8.15 |
+| 06 | Moss light | engraving | 3 layers at 9 px | `#DFE3D3` | `#A6B79C` | `#5D765D` | `#223225` | `#090D0A` | `#5D765D` | 4.98 | `#A6B79C` | 7.84 |
+| 07 | Yuzu grove | triangle dots | 18 px | `#F3EFD2` | `#E9DEA1` | `#CFC770` | `#99A454` | `#5B6E3B` | `#5B6E3B` | 5.62 | `#99A454` | 6.19 |
+| 08 | Aurora field | LED matrix | 13 px | `#8AAEDB` | `#9BC79F` | `#487F48` | `#0F271A` | `#050807` | `#487F48` | 4.77 | `#9BC79F` | 8.78 |
+| 09 | Sage horizon | hex dots | 13 px | `#0E1A31` | `#2B4872` | `#7C9FC4` | `#9DBB87` | `#6F9658` | `#2B4872` | 9.24 | `#9DBB87` | 7.85 |
+| 10 | Kelp forest | fluted glass | 14 px | `#08130F` | `#15332F` | `#51664D` | `#A5A36E` | `#E3D7A4` | `#51664D` | 6.25 | `#A5A36E` | 6.40 |
+| 11 | Low tide | wave lines | 14 px | `#C8D5C7` | `#86B1AC` | `#3E767E` | `#173C4A` | `#0A1A24` | `#3E767E` | 5.13 | `#86B1AC` | 7.06 |
+| 12 | Fuji morning | contour bands | 5.5% lightness | `#F4EAE2` | `#ECC8B8` | `#C0B7BE` | `#7989A7` | `#3E5079` | `#3E5079` | 7.99 | `#C0B7BE` | 8.54 |
+| 13 | Snow country | ascii | ramp `.:-=+*#%@` | `#D6DADF` | `#C7CDD4` | `#9BA2AC` | `#59606B` | `#252A32` | `#59606B` | 6.34 | `#9BA2AC` | 6.48 |
+| 14 | Lantern dusk | braille | 7 px | `#28344F` | `#65637A` | `#C1AC9A` | `#BDA6A3` | `#8E939E` | `#65637A` | 5.80 | `#C1AC9A` | 7.65 |
+| 15 | Tottori dunes | mezzotint | 4 px | `#1A2B4A` | `#476285` | `#B2B4AF` | `#CCA371` | `#A9733F` | `#476285` | 6.26 | `#B2B4AF` | 7.97 |
+| 16 | Autumn ridge | diamond dots | 13 px | `#24160F` | `#5D2E1C` | `#A45631` | `#D38D5C` | `#EAC08C` | `#A45631` | 5.31 | `#D38D5C` | 6.14 |
+| 17 | Persimmon haze | Bayer dither | 8x8 at 5 px | `#C4CCD3` | `#D3BEB8` | `#E0A68F` | `#E28058` | `#D45530` | `#D45530` | 4.08 | `#E0A68F` | 7.95 |
+| 18 | Plum ember | pixel dither | 10 px | `#2A0E16` | `#8F302B` | `#BB866C` | `#8CBBC4` | `#D8D3DC` | `#8F302B` | 8.00 | `#8CBBC4` | 7.95 |
+| 19 | Shrine gate | CRT scanlines | 18 px | `#10121E` | `#2D1827` | `#7C2D32` | `#C57B71` | `#E2D3CE` | `#7C2D32` | 9.22 | `#C57B71` | 5.12 |
+| 20 | Red horizon | halftone | 14 px at 45° | `#0C0B0C` | `#7A2621` | `#D7585E` | `#EEB0BD` | `#C2C6CD` | `#D7585E` | 3.86 | `#D7585E` | 4.32 |
+
+Where the fallback applied (03, 09, 17, 19, 20 in light, 20 in dark) the printed
+ratio is the measured contrast of the chosen stop, so it can sit outside the
+band: Sage horizon's light `#2B4872` measures 9.24, the nearest stop above it,
+and Persimmon haze's light `#D45530` measures 4.08, the nearest below it. Kyoto
+dusk's light accent is the collision replacement above, not a fallback.
+
+Accents below 4.5:1 (03 and 17 in light at 4.41 and 4.08, 20 in light at 3.86
+and in dark at 4.32) are tints only. Text in a tint-only palette uses the
+palette's darkest stop when that stop clears 4.5:1; where it does not (17's
+darkest stop measures 4.08:1), text uses `label`, the same rule the selection
+fill already follows.

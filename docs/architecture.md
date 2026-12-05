@@ -349,6 +349,24 @@ which is a single integer comparison. Two details make this reliable:
 - Writes made by the app itself are recorded in `ClipboardWatcher.ignore(changeCount:)`
   and skipped, so paste-back never feeds the history.
 
+### Capture pause
+
+Status: planned. Lands in batch 5 (PR6); until then the status-bar menu has no
+capture pause and every non-excluded change is captured.
+
+"Pause Clipboard Capture", in the status-bar menu, is a persisted
+`Preferences.capturePaused` flag that stops capture at the top of the path: while
+it is set, `ClipboardWatcher` records the observed `changeCount` and returns
+before any snapshot, so nothing is read, no exclusion rule is consulted, no
+API-key check runs, and no entry is stored. It therefore outranks every exclusion
+rule, including the built-in password-manager list: pausing means the clipboard
+is not read at all. The status item draws `clipboard` and swaps to
+`clipboard.fill` while capture is paused, and its menu entry carries a
+checkmark. Resuming clears the flag; the clipboard change that happened during
+the pause is not backfilled, so resuming captures the next change, not the last
+one. The flag survives relaunch because it lives in `Preferences` rather than in
+the watcher.
+
 ### Capture exclusions
 
 `Preferences.captureExclusions` is the single list of apps whose content is
@@ -614,6 +632,32 @@ blocked capture can still be pasted straight away.
   written back. See
   [Duplicate collapsing](#duplicate-collapsing) for the exact rule.
 
+### Removing an item's styling
+
+Status: planned. Lands in batch 6 (PR8); until then the row context menu has no
+Remove Item Style.
+
+"Remove Item Style" in the row context menu of a text item is a one-way content
+operation, not a view toggle. It appears only for an entry that carries a text
+payload plus at least one formatting carrier, which is the set the code already
+owns: `PasteboardTypes.htmlTypes` and `PasteboardTypes.rtfTypes`
+(`core/ClipboardModel.swift:348-349`), plus the RTFD and webarchive spellings real
+captures carry (`public.rtfd`, `com.apple.flat-rtfd`, `public.webarchive`,
+`com.apple.webarchive`). That set covers an entry carrying `text/html` from an
+Electron app, not only Apple's `public.html`. It removes only those formatting
+carriers. It never removes a non-formatting payload: an image, a file URL, or
+anything else stays. It is applied per entry, so selection members without a
+formatting carrier are skipped rather than emptied, and an entry can never be
+left with zero payloads. Every kept payload still renders and still pastes;
+"plain text only" holds only for entries whose remaining payloads are all
+text. It asks for no confirmation because the formatting carriers are
+deliberately discarded, not hidden, and it is not recoverable from the app. A
+styled entry whose tab has a sync folder has its group rewritten on the same
+path as an edit, so the other machine adopts the unstyled item instead of
+seeing a deletion and a new capture. The change is a content edit, so the
+fingerprint, the full-text index, and the row heights are recomputed exactly as
+they are after saving an edit.
+
 ## Fonts
 
 `Preferences.itemListFont` and `Preferences.editorFont` are `FontPreference`
@@ -726,6 +770,32 @@ it, and an unused member is removed rather than kept for later. Typography
 covers text styles only, because the window chrome stays on system fonts; the
 item list and the editor text are the only user-configurable fonts.
 
+### Theme colour
+
+Status: planned. Lands in batch 4 (PR4); until then `Colors.selection` is
+`Color.accentColor` and there is no palette setting.
+
+`Preferences.theme` chooses the appearance policy (system, light, dark); a
+separate palette setting chooses the accent inside the app, defaulting to the
+system accent so the app follows System Settings until the user picks one. A
+palette is a five-stop textured gradient, but the interface never draws the
+gradient or its texture: the texture appears only in the settings swatch that
+identifies the palette, and the interface takes two derived flat colours, one per
+appearance. `Colors.selection` and the pin resolve to that accent; `notice` and
+`destructive` keep their semantic colours. The tokens, the derivation rule, the
+sites the accent has to reach, the three shipped palettes with their contrast
+figures, and the full twenty-palette table are in
+[Design](design.md#theme-colours).
+
+### The pin and the scrollbar gutter
+
+Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
+trailing slot and the overlay scrollbar can cover it.
+
+The pin's trailing slot, the row's trailing padding, the overlay-scroller inset,
+and the resulting clearance are in
+[Design](design.md#pin-and-the-scrollbar-gutter), which owns those numbers.
+
 ## Activation
 
 Activating an item - a double click, Return, or Item ▸ Activate, plus a single
@@ -778,7 +848,11 @@ folder, the entry's group is rewritten into that folder under a fresh stem and
 the source group goes to the trash; when the destination has no folder, the
 source group still goes to the trash. A source tab with a folder always owns its
 files, so there is no release-in-place case. The row move is persisted last, and
-a failure restores the staged files, stems, and trash batches.
+a failure restores the staged files, stems, and trash batches. A moved entry
+loses its pin (planned, batch 1 / PR1): the destination orders rows by
+`pinned DESC, position DESC`, so a carried pin would both claim a state the user
+never set in that tab and reorder the destination. Moving within a tab keeps the
+pin.
 
 ## Paste-back path
 
@@ -966,6 +1040,22 @@ another app owns it, Preferences likewise displays that conflict reason. A
 refused summon shortcut keeps its long-standing alert and still leaves the
 menu-bar item available.
 
+## Tab cycling
+
+Status: planned. Lands in batch 5 (PR7); until then the View menu has no Next Tab
+and there is no `⌃⇥` shortcut.
+
+`⌃⇥` cycles to the next tab and wraps from the last tab to the first, which is
+what a user cycling repeatedly expects: holding the shortcut walks the whole tab
+list and returns to where it started instead of stopping at the end. It is a menu
+key equivalent on View ▸ Next Tab rather than a Carbon hotkey, so it only fires
+while the app is frontmost, the menu shows it, and it never competes with the
+summon shortcut or with the system's window switching. There is no backward
+variant: the tab list is short, and one direction that wraps reaches every tab.
+Cycling keeps the filter and starts a fresh selection in the new tab, exactly
+like clicking a tab does; selection is per tab, and ids from the old tab are
+never carried over.
+
 ## UI composition
 
 - `MainWindowController` owns a standard titled `NSWindow`: a normal title bar
@@ -973,15 +1063,14 @@ menu-bar item available.
   frame the user can drag to resize. The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
   status bar never show the desktop through them; the Liquid Glass surfaces are
-  accents inside the window (the tab chips and Layout A's note editor; the
-  notice banner and Layout B's inspector note pane use an opaque content
-  surface), not
+  accents inside the window (the notice banner and the inspector note pane use
+  an opaque content surface), not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
   dictate the window's maximum size. The window's transient banner
-  (`NoticeBannerView`) floats over the top of the item list, below the tab strip
-  and the filter field: it never pushes the tabs down, never covers them, and
+  (`NoticeBannerView`) floats over the top of the item list, below the toolbar
+  and the filter field: it never pushes them down, never covers them, and
   never takes focus. Over the list it also never contributes height; the empty
   list has no scroll view to overlay, so there the banner sits above the
   empty-state content instead. It is built in AppKit for one reason:
@@ -997,38 +1086,53 @@ menu-bar item available.
   (`constrainFrameRect(_:to:)`) instead of reopening out of reach; a window that
   has never been placed is centred. Closing the window hides it and leaves the
   app running in the menu bar.
-- Window layouts:
-  `MainWindowView` supports two window arrangements behind the `Preferences.windowLayout`
-  setting:
-  - **Layout A (Classic)**: A vertical stack composed of the top tab strip, filter bar,
-    item list, 170pt bottom preview pane with the note editor, and status bar.
-  - **Layout B (Sidebar + Inspector)**: A macOS-native arrangement using `NavigationSplitView`
-    with the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu action
-    (Control-Command-S; animated on menu clicks, instant on keyboard shortcuts). It features a left sidebar
-    (default 200pt, adjustable 160...260pt via `.navigationSplitViewColumnWidth`) showing the
-    tab list with per-tab counts, capture badge, and drag-and-drop tab reordering. The native
-    `.toolbar` hosts the `+` New Tab button, the `.searchable` filter field, the scope picker
-    (Current tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on pointer
-    clicks, instant on keyboard shortcuts). A center column displays the item list at full
-    available height with responsive primary text wrapping up to 6 lines (tail ellipsis
-    beyond); and a trailing `.inspector(isPresented:)` column (default 280pt, range
-    240...560pt via `.inspectorColumnWidth`) provides a top metadata block (flavour tag, line
-    count, byte size, timestamp) and preview/note panes sharing the remaining height across a
-    7pt horizontal drag divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during
-    drag, 60pt minimum height per pane, double-click reset to 0.55). The split ratio is
-    persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The main window title
-    displays the active tab name and follows tab switches. The sidebar is a real keyboard
-    surface: while it has focus, Up/Down/Page/Home/End move its tab selection and the item
-    list and inspector follow, Return does not paste, and Escape still reaches the window.
-    All of that reads one `ListFocus` signal on `AppModel`, so the filter field, the item
-    list, and the sidebar can never claim the same key.
-  The chosen `Preferences.windowLayout` is stored under its own `windowLayoutChoice`
-  key and defaults to Layout B; a missing or unknown value falls back to Layout B, and
-  a legacy `windowLayout` field from before the control existed is never read as a
-  choice and is carried through unchanged. Both layouts remain available and can be
-  switched at runtime in Preferences ▸ History ▸ Appearance via the Window layout
-  control (Top tabs / Sidebar + inspector) without losing the active tab, item
-  selection, or list state.
+- The window's sidebar arrangement is built on `NavigationSplitView`:
+  the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu
+  action (Control-Command-S; animated on menu clicks, instant on keyboard
+  shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
+  `.navigationSplitViewColumnWidth`) shows the tab list with its per-tab count
+  (per-tab icons land in batch 3, PR3) and drag-and-drop tab reordering. The
+  native `.toolbar` hosts the
+  `+` New Tab button, the `.searchable` filter field, the scope picker (Current
+  tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
+  pointer clicks, instant on keyboard shortcuts). A centre column displays the
+  item list at full available height with responsive primary text wrapping up to
+  6 lines (tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
+  column (default 280pt, range 240...560pt via `.inspectorColumnWidth`) provides
+  a top metadata block (flavour tag, line count, byte size, timestamp) and
+  preview/note panes sharing the remaining height across a 7pt horizontal drag
+  divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during drag,
+  60pt minimum height per pane, double-click reset to 0.55). The split ratio is
+  persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The main window
+  title displays the active tab name and follows tab switches. The sidebar is a
+  real keyboard surface: while it has focus, Up/Down/Page/Home/End move its tab
+  selection and the item list and inspector follow, Return does not paste, and
+  Escape still reaches the window. All of that reads one `ListFocus` signal on
+  `AppModel`, so the filter field, the item list, and the sidebar can never claim
+  the same key. Row structure and metrics are in
+  [Design](design.md#sidebar); a tab's icon is
+  [local only](design.md#tab-icons).
+- **No layout switch.** Status: planned. Lands in batch 2 (PR2). Today
+  `core/Preferences.swift:75` still defines `WindowLayout` and
+  `app/PreferencesView.swift:142` still renders the Top tabs / Sidebar +
+  inspector picker. The target is one arrangement: the top-tabs arrangement
+  ("Layout A") is removed with its code, not kept behind a flag, so there is no
+  `WindowLayout` enum and no layout picker left. `windowLayout` is the
+  pre-picker legacy string: it is carried through unchanged and never read, so an
+  upgrade loses no preference data while the app always opens the one layout.
+  The picker's own key, `windowLayoutChoice`, is the one that is dropped and is
+  no longer written.
+- The settings window is a preference-toolbar window with four panes, in this
+  order: General (`gearshape`), Tabs (`square.on.square`), Ignored Apps
+  (`hand.raised`), and Shortcuts (`keyboard`). Status: planned. The first pane
+  is History (`clock`) today and is renamed General (`settingsTabGeneral`) in
+  batch 2 (PR2), on the captain's own instruction (intent item 10); the other
+  three names already ship. The first pane is the right one to rename because
+  it holds appearance, language, fonts, the history limit, cross-tab search,
+  activation, and launch at login - only some of which are about history. The
+  API-key guard stays in Ignored Apps and both shortcuts stay in Shortcuts; no
+  other control moves. The window title and the toolbar labels follow the
+  selected pane, and the selection persists across launches.
 - The window follows the user across Spaces. Its collection behaviour includes
   `moveToActiveSpace`, so the hotkey and the menu-bar item bring it to the
   Space that is active right now instead of leaving it behind on the Space where
@@ -1063,7 +1167,7 @@ menu-bar item available.
   `ListKey` stay commands, except a Shift digit whose characters are punctuation.
   Up/Down/Page/Home/End always move the selection, while Return and
   Backspace stay with the focused `PlainTextEditor` unless Escape is the one ending
-  note editing. A focused Layout B sidebar keeps its Up/Down and Return keys,
+  note editing. A focused sidebar keeps its Up/Down and Return keys,
   so the monitor passes those through to the tab list; Page/Home/End are answered
   by the window with tab selection so they do not fall back to native scrolling.
   Up and Down take the selection with the focus, and Shift-arrow
@@ -1086,9 +1190,9 @@ menu-bar item available.
   last clicked focus, and `ItemSelection` owns the keyboard rules (plain arrows
   collapse to one row, Shift extends, Command-A selects all, Escape clears a
   multi-selection before the window would hide).
-  Rows drag with a private pasteboard type that the tab chips accept, which is
-  how a whole selection moves to another tab. The same writer feeds external
-  drags; their pasteboard contents are described in
+  Rows drag with a private pasteboard type that the sidebar's tab rows accept,
+  which is how a whole selection moves to another tab. The same writer feeds
+  external drags; their pasteboard contents are described in
   [Paste-back path](#paste-back-path).
 - The list scrolls only when the selected row is not fully inside the viewport
   (`SelectionRevealPolicy`). After a capture or tab change `AppModel` asks for a
@@ -1194,9 +1298,10 @@ Language names each language in its own script. Views and dialogs read
 the picker's change repaints the open surfaces immediately instead of waiting
 for a relaunch. `AppDelegate` rebuilds the main menu when the stored language or
 the window layout changes, because the Tabs menu names each tab move for the
-layout's axis; a language change also rebuilds the status menu and updates the
-status item's tooltip and accessibility description and the preferences window
-title.
+layout's axis; batch 2 (PR2) removes the top-tabs arrangement, leaving the
+language as the only trigger. A language change also rebuilds the status menu
+and updates the status item's tooltip and accessibility description and the
+preferences window title.
 
 Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built
@@ -1237,7 +1342,7 @@ preview and note labels, and the text editor sheet with its styled toolbar),
 the in-window success notices with the report summaries they carry, and the
 item rows' relative timestamps, whose numeric values are left as they are. The
 language touches no other behaviour: capture, storage, sync, item rendering, and
-window layout are identical in both.
+the window arrangement are identical in both.
 
 ## The menu bar and the activation policy
 

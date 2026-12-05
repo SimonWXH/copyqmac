@@ -295,7 +295,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
 - tab move wording: the tab context menu and the Tabs menu naming each move for
   the window layout in both languages (`Move Up`/`Move Down` in the sidebar,
   `Move Left`/`Move Right` above the top tab strip) while the shortcuts, the
-  backward-then-forward order, and the commands themselves stay the same
+  backward-then-forward order, and the commands themselves stay the same; batch 2
+  (PR2) drops the top-tabs variant with that arrangement
 - multi-selection and bulk actions: the selection maths behind Command-click,
   Shift-click and Shift-arrow ranges, Command-A, and Escape; focus and anchor
   handling; a selection surviving refreshes and clearing on a tab change;
@@ -499,7 +500,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the selection following the moved tab, the row content filling whatever width
   it is offered, and the rendered geometry with the name at the leading edge
   truncating when it cannot fit and the count capsule pinned to the trailing
-  edge
+  edge (batch 3, PR3 replaces the capsule with a monospaced-digit count)
 - column widths: the shared `ColumnWidthDraft`/`ColumnWidthDebouncer` rules
   exercised against both Layout B columns (a hidden or sub-minimum measurement
   rejected, a change within 0.5pt of the stored width ignored, a repeated or
@@ -539,6 +540,41 @@ Tools. `tests/` contains a small assertion harness and the suites:
 `build/CopyQmac.app` when that bundle exists, so a stale or half-staged bundle
 fails the test target as well as the build; a tree with no built bundle skips
 that step.
+
+### Planned test changes
+
+The list above describes the suite that runs today. These changes land with
+their batch, and nothing here is in `tests/` yet:
+
+- batch 1 (PR1): an entry drag beginning on an unselected row selects that row
+  before the move, and a move to another tab clears the moved entry's pin while a
+  move inside the tab keeps it.
+- batch 2 (PR2): the picker and decode cases in `WindowLayoutTests` are
+  retired (the settings control, the `windowLayoutChoice` round trip, and the
+  rendered-arrangement swap), while the suite's retained coverage survives - the
+  inspector split, the sidebar keyboard surface, the tab counts, the sidebar
+  toggle and its Control-Command-S equivalent, the column widths, and the window
+  title. The `windowLayout`-write-back assertion moves into that surviving
+  suite, next to the assertion that `windowLayoutChoice` is never written. The
+  settings window offers no layout control in either language; the tab move
+  wording loses its top-tabs variant; and the two-line Layout A wrapping case
+  (`tests/ItemTextWrappingTests.swift:75`) is retired with that arrangement.
+- batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
+  monospaced-digit count with no capsule.
+- batch 4 (PR4): the twenty-palette derivation is tested against the stop values
+  in [Design](design.md#appendix-a-the-twenty-palettes), and a palette picker
+  test covers the default following the system accent.
+- batch 4 (PR5): the pin slot, the row's trailing padding, and the
+  overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
+  `selectionFill`, and `selectionBorder` resolve to the theme accent.
+- batch 5 (PR6): a persisted capture pause skips capture ahead of the ignore
+  list, and the status item swaps `clipboard` for `clipboard.fill`.
+- batch 5 (PR7): `⌃⇥` cycles with a wrap, keeps the filter, and starts a fresh
+  selection in the new tab.
+- batch 6 (PR8): Remove Item Style keeps the plain-text payload and drops only
+  the formatting carriers, appears only for styled text entries, skips a
+  selected entry without a formatting carrier, never leaves an entry empty, and
+  rewrites the sync group under the same stem.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font
