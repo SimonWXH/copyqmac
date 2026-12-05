@@ -1331,12 +1331,12 @@ public final class ClipboardStore {
     /// destination in the order given.
     ///
     /// The rows keep their ids, notes, flavours, and creation times; only
-    /// their tab and sort position change. A row that changes tab loses its
-    /// pin, because the destination orders rows with pinned entries first and
-    /// a carried pin would claim a state the user never set in that tab; a
-    /// call that leaves a row in its own tab keeps it. Callers do the
-    /// sync-folder file work first, so a failed file move never leaves rows in
-    /// the wrong tab.
+    /// their tab and sort position change, plus the pin of a row that changes
+    /// tab. A row that changes tab loses its pin, because the destination
+    /// orders rows with pinned entries first and a carried pin would claim a
+    /// state the user never set in that tab; a call that leaves a row in its
+    /// own tab keeps it. Callers do the sync-folder file work first, so a
+    /// failed file move never leaves rows in the wrong tab.
     ///
     /// The destination is re-ranked within its existing position range rather
     /// than above it, so a later capture still sorts above the moved block.

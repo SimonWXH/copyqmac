@@ -847,6 +847,122 @@ func registerMultiSelectionTests() {
         }
     }
 
+    TestRunner.add("a cross-tab move clears the pin in the rewritten destination group") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncB.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = false
+            try store.setPreferences(preferences)
+
+            let sourceStem = "copyq_20261025135000123"
+            try writeSyncGroup("pinned move", stem: sourceStem, in: paths.syncA, pinned: true)
+            let entry = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3500),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("pinned move"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(sourceStem.utf8)
+                    ),
+                ]
+            ))
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            let report = try history.move(ids: [entry.id], toTabID: destinationTab.id)
+            expectEqual(report.movedGroupCount, 1, "the pinned group is rewritten")
+
+            let moved = try unwrap(try store.entry(id: entry.id), "the moved entry")
+            expectEqual(moved.pinned, false, "the row arrives unpinned")
+            let destinationItem = try unwrap(
+                try CopyQSyncFolder.read(atPath: paths.syncB.path).items.first,
+                "the destination item"
+            )
+            expectEqual(destinationItem.isPinned, false, "the destination group does not carry the pin")
+            expectEqual(destinationItem.text, "pinned move", "the payload survives the move")
+            expectEqual(
+                try store.lastImportedPayloadFingerprint(id: entry.id),
+                CopyQSyncBridge.writtenPayloadFingerprint(of: destinationItem),
+                "the recorded synced version matches the group it was written from"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a move between tabs that share a folder drops the pin from the group") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncA.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = false
+            try store.setPreferences(preferences)
+
+            let sourceStem = "copyq_20261025136000123"
+            try writeSyncGroup("shared folder", stem: sourceStem, in: paths.syncA, pinned: true)
+            let entry = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3600),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("shared folder"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(sourceStem.utf8)
+                    ),
+                ]
+            ))
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            let report = try history.move(ids: [entry.id], toTabID: destinationTab.id)
+            expectEqual(report.movedGroupCount, 0, "the group already sits in the shared folder")
+            expectEqual(report.trashedGroupCount, 0, "nothing leaves the shared folder")
+
+            let moved = try unwrap(try store.entry(id: entry.id), "the moved entry")
+            expectEqual(moved.tabID, destinationTab.id, "the row follows the move")
+            expectEqual(moved.pinned, false, "the row arrives unpinned")
+
+            let groups = try CopyQSyncFolder.read(atPath: paths.syncA.path)
+            expectEqual(groups.items.count, 1, "the move writes no second group")
+            let item = try unwrap(groups.items.first, "the shared group")
+            expectEqual(item.baseName, sourceStem, "the group keeps its stem")
+            expectEqual(item.isPinned, false, "the shared group no longer claims the pin")
+            expectEqual(
+                try store.lastImportedPayloadFingerprint(id: entry.id),
+                CopyQSyncBridge.writtenPayloadFingerprint(of: item),
+                "the recorded synced version matches the rewritten group"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
     TestRunner.add("a relocated group stays recorded for its destination tab after reopening") {
         do {
             let paths = try multiSelectionScratch()
@@ -1889,9 +2005,12 @@ private func multiSelectionScratch() throws -> (root: URL, syncA: URL, syncB: UR
     return (root, syncA, syncB, trash)
 }
 
-private func writeSyncGroup(_ text: String, stem: String, in folder: URL) throws {
+private func writeSyncGroup(_ text: String, stem: String, in folder: URL, pinned: Bool = false) throws {
     var data = CopyQDataMap()
     data.set(CopyQFormat.text, Data(text.utf8))
+    if pinned {
+        data.set(CopyQFormat.itemPinned, nil)
+    }
     try CopyQSyncFolder.write(CopyQSyncItem(baseName: stem, data: data), into: folder.path)
 }
 

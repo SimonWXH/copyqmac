@@ -291,7 +291,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   multi-selection and outside-selection rows, unavailable and out-of-range rows,
   the drag-begin delegate rewrite, multi-file and legacy filename payloads,
   legacy and non-PNG rich or image representations, first-item-only rich text,
-  custom payload containment, and paste-back preserving non-standard flavours
+  custom payload containment, paste-back preserving non-standard flavours, the
+  rows a drag reports as its selection (the row under the pointer leading a drag
+  that starts on an unselected row, and a drag inside a multi-selection keeping
+  all of it), and the drag end clearing the row the press recorded
 - entry file promise: the spec a dragged entry can make (a text or rich-text
   entry promising `public.plain-text` named from its sanitised first line, with
   the character and byte caps, separator and control-character cleaning, and
@@ -313,7 +316,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   (capture, preference save, and a move into a fuller tab) deleting exactly the
   rows they trashed; and tab moves through `CopyQSyncRelocation` - the plan and
   its confirmation, rewriting into a destination folder, and trashing when the
-  destination has no folder
+  destination has no folder - plus the pin rule a tab move applies: a row that
+  changes tab arrives unpinned while one that stays in its tab keeps it, and the
+  group the move writes or leaves in a shared folder carries the same state
 - CopyQ sync and format bridge: itemsync folder and .cpq archive import and backup
   export, exact tab syncFolder matching, content deduplication, batch sync folder
   import, protected path safety checks, and pasteboard MIME flavour enrichment
@@ -556,9 +561,6 @@ that step.
 The list above describes the suite that runs today. These changes land with
 their batch, and nothing here is in `tests/` yet:
 
-- batch 1 (PR1): an entry drag beginning on an unselected row selects that row
-  before the move, and a move to another tab clears the moved entry's pin while a
-  move inside the tab keeps it.
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
 - batch 4 (PR4): the twenty-palette derivation is tested against the stop values

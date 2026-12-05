@@ -301,7 +301,8 @@ public final class ClipboardHistory {
     ///
     /// The disk work runs first and is staged; if persisting the new tab
     /// fails, the files, stems, and trash entries are put back exactly where
-    /// they were.
+    /// they were. A row that changes tab arrives unpinned, and the group it
+    /// keeps or receives carries that same state.
     @discardableResult
     public func move(ids: [Int64], toTabID: Int64) throws -> CopyQSyncRelocationReport {
         guard !ids.isEmpty else { return CopyQSyncRelocationReport() }
@@ -312,17 +313,34 @@ public final class ClipboardHistory {
         guard !entries.isEmpty else { return CopyQSyncRelocationReport() }
         let limit = try store.preferences().defaultMaxItems
 
+        let moving = entries.map { entry -> ClipboardEntry in
+            guard entry.tabID != toTabID else { return entry }
+            var unpinned = entry
+            unpinned.pinned = false
+            return unpinned
+        }
+        let clearedPins = Set(entries.filter { $0.pinned && $0.tabID != toTabID }.map(\.id))
+
         var report = try CopyQSyncRelocation.moveOwnedGroups(
-            entries: entries,
+            entries: moving,
             to: destination,
             in: store,
             trashRoot: syncTrashRoot
         )
         do {
-            try store.moveEntries(ids: entries.map(\.id), toTabID: toTabID)
+            try store.moveEntries(ids: moving.map(\.id), toTabID: toTabID)
         } catch {
             CopyQSyncRelocation.rollback(report, in: store)
             throw error
+        }
+        for id in report.inPlaceEntryIDs where clearedPins.contains(id) {
+            do {
+                try writeBackLocalEdit(id: id)
+            } catch {
+                report.failures.append(
+                    "Could not update the moved item's sync folder: \(error.localizedDescription)"
+                )
+            }
         }
         if let failure = trimAfterChange(tabID: toTabID, to: limit, reason: .move) {
             report.failures.append(

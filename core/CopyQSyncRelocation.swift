@@ -100,6 +100,9 @@ public struct CopyQSyncRelocationReport: Equatable, Sendable {
     /// Entries whose owned stem changed (or was dropped).
     public var rewrittenEntryCount: Int = 0
     public var failures: [String] = []
+    /// Entries whose group already sat in the folder both tabs share, so the
+    /// row move is the only change and nothing was written.
+    var inPlaceEntryIDs: [Int64] = []
     var transactions: [Transaction] = []
 
     public init() {}
@@ -301,7 +304,10 @@ public enum CopyQSyncRelocation {
                         throw CopyQSyncRelocationError.destinationFolderUnavailable(configuredDestination)
                     }
                     // Same folder on both tabs: nothing on disk needs to move.
-                    guard destinationFolder != sourceFolder else { continue }
+                    guard destinationFolder != sourceFolder else {
+                        report.inPlaceEntryIDs.append(entry.id)
+                        continue
+                    }
                     guard writesAllowed else {
                         throw CopyQSyncRelocationError.syncUnavailable
                     }

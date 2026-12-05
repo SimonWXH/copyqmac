@@ -854,7 +854,11 @@ loses its pin: the destination orders rows by
 never set in that tab and reorder the destination. `ClipboardStore.moveEntries`
 writes that rule into the move itself, so a row that changes tab arrives
 unpinned and a call that leaves a row in its own tab keeps it. Moving within a
-tab is a reorder, which never touches the pin.
+tab is a reorder, which never touches the pin. The row state reaches the folder
+in the same move: the rewritten destination group is built from the unpinned
+entry, and a move between two tabs that share one folder rewrites the pin out of
+the group it leaves in place, so the file, its recorded synced version, and the
+row always agree.
 
 ## Paste-back path
 
