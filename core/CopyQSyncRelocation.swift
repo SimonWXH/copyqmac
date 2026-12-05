@@ -222,7 +222,8 @@ public enum CopyQSyncRelocation {
                     continue
                 }
                 // Same folder on both tabs: the group already lives where it
-                // belongs, so only the row moves and nothing needs writing.
+                // belongs, so the relocation writes nothing here; the caller
+                // may still rewrite it when the move changes the row.
                 if usableDestination == sourceFolder { continue }
                 guard writesAllowed else {
                     plan.blockedGroupCount += 1
@@ -304,7 +305,9 @@ public enum CopyQSyncRelocation {
                     guard let destinationFolder = usableDestination else {
                         throw CopyQSyncRelocationError.destinationFolderUnavailable(configuredDestination)
                     }
-                    // Same folder on both tabs: nothing on disk needs to move.
+                    // Same folder on both tabs: the relocation leaves the
+                    // group where it belongs; the caller may still rewrite it
+                    // when the move changes the row.
                     guard destinationFolder != sourceFolder else {
                         report.inPlaceEntryIDs.append(entry.id)
                         continue
