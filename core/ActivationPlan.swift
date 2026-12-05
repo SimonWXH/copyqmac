@@ -25,7 +25,7 @@ public enum ActivationAction: String, Equatable, Sendable, CaseIterable {
     case moveToTop
 }
 
-/// The History ▸ Activation switches.
+/// The General ▸ Activation switches.
 ///
 /// The defaults are the behaviour from before the switches existed: a click
 /// only selects, and activating pastes into the previous app and closes the

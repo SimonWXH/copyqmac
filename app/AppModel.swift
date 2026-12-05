@@ -1873,7 +1873,7 @@ final class AppModel: ObservableObject {
         reload()
     }
 
-    /// Changes one History ▸ Activation switch. The switches are stored
+    /// Changes one General ▸ Activation switch. The switches are stored
     /// together with the other preferences, so the change survives a relaunch.
     func setActivation(_ transform: (inout ActivationOptions) -> Void) {
         updatePreferences { preferences in

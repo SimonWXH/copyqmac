@@ -179,7 +179,7 @@ private struct EntryRowContent: View {
     /// the text actually needs, which is also what lets the table keep the row
     /// height in step with the content.
     let width: CGFloat
-    /// The font the item text draws in, from the History ▸ Fonts preference.
+    /// The font the item text draws in, from the General ▸ Fonts preference.
     /// Nil keeps the row's default body font.
     let font: NSFont?
     /// Maximum lines for primary text wrapping before truncating with an ellipsis.
@@ -343,7 +343,7 @@ struct EntryListView: NSViewRepresentable {
     /// font the list drew with before the preference existed.
     var font: NSFont? = nil
     /// Whether a single click activates the clicked row instead of only
-    /// selecting it. Comes from the History ▸ Activation preference.
+    /// selecting it. Comes from the General ▸ Activation preference.
     let singleClickActivates: Bool
     /// The interface language, used by the row help and the context menu.
     var language: AppLanguage = .english

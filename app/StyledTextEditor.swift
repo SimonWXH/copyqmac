@@ -444,7 +444,7 @@ struct RichTextEditor: NSViewRepresentable {
     let seed: StyledTextDocument
     /// The format the item is written back in.
     let format: RichTextFormat
-    /// The font the editor draws in, from the History ▸ Fonts preference, or
+    /// The font the editor draws in, from the General ▸ Fonts preference, or
     /// nil while that preference is untouched. While it is untouched the editor
     /// keeps exactly the behaviour it had before the setting existed: the text
     /// view inherits the formatting of the run before the caret, so the first

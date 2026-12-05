@@ -176,7 +176,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsFontSystemOption
     case settingsFontSizeLabel
 
-    // Settings Window: History Tab
+    // Settings Window: General Tab
     case settingsMaxItemsLabel
     case settingsMaxItemsDetail
     case settingsSearchAllTabsToggle
@@ -464,7 +464,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case dialogHelpInformative
     case dialogFatalTitle
 
-    // Main Window: Tab strip
+    // Main Window: Sidebar tab row and toolbar
     case tabBarNewTabHelp
     case tabChipCaptureHelp
     case tabContextMoveUp
@@ -895,7 +895,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsFontSizeLabel:
             return "Size"
 
-        // Settings Window: History Tab
+        // Settings Window: General Tab
         case .settingsMaxItemsLabel:
             return "Maximum items in each tab"
         case .settingsMaxItemsDetail:
@@ -1431,11 +1431,11 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .dialogShortcutUnavailableInformative:
             return "%@ could not be registered, probably because another app already uses it. Choose a different shortcut in Preferences; you can still open the window from the menu-bar item."
         case .dialogHelpInformative:
-            return "%@ shows and hides this window. Everything you copy is captured into the capture tab, and activating an item (a double click, Return, or Item \u{25B8} Activate) copies it and then does whatever History \u{25B8} Activation is set to."
+            return "%@ shows and hides this window. Everything you copy is captured into the capture tab, and activating an item (a double click, Return, or Item \u{25B8} Activate) copies it and then does whatever General \u{25B8} Activation is set to."
         case .dialogFatalTitle:
             return "CopyQmac could not start"
 
-        // Main Window: Tab strip
+        // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "New tab"
         case .tabChipCaptureHelp:
@@ -2030,7 +2030,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsFontSizeLabel:
             return "字号"
 
-        // Settings Window: History Tab
+        // Settings Window: General Tab
         case .settingsMaxItemsLabel:
             return "每个标签页的最大条目数"
         case .settingsMaxItemsDetail:
@@ -2566,11 +2566,11 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .dialogShortcutUnavailableInformative:
             return "%@ 无法注册，可能是因为其他应用已在使用它。请在偏好设置中选择其他快捷键；您仍可通过菜单栏项目打开窗口。"
         case .dialogHelpInformative:
-            return "%@ 显示或隐藏此窗口。您复制的所有内容都会捕获到捕获标签页；激活条目（双击、按 Return，或选择“条目 \u{25B8} 激活”）会复制该条目，然后执行“历史记录 \u{25B8} 激活”中设置的操作。"
+            return "%@ 显示或隐藏此窗口。您复制的所有内容都会捕获到捕获标签页；激活条目（双击、按 Return，或选择“条目 \u{25B8} 激活”）会复制该条目，然后执行“通用 \u{25B8} 激活”中设置的操作。"
         case .dialogFatalTitle:
             return "CopyQmac 无法启动"
 
-        // Main Window: Tab strip
+        // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "新建标签页"
         case .tabChipCaptureHelp:
