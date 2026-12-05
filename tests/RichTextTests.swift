@@ -6,6 +6,7 @@
 // otherwise trigger.
 
 import AppKit
+import Combine
 import Foundation
 import SwiftUI
 
@@ -351,10 +352,92 @@ func registerRichTextTests() {
                 model.reload(capturedEntryID: badEntry.id)
                 model.select(badEntry.id)
                 expectNil(model.richText(for: badEntry))
+                settleRichTextTurns { model.failedRichTextIDsForTesting.contains(badEntry.id) }
                 expect(model.failedRichTextIDsForTesting.contains(badEntry.id))
 
                 model.triggerIdlePurgeForTesting()
                 expect(!model.failedRichTextIDsForTesting.contains(badEntry.id), "failed ids must be cleared on idle purge")
+            } catch {
+                TestRunner.fail("setup threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a rich text cache miss publishes after the view update, not during it") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                guard case .inserted(let entry) = try history.record([
+                    Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data(html.utf8)),
+                ]) else {
+                    TestRunner.fail("could not record the rich entry")
+                    return
+                }
+                model.reload(capturedEntryID: entry.id)
+                model.select(entry.id)
+
+                var publications = 0
+                let observation = model.objectWillChange.sink { _ in publications += 1 }
+                defer { observation.cancel() }
+
+                expectNil(model.richText(for: entry), "the first frame draws the plain fallback")
+                expectEqual(publications, 0, "reading rich text must not publish observable state")
+
+                settleRichTextTurns { model.richText(for: entry) != nil }
+                expectNotNil(model.richText(for: entry), "the parse lands on a later main-loop turn")
+                expect(publications > 0, "the later turn publishes the parsed rich text")
+                expect(
+                    model.rows.contains { $0.id == entry.id && $0.richText != nil },
+                    "the list row picks up the parsed rich text"
+                )
+            } catch {
+                TestRunner.fail("setup threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the selected entry's rich text is parsed before the queued rows") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                func record(_ text: String) throws -> ClipboardEntry {
+                    let payload = "<html><body><p>\(text)</p></body></html>"
+                    guard case .inserted(let entry) = try history.record([
+                        Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data(payload.utf8)),
+                    ]) else { throw UnwrapFailure() }
+                    return entry
+                }
+                let firstQueuedRow = try record("first queued row")
+                let secondQueuedRow = try record("second queued row")
+                let selected = try record("selected entry")
+                model.reload(capturedEntryID: selected.id)
+                model.select(firstQueuedRow.id)
+
+                var firstBatchParse: Set<Int64>?
+                let observation = model.objectWillChange.sink { _ in
+                    MainActor.assumeIsolated {
+                        guard firstBatchParse == nil else { return }
+                        let parsed = Set(model.rows.filter { $0.richText != nil }.map(\.id))
+                        if !parsed.isEmpty { firstBatchParse = parsed }
+                    }
+                }
+                defer { observation.cancel() }
+
+                expectNil(model.richText(for: secondQueuedRow))
+                expectNil(model.richText(for: selected))
+                model.select(selected.id)
+                expectNil(model.richText(for: selected))
+
+                settleRichTextTurns { firstBatchParse != nil }
+                expectEqual(
+                    firstBatchParse,
+                    Set([selected.id]),
+                    "the selected entry is parsed before the rows queued ahead of it"
+                )
             } catch {
                 TestRunner.fail("setup threw \(error)")
             }
@@ -436,5 +519,14 @@ func registerRichTextTests() {
         } catch {
             TestRunner.fail("threw \(error)")
         }
+    }
+}
+
+/// Runs the main loop until a deferred rich text read lands, up to a bound.
+@MainActor
+func settleRichTextTurns(timeout: TimeInterval = 2, _ condition: () -> Bool) {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition(), Date() < deadline {
+        _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
     }
 }

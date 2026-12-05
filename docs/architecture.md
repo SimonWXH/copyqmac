@@ -1115,13 +1115,18 @@ never carried over.
   divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during drag,
   60pt minimum height per pane, double-click reset to 0.55). The split ratio is
   persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The main window
-  title displays the active tab name and follows tab switches. The sidebar is a
-  real keyboard surface: while it has focus, Up/Down/Page/Home/End move its tab
-  selection and the item list and inspector follow, Return does not paste, and
-  Escape still reaches the window. All of that reads one `ListFocus` signal on
-  `AppModel`, so the filter field, the item list, and the sidebar can never claim
-  the same key. Row structure and metrics are in
-  [Design](design.md#sidebar); a tab's icon is
+  title displays the active tab name and follows tab switches. The `List`
+  reports a selection from inside SwiftUI's own update of the sidebar, and
+  selecting a tab publishes that tab's entries, so the model's `selectTab` runs
+  on the next main-loop turn instead of inside that update - publishing
+  observable state during a view update is undefined behaviour. The `List`
+  keeps drawing the row it just selected until the model moves the entry list.
+  The sidebar is a real keyboard surface: while it has focus,
+  Up/Down/Page/Home/End move its tab selection and the item list and inspector
+  follow, Return does not paste, and Escape still reaches the window. All of
+  that reads one `ListFocus` signal on `AppModel`, so the filter field, the item
+  list, and the sidebar can never claim the same key. Row structure and metrics
+  are in [Design](design.md#sidebar); a tab's icon is
   [local only](design.md#tab-icons).
 - **One arrangement.** The top-tabs arrangement ("Layout A") is removed with
   its code, not kept behind a flag, so there is no `WindowLayout` enum and no
@@ -1236,16 +1241,24 @@ never carried over.
 - HTML and RTF entries draw their stored formatting in both the list row and
   the preview pane instead of the plain-text excerpt used by search and
   paste-back. The rich payload is read once by `RichTextBuilder` on the
-  main thread with `NSAttributedString` document reading, parsing the selected
-  entry first and other entries lazily in bounded batches. `RichTextCache`
-  keeps the parse in a bounded LRU (16 MB, 256 entries) so a layout pass only
-  does a dictionary lookup. The cache stores the parsed document, so switching
-  light/dark appearance re-derives the row and preview renditions without
-  reading the payload again. Row fonts are fitted into a compact size band so
-  a large heading cannot exceed the row height, and explicit source colours
-  are lifted toward white in dark mode (or darkened in light mode to maintain at
-  least 4.5:1 contrast) to stay legible. A text-only entry keeps the existing
-  `primaryText` path and never invokes the document reader.
+  main thread with `NSAttributedString` document reading, one entry per
+  main-loop turn, other entries lazily in bounded batches. Both entry points
+  sit on a view-update path - the inspector's body calls `richText(for:)`, and
+  `updateNSView` calls `ensureRowContent`, which schedules a row's read - and a
+  finished parse publishes `presentationRevision` and the row, so neither parses
+  inline: a cache miss only schedules the read and returns nil, because
+  publishing observable state during a view update is undefined behaviour. The
+  selected entry's read is hoisted to the front of that queue, so a row and the
+  preview pane show the plain-text excerpt only until the next turn parses it.
+  `RichTextCache` keeps the parse in a bounded LRU (16 MB, 256 entries) so a
+  layout pass only does a dictionary lookup. The cache stores the parsed
+  document, so switching light/dark appearance re-derives the row and preview
+  renditions without reading the payload again. Row fonts are fitted into a
+  compact size band so a large heading cannot exceed the row height, and
+  explicit source colours are lifted toward white in dark mode (or darkened in
+  light mode to maintain at least 4.5:1 contrast) to stay legible. A text-only
+  entry keeps the existing `primaryText` path and never invokes the document
+  reader.
 - `NoteFocusMonitor` ends note editing on mouse-down outside the editor, before
   the list sees the click, so the click that moves the selection is never spent
   ending the editing session. Clicks inside the editor keep moving the caret: the

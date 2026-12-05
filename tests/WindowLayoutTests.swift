@@ -489,6 +489,51 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("a clicked sidebar row reaches the model on the next main-loop turn") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness()
+                defer { harness.close() }
+
+                let firstTabID = harness.model.selectedTabID
+                let targetID = harness.secondTab.id
+                expect(firstTabID != targetID, "the second tab is a different tab")
+                expectEqual(harness.sidebarTable?.numberOfRows, 2, "the sidebar lists both tabs")
+
+                // The List reports a selection from inside SwiftUI's own update,
+                // so the click must leave the observable model alone until a
+                // later main-loop turn. This block was queued before the click,
+                // so it runs before the deferred selection whatever the mouse
+                // tracking does, and it reports the tab the click left behind.
+                var tabWhenTheNextTurnRan: Int64?
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        tabWhenTheNextTurnRan = harness.model.selectedTabID
+                    }
+                }
+
+                harness.clickSidebarRow(at: 1)
+                expectEqual(
+                    tabWhenTheNextTurnRan,
+                    firstTabID,
+                    "the click must not switch tabs inside the List's update"
+                )
+                expectEqual(
+                    harness.model.selectedTabID,
+                    targetID,
+                    "the clicked tab lands on the next turn"
+                )
+                expectEqual(
+                    harness.sidebarTable?.selectedRow,
+                    1,
+                    "the sidebar keeps drawing the row the user clicked"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("window hide and show preserves keyboard focus state without resync drift") {
         MainActor.assumeIsolated {
             do {
