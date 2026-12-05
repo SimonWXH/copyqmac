@@ -430,6 +430,10 @@ func registerEntryDragTests() {
         rowCount: Int,
         onChange: @escaping (ListSelectionChange) -> Void
     ) -> (coordinator: EntryListView.Coordinator, table: EntryTableView, rows: [EntryRow]) {
+        // The selection delegate reads `NSApp.currentEvent` for modifier flags,
+        // so the drag harness has to initialize the application even when this
+        // suite runs on its own instead of after another AppKit test.
+        NSApplication.shared.setActivationPolicy(.prohibited)
         let rows = (1...rowCount).map { makeRow(id: Int64($0), text: "entry \($0)") }
         let list = EntryListView(
             rows: rows,
