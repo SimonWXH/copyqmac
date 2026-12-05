@@ -25,9 +25,9 @@ approximation of it.
 ### Capture
 
 - Every non-empty pasteboard change is recorded with all of its flavours, keyed by
-  type identifier, unless one of the privacy rules below excludes it or no source app
-  can be attributed to the copy. An entry pasted back to the system clipboard is
-  byte-identical to what was captured.
+  type identifier, unless one of the privacy rules below excludes it, capture is
+  paused from the menu bar, or no source app can be attributed to the copy. An
+  entry pasted back to the system clipboard is byte-identical to what was captured.
 - Text, rich text, HTML, file URLs, images and unknown custom types are all kept.
   Any decodable image flavour can be previewed, including PNG, TIFF, JPEG, HEIC and
   GIF.

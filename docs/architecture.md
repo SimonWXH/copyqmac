@@ -319,6 +319,8 @@ NSPasteboard.general
    ▼
 ClipboardWatcher.poll
    │  skip if the changeCount is our own paste-back write
+   │  skip if capture is paused (`Preferences.capturePaused`), before the
+   │  pasteboard or any exclusion rule is consulted (see "Capture pause")
    │  judge the apps that were frontmost since the last check; skip if any
    │  is on the ignore list, if the window is empty or stale, or if the
    │  pasteboard carries a privacy marker (before any payload is read)
