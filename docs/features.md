@@ -68,8 +68,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   rows with pinned entries first and a carried pin would claim a state the user
   never set there and reorder that tab. A move that keeps the entry in its own
   tab, which is a reorder, keeps the pin. A move that would have to touch its
-  sync group is refused while sync is paused, so the row and its file never
-  disagree.
+  sync group is refused while sync is paused, so a paused move never leaves the
+  row and its file disagreeing.
 - **Ctrl+Tab.** (planned, batch 5, PR7) `⌃⇥` moves to the next tab and
   wraps from the last tab
   back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works

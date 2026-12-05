@@ -858,9 +858,10 @@ tab is a reorder, which never touches the pin. The row state reaches the folder
 in the same move: the rewritten destination group is built from the unpinned
 entry, and a move between two tabs that share one folder rewrites the pin out of
 the group it leaves in place, so the file, its recorded synced version, and the
-row always agree. Clearing a pin is folder work even when the group stays where
-it is, so while sync is paused that move is refused and the row keeps its tab
-and its pin instead of leaving the group behind.
+row describe the same state once that write succeeds. Clearing a pin is folder
+work even when the group stays where it is, so while sync is paused that move is
+refused and the row keeps its tab and its pin instead of leaving the group
+behind.
 
 ## Paste-back path
 
