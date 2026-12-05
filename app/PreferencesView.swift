@@ -738,12 +738,32 @@ struct TabSettingsRow: View {
     @State private var syncFolder: String = ""
     @State private var syncFolderDraft = SyncFolderDraft()
     @State private var pendingSyncFolderCommit: Task<Void, Never>?
+    @State private var showsIconPicker = false
     @FocusState private var syncFolderFocused: Bool
 
     var body: some View {
         let lang = model.preferences.language
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.small) {
             HStack {
+                Button {
+                    showsIconPicker.toggle()
+                } label: {
+                    Image(systemName: tab.resolvedIconName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(DesignTokens.Colors.selection)
+                        .frame(width: 20, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.hover)
+                .help(Localization.string(.settingsTabIconButtonHelp, language: lang))
+                .popover(isPresented: $showsIconPicker, arrowEdge: .bottom) {
+                    TabIconPicker(
+                        selectedIcon: tab.icon,
+                        language: lang,
+                        onPick: applyIcon
+                    )
+                }
+
                 Text(tab.name).fontWeight(.medium)
                 if tab.isDefault {
                     Text(Localization.string(.settingsTabCaptureBadge, language: lang))
@@ -806,6 +826,16 @@ struct TabSettingsRow: View {
         .onDisappear(perform: commitPendingSyncFolder)
     }
 
+    /// Stores the chosen SF Symbol name, or no name at all for the tab's
+    /// default icon. Only the name is stored: the icon is local to this machine
+    /// and never reaches a sync folder.
+    private func applyIcon(_ symbol: String?) {
+        showsIconPicker = false
+        guard var updated = model.tab(id: tab.id), updated.icon != symbol else { return }
+        updated.icon = symbol
+        model.updateTab(updated)
+    }
+
     private func syncFromTab() {
         syncFolder = SyncFolderDraft.fieldText(
             storedFolder: tab.syncFolder,
@@ -844,6 +874,73 @@ struct TabSettingsRow: View {
         guard var updated = model.tab(id: commit.tabID) else { return }
         updated.syncFolder = commit.folder
         model.updateTab(updated)
+    }
+}
+
+// MARK: - Tab Icon Picker
+
+/// The curated SF Symbol library a tab's icon is chosen from, laid out as a
+/// 6-column, 4-row grid plus a "Default" entry that clears the choice.
+struct TabIconPicker: View {
+    let selectedIcon: String?
+    let language: AppLanguage
+    let onPick: (String?) -> Void
+
+    private let columns = Array(
+        repeating: GridItem(.fixed(24), spacing: DesignTokens.Spacing.xSmall),
+        count: TabIcon.gridColumns
+    )
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.medium) {
+            Text(Localization.string(.settingsTabIconPickerTitle, language: language))
+                .font(DesignTokens.Typography.headline)
+
+            LazyVGrid(columns: columns, spacing: DesignTokens.Spacing.xSmall) {
+                ForEach(TabIcon.library, id: \.self) { symbol in
+                    Button {
+                        onPick(symbol)
+                    } label: {
+                        Image(systemName: symbol)
+                            .font(.system(size: 12))
+                            .foregroundStyle(symbol == selectedIcon ? DesignTokens.Colors.selection : .primary)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                RoundedRectangle(
+                                    cornerRadius: DesignTokens.Radius.media,
+                                    style: .continuous
+                                )
+                                .fill(
+                                    symbol == selectedIcon
+                                        ? DesignTokens.Colors.selection.opacity(0.18)
+                                        : Color.clear
+                                )
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(symbol)
+                }
+            }
+
+            Divider()
+
+            Button {
+                onPick(nil)
+            } label: {
+                HStack(spacing: DesignTokens.Spacing.small) {
+                    Text(Localization.string(.settingsTabIconPickerDefault, language: language))
+                    Spacer(minLength: DesignTokens.Spacing.large)
+                    if selectedIcon == nil {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(DesignTokens.Colors.selection)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(DesignTokens.Spacing.large)
     }
 }
 

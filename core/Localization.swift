@@ -222,6 +222,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsTabSyncFolderPlaceholder
     case settingsTabSyncFolderLocalDetail
     case settingsTabSyncFolderSyncingDetail
+    case settingsTabIconButtonHelp
+    case settingsTabIconPickerTitle
+    case settingsTabIconPickerDefault
     case settingsAddTabButton
     case settingsTabReorderDetail
 
@@ -475,7 +478,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
     // Main Window: Sidebar tab row and toolbar
     case tabBarNewTabHelp
-    case tabChipCaptureHelp
+    case tabRowAccessibilityLabel
+    case tabRowCaptureAccessibilityLabel
     case tabContextMoveUp
     case tabContextMoveDown
     case tabContextCompareSyncFolder
@@ -989,6 +993,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "No sync folder: this tab stays local."
         case .settingsTabSyncFolderSyncingDetail:
             return "This tab syncs both ways with its folder. Pause sync in the section above to stop it."
+        case .settingsTabIconButtonHelp:
+            return "Choose this tab's icon"
+        case .settingsTabIconPickerTitle:
+            return "Tab Icon"
+        case .settingsTabIconPickerDefault:
+            return "Default"
         case .settingsAddTabButton:
             return "Add Tab"
         case .settingsTabReorderDetail:
@@ -1461,8 +1471,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "New tab"
-        case .tabChipCaptureHelp:
-            return "Captures on this machine are written here"
+        case .tabRowAccessibilityLabel:
+            return "%@, %@"
+        case .tabRowCaptureAccessibilityLabel:
+            return "%@, %@, capture tab"
         case .tabContextMoveUp:
             return "Move Up"
         case .tabContextMoveDown:
@@ -2138,6 +2150,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "无同步文件夹：此标签页保留在本地。"
         case .settingsTabSyncFolderSyncingDetail:
             return "此标签页与其文件夹双向同步。在上方区域中暂停同步可停止同步。"
+        case .settingsTabIconButtonHelp:
+            return "选择此标签页的图标"
+        case .settingsTabIconPickerTitle:
+            return "标签页图标"
+        case .settingsTabIconPickerDefault:
+            return "默认"
         case .settingsAddTabButton:
             return "添加标签页"
         case .settingsTabReorderDetail:
@@ -2610,8 +2628,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "新建标签页"
-        case .tabChipCaptureHelp:
-            return "此设备上的捕获内容写入此处"
+        case .tabRowAccessibilityLabel:
+            return "%@，%@"
+        case .tabRowCaptureAccessibilityLabel:
+            return "%@，%@，捕获标签页"
         case .tabContextMoveUp:
             return "上移"
         case .tabContextMoveDown:

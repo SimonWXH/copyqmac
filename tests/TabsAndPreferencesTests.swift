@@ -798,7 +798,7 @@ func registerTabsAndPreferencesTests() {
         expectEqual(checkAgain?.flavours.first?.data, secondLarge)
     }
 
-    TestRunner.add("a version-8 database migrates to version 9 and reclaims orphaned written sync stems") {
+    TestRunner.add("a version-8 database migrates to the current schema and reclaims orphaned written sync stems") {
         let directory = try Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let path = directory.appendingPathComponent("history.sqlite").path
@@ -860,7 +860,7 @@ func registerTabsAndPreferencesTests() {
         // Open ClipboardStore: should run migrateFromV8 and reclaim the 3 broken rows
         let store = try ClipboardStore(path: path)
         expectEqual(store.database.userVersion, ClipboardStore.currentSchemaVersion)
-        expectEqual(store.database.userVersion, 9)
+        expectEqual(store.database.userVersion, 10)
 
         expect(try store.isWrittenSyncStem("stem-live", folder: folder), "live stem preserved")
         expect(!(try store.isWrittenSyncStem("stem-dead1", folder: folder)), "dead stem 1 reclaimed")

@@ -1,6 +1,32 @@
 import AppKit
 import SwiftUI
 
+// MARK: - Sidebar Tab Row Metrics
+
+/// The row figures the sidebar design fixes. They live here, as the values the
+/// view actually uses, so a layout test can hold the row to them instead of
+/// matching literals.
+enum SidebarTabRowMetrics {
+    /// 16x16 pt slot every row's icon draws in, so names line up.
+    static let iconSlot: CGFloat = 16
+    /// 12 pt symbol inside that slot.
+    static let symbolSize: CGFloat = 12
+    /// 8 pt between the icon slot and the name.
+    static let iconNameGap: CGFloat = DesignTokens.Spacing.medium
+    /// 13 pt name.
+    static let nameSize: CGFloat = 13
+    /// 11 pt monospaced-digit count.
+    static let countSize: CGFloat = 11
+    /// 4 pt above and below the row content.
+    static let verticalPadding: CGFloat = DesignTokens.Spacing.xSmall
+    /// 10 pt at the leading and trailing edges.
+    static let horizontalPadding: CGFloat = DesignTokens.Spacing.card
+    /// 2 pt accent outline while an entry drop on this row is allowed.
+    static let dropOutlineWidth: CGFloat = 2
+    /// 6 pt corner radius on that outline.
+    static let dropOutlineRadius: CGFloat = DesignTokens.Radius.media
+}
+
 // MARK: - Sidebar Tab Row
 
 struct SidebarTabRow: View {
@@ -10,49 +36,52 @@ struct SidebarTabRow: View {
 
     private var acceptsDrop: Bool { model.canMoveSelection(toTabID: tab.id) }
     private var count: Int { model.tabEntryCounts[tab.id] ?? 0 }
+    private var isSelected: Bool { model.selectedTabID == tab.id }
+    private var showsDropOutline: Bool { isDropTarget && acceptsDrop }
 
     var body: some View {
         let lang = model.preferences.language
-        HStack(spacing: DesignTokens.Spacing.small) {
-            if tab.isDefault {
-                Image(systemName: "arrow.down.to.line")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(DesignTokens.Colors.notice)
-                    .help(Localization.string(.tabChipCaptureHelp, language: lang))
-            } else {
-                Image(systemName: "tray")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
+        HStack(spacing: SidebarTabRowMetrics.iconNameGap) {
+            Image(systemName: tab.resolvedIconName)
+                .font(.system(size: SidebarTabRowMetrics.symbolSize))
+                .foregroundStyle(Self.iconColor(isSelected: isSelected))
+                .frame(width: SidebarTabRowMetrics.iconSlot, height: SidebarTabRowMetrics.iconSlot)
 
             Text(tab.name)
-                .font(DesignTokens.Typography.callout)
+                .font(.system(size: SidebarTabRowMetrics.nameSize))
                 .lineLimit(1)
+                .truncationMode(.tail)
                 // The name is the row's elastic element: it takes the width the
-                // row offers and truncates with an ellipsis when the name cannot
-                // fit, so the count capsule stays pinned to the trailing edge.
+                // row offers and truncates with a trailing ellipsis when the
+                // name cannot fit, so the count stays pinned to the trailing
+                // edge instead of moving with the name.
+                .layoutPriority(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .help(tab.name)
 
             Text("\(count)")
-                .font(DesignTokens.Typography.caption2)
+                .font(.system(size: SidebarTabRowMetrics.countSize).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, DesignTokens.Spacing.compact)
-                .padding(.vertical, DesignTokens.Spacing.hairline)
-                .background(
-                    Capsule()
-                        .fill(Color(nsColor: .separatorColor).opacity(0.35))
-                )
+                // The count keeps its measured width, so a two-digit count
+                // never squeezes it into an ellipsis.
+                .fixedSize()
         }
-        .padding(.vertical, DesignTokens.Spacing.xxSmall)
+        .padding(.vertical, SidebarTabRowMetrics.verticalPadding)
+        .padding(.horizontal, SidebarTabRowMetrics.horizontalPadding)
         .contentShape(Rectangle())
         .overlay(
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.panel, style: .continuous)
-                .strokeBorder(
-                    isDropTarget && acceptsDrop ? DesignTokens.Colors.selection : Color.clear,
-                    lineWidth: isDropTarget && acceptsDrop ? 2 : 1
-                )
-                .allowsHitTesting(false)
+            RoundedRectangle(
+                cornerRadius: SidebarTabRowMetrics.dropOutlineRadius,
+                style: .continuous
+            )
+            .strokeBorder(
+                showsDropOutline ? DesignTokens.Colors.selection : Color.clear,
+                lineWidth: SidebarTabRowMetrics.dropOutlineWidth
+            )
+            .allowsHitTesting(false)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(Self.accessibilityLabel(for: tab, count: count, language: lang)))
         .onTapGesture {
             model.selectTab(tab.id)
             model.setSidebarFocused(true)
@@ -76,8 +105,14 @@ struct SidebarTabRow: View {
                 model.moveTab(tab, delta: 1)
             }
             Divider()
-            Button(titles.useAsCaptureTab) {
-                model.setCaptureTab(tab)
+            // A tab may replace the capture arrow with an icon of its own, so
+            // the checked menu item is what still says "this is the capture
+            // tab" without relying on colour or on the icon.
+            Toggle(isOn: Binding(
+                get: { tab.isDefault },
+                set: { _ in model.setCaptureTab(tab) }
+            )) {
+                Text(titles.useAsCaptureTab)
             }
             .disabled(tab.isDefault)
             Divider()
@@ -95,5 +130,22 @@ struct SidebarTabRow: View {
             }
             .disabled(model.tabs.count <= 1)
         }
+    }
+
+    /// The icon's foreground: the accent at rest and the system's emphasized
+    /// label colour while the row is selected, so the glyph stays legible on
+    /// the selection fill.
+    static func iconColor(isSelected: Bool) -> Color {
+        isSelected ? DesignTokens.Colors.label : DesignTokens.Colors.selection
+    }
+
+    /// What VoiceOver reads for the row: the tab name and entry count, plus the
+    /// capture state that a colour or the tab's own icon may not convey.
+    static func accessibilityLabel(for tab: ClipboardTab, count: Int, language: AppLanguage) -> String {
+        let countText = Localization.itemCount(count, language: language)
+        guard tab.isDefault else {
+            return Localization.format(.tabRowAccessibilityLabel, language: language, tab.name, countText)
+        }
+        return Localization.format(.tabRowCaptureAccessibilityLabel, language: language, tab.name, countText)
     }
 }

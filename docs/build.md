@@ -543,9 +543,22 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the content-hugging width a completed drag leaves replaced by a full-width
   row (the reorder recreates the moved row's cell view instead of reusing it),
   the selection following the moved tab, the row content filling whatever width
-  it is offered, and the rendered geometry with the name at the leading edge
-  truncating when it cannot fit and the count capsule pinned to the trailing
-  edge (batch 3, PR3 replaces the capsule with a monospaced-digit count)
+  it is offered, the row content measuring 24pt inside the 32pt band the
+  sidebar style draws on macOS 26, the row's design-system spacing figures (8pt
+  gap, 4pt and 10pt padding, the 6pt drop outline radius), and the rendered
+  geometry in points: the name at the leading edge truncating at the minimum,
+  default, and maximum sidebar widths while the monospaced-digit count keeps
+  its trailing position with no capsule
+- sidebar tab icons, in `SidebarWidthTests.swift` as the `Sidebar Tab Icons`
+  suite: the capture arrow and tray defaults, the 24-symbol 6-column picker
+  library drawn by the system, a chosen icon stored on its own tab and surviving
+  a reopen, the capture tab replacing its icon without losing the capture flag,
+  an unknown symbol falling back to `tray`, choosing the default changing
+  nothing else, an icon never creating a file in the tab's sync folder, a
+  version-9 database without the icon column migrating to version 10 and reading
+  as the default icon, a version-10 database that lost the column having it
+  recovered on open, and the row's accessibility label carrying its name,
+  entry count, and capture state in both languages
 - column widths: the shared `ColumnWidthDraft`/`ColumnWidthDebouncer` rules
   exercised against both the sidebar and inspector columns (a hidden or
   sub-minimum measurement rejected, a change within 0.5pt of the stored width
@@ -589,8 +602,8 @@ that step.
 The list above describes the suite that runs today. These changes land with
 their batch, and nothing here is in `tests/` yet:
 
-- batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
-  monospaced-digit count with no capsule.
+- batch 4 (PR4): a palette picker test covers the default following the system
+  accent.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

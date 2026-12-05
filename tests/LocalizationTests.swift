@@ -1027,7 +1027,7 @@ func registerLocalizationTests() {
 
     TestRunner.add("the main window's own surfaces carry both languages") {
         let mainWindowKeys: [CatalogKey] = [
-            .tabBarNewTabHelp, .tabChipCaptureHelp, .tabContextMoveUp,
+            .tabBarNewTabHelp, .tabContextMoveUp,
             .tabContextMoveDown, .tabContextCompareSyncFolder,
             .filterItemsPlaceholder, .emptyStateNoItems, .emptyStateNoMatches,
             .emptyStateCreateItem, .rowNoteBadge, .rowPinnedHelp, .rowDeleteHelp,

@@ -400,7 +400,8 @@ public final class ClipboardHistory {
         try store.insertTab(ClipboardTab(name: name, syncFolder: syncFolder))
     }
 
-    public func updateTab(_ tab: ClipboardTab) throws { try store.updateTab(tab) }
+    @discardableResult
+    public func updateTab(_ tab: ClipboardTab) throws -> Bool { try store.updateTab(tab) }
 
     public func deleteTab(id: Int64) throws { try store.deleteTab(id: id) }
 

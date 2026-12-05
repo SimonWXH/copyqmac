@@ -89,6 +89,7 @@ struct ClipboardTab {
     var position: Int
     var isDefault: Bool             // captures land here
     var syncFolder: String?         // CopyQ-compatible sync directory
+    var icon: String?               // SF Symbol name; nil draws the default
 }
 ```
 
@@ -105,10 +106,10 @@ SQLite through the system library (`import SQLite3`), which the SDK ships with
 FTS5 and the `trigram` tokenizer enabled. This avoids a Swift package dependency
 and any need for Xcode.
 
-Schema (version 9, tracked with `PRAGMA user_version`):
+Schema (version 10, tracked with `PRAGMA user_version`):
 
 ```sql
-tabs(id, name, position, is_default, sync_folder)
+tabs(id, name, position, is_default, sync_folder, icon)
 settings(key, value)  -- preferences as one JSON blob
 entries(id, created_at, position, pinned, tab_id, note, locally_edited,
         last_imported_fingerprint, sync_updated_at, fingerprint)
@@ -129,6 +130,9 @@ entry no longer resolves, stays unowned. The migration stamps a pending local
 edit from the previous build with the migration time, because that build never
 wrote the edit to the folder, so the edit stays newer than the row's creation
 time and wins its first comparison. Version 9 adds the nullable `tab_id` owner.
+Version 10 adds the nullable `icon` column, which holds a tab's SF Symbol name or
+null for its default icon; it is local to this machine, because a sync folder
+carries item files and no tab metadata.
 Orphan reclaim on open, at migration, and when a folder becomes mapped releases
 a legacy row whose entry is gone, and, while the folder is readable, a legacy
 null-owner row that neither content-verified recovery nor the
@@ -1100,9 +1104,8 @@ never switches tabs out from under text being edited.
   the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
-  `.navigationSplitViewColumnWidth`) shows the tab list with its per-tab count
-  (per-tab icons land in batch 3, PR3) and drag-and-drop tab reordering. The
-  native `.toolbar` hosts the
+  `.navigationSplitViewColumnWidth`) shows the tab list with each tab's icon and
+  count plus drag-and-drop tab reordering. The native `.toolbar` hosts the
   `+` New Tab button, the `.searchable` filter field, the scope picker (Current
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the
@@ -1125,7 +1128,9 @@ never switches tabs out from under text being edited.
   follow, Return does not paste, and Escape still reaches the window. All of
   that reads one `ListFocus` signal on `AppModel`, so the filter field, the item
   list, and the sidebar can never claim the same key. Row structure and metrics
-  are in [Design](design.md#sidebar); a tab's icon is
+  are in [Design](design.md#sidebar). A tab stores only an SF Symbol name for
+  its icon (`nil` is the default: the capture arrow on the capture tab, `tray`
+  elsewhere), an unknown symbol draws `tray`, and the choice is
   [local only](design.md#tab-icons).
 - **One arrangement.** The top-tabs arrangement ("Layout A") is removed with
   its code, not kept behind a flag, so there is no `WindowLayout` enum and no

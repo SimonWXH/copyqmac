@@ -25,7 +25,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   untouched while the picker's own `windowLayoutChoice` key is dropped and the
   app always opens this one layout. The exact geometry is in
   [Architecture](architecture.md).
-- **Sidebar.** (planned, batch 3, PR3) The tab list is a flat list in the system
+- **Sidebar.** The tab list is a flat list in the system
   sidebar style: no groups and no section headers, because the only meaningful
   partition would be sync state and reordering must not change a tab's sync
   settings. Each row shows the tab's icon, its name, and its entry count at the
@@ -45,11 +45,12 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   derived from the palette's stops. Light and dark each get their own accent,
   so a palette is legible in both appearances (Indigo hour uses `#826897` in
   light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
-  backgrounds). The accent colours the selection, the sidebar icons, and the
-  accent controls; the pin joins them in its own batch (PR5). Errors stay red
+  backgrounds). The accent colours the selection, the sidebar icons of
+  unselected rows, and the accent controls; a selected row draws its icon in the
+  label colour; the pin joins them in its own batch (PR5). Errors stay red
   and notices stay orange. Increase Contrast pulls the accent towards the label
   colour.
-- **Tab icons.** (planned, batch 3, PR3) Each tab can carry its own icon, chosen in
+- **Tab icons.** Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons
   are local only: a sync folder holds one tab's items and no tab metadata, so an
@@ -274,7 +275,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   the AI-service API-key guard, and
   Shortcuts holds the summon and Paste as Plain Text shortcuts (presets or custom
   combinations, with a conflict warning); Tabs holds the capture tab, each tab's
-  icon (batch 3, PR3) and sync folder, and the one Pause Sync switch. The
+  icon and sync folder, and the one Pause Sync switch. The
   Activation group holds the five switches above, each with a note on what it
   changes.
   Appearance is chosen in Preferences ▸ General ▸ Appearance: follow the system
