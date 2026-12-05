@@ -1,4 +1,5 @@
-// Tests for the AppTheme preference and AppearanceManager.
+// Tests for the AppTheme and ThemePaletteID preferences, AppearanceManager, and
+// the design-token accent resolution.
 
 import AppKit
 import Foundation

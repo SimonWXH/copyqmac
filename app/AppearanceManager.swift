@@ -1,4 +1,4 @@
-// Theme policy and window-level appearance management.
+// Theme policy, the active accent palette, and window-level appearance management.
 
 import AppKit
 

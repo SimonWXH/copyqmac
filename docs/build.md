@@ -475,11 +475,17 @@ Tools. `tests/` contains a small assertion harness and the suites:
   badge, and text-edit copy, the translated row context menu, and the report
   summaries and notice messages that carry counts, byte sizes, file names, and
   system errors
-- appearance: the theme preference's system default, tolerant decoding (a
-  stored blob without the key and an unrecognized value both keeping system),
-  JSON and store round-trips, the System/Light/Dark mapping to the standard or
-  Increase Contrast `NSAppearance`, and `AppearanceManager` applying a theme to
-  `NSApp` and a window and clearing it again for System
+- appearance and theme accents: the theme preference's system default, tolerant
+  decoding (a stored blob without the key and an unrecognized value both keeping
+  system), JSON and store round-trips, the System/Light/Dark mapping to the
+  standard or Increase Contrast `NSAppearance`, and `AppearanceManager` applying
+  a theme to `NSApp` and a window and clearing it again for System; the
+  twenty-palette catalog (twenty complete records, only Indigo hour, Kyoto dusk,
+  and Moss light selectable in v1), every palette's light and dark accent derived
+  against the Appendix A stops and ratios, the 20% Increase Contrast convergence,
+  the tint-only text accent falling back to the darkest stop or to nil, the
+  palette preference's default, tolerant decode, and store round-trip, and the
+  row selection fill at its active and inactive alpha in both appearances
 - window arrangement: the inspector split ratio clamp, the pointer-to-ratio
   mapping keeping a divider drag one-for-one with the pointer from the ratio the
   divider is drawn at (the preview growing by exactly the distance the note
@@ -561,10 +567,6 @@ their batch, and nothing here is in `tests/` yet:
   move inside the tab keeps it.
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
-- batch 4 (PR4): the twenty-palette derivation is tested against the stop values
-  in [Design](design.md#appendix-a-the-twenty-palettes), and the theme palette
-  preference is covered by its default, tolerant-decode, and store round-trip
-  case.
 - batch 4 (PR5): the pin slot, the row's trailing padding, and the
   overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
   `selectionFill`, and `selectionBorder` resolve to the theme accent.

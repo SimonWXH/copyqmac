@@ -1,5 +1,6 @@
-// Design tokens: semantic colours, surfaces, control metrics, spacing scale,
-// radius hierarchy, typography, motion, and the shared hover button style.
+// Design tokens: semantic colours (including the resolved theme accent), surfaces,
+// control metrics, spacing scale, radius hierarchy, typography, motion, and the
+// shared hover button style.
 
 import AppKit
 import SwiftUI

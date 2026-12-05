@@ -5,11 +5,12 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
-  a numbered item list with alternating row shading and the native blue
-  selection highlight, and a trailing inspector with its preview and note,
-  above a status bar. The window remembers its size and position between
-  launches; a saved frame whose display is no longer attached is pulled back
-  onto an attached screen so it cannot reopen out of reach. The same window
+  a numbered item list with alternating row shading and the theme accent's row
+  selection (the native highlight while the palette follows the system), and a
+  trailing inspector with its preview and note, above a status bar. The window
+  remembers its size and position between launches; a saved frame whose display
+  is no longer attached is pulled back onto an attached screen so it cannot
+  reopen out of reach. The same window
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
 - **One window layout.** The app keeps a single arrangement: a native
@@ -36,11 +37,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   defaulting to following the system accent; the first version ships three of
   them - Indigo hour, Kyoto dusk, and Moss light - and the other seventeen live
   in the [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming
-  selectable by adding them to the palette list. A palette is a five-stop
-  gradient with its own texture and that texture's parameter - a pixel period
-  where the texture is periodic - but the app never draws the gradient or the
-  texture as surface decoration: the swatch in Settings is the only place the
-  texture appears, and the interface uses one flat accent per appearance,
+  selectable by flipping their record's `isSelectable` flag. A palette is a
+  five-stop gradient with its own texture and that texture's parameter - a pixel
+  period where the texture is periodic - but the app never draws the gradient or
+  the texture as surface decoration: the swatch in Settings is the only place
+  the texture appears, and the interface uses one flat accent per appearance,
   derived from the palette's stops. Light and dark each get their own accent,
   so a palette is legible in both appearances (Indigo hour uses `#826897` in
   light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
