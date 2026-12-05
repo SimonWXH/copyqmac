@@ -638,7 +638,7 @@ blocked capture can still be pasted straight away.
 operation, not a view toggle. It appears only for an entry that carries a text
 payload plus at least one formatting carrier, which is the set the code already
 owns: `PasteboardTypes.htmlTypes` and `PasteboardTypes.rtfTypes`
-(`core/ClipboardModel.swift:348-349`), plus the RTFD and webarchive spellings real
+(`core/ClipboardModel.swift:367-368`), plus the RTFD and webarchive spellings real
 captures carry (`public.rtfd`, `com.apple.flat-rtfd`, `public.webarchive`,
 `com.apple.webarchive`). That set covers an entry carrying `text/html` from an
 Electron app, not only Apple's `public.html`. It removes only those formatting

@@ -87,19 +87,8 @@ struct ItemListView: View {
                             model.requestEditSelectedEntry()
                         },
                         editItemAvailability: { id in model.editItemAvailability(for: id) },
-                        removeStyle: { id in
-                            if model.selection.selectedEntryIDs.contains(id) {
-                                model.removeStyleFromSelection()
-                            } else {
-                                model.removeStyle(for: id)
-                            }
-                        },
-                        canRemoveStyle: { id in
-                            if model.selection.selectedEntryIDs.contains(id) {
-                                return model.canRemoveStyleFromSelection
-                            }
-                            return model.canRemoveStyle(for: id)
-                        },
+                        removeStyle: { id in model.removeStyleFromRow(id) },
+                        canRemoveStyle: { id in model.canRemoveStyle(for: id) },
                         canCreateNewItem: { model.canCreateNewItem },
                         removeSelection: { model.removeSelected() }
                     ),

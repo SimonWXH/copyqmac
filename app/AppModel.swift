@@ -602,15 +602,22 @@ final class AppModel: ObservableObject {
         return selectedEntriesInDisplayOrder.contains(where: \.canRemoveStyle)
     }
 
-    func removeStyle(for entryID: Int64) {
-        guard canRemoveStyle(for: entryID) else { return }
-        removeStyle(for: [entryID])
-    }
-
     func removeStyleFromSelection() {
         guard canCreateNewItem, !isEditingNote, !isSearchReloadPending else { return }
         let ids = selectedEntriesInDisplayOrder.filter(\.canRemoveStyle).map(\.id)
         removeStyle(for: ids)
+    }
+
+    /// The row context menu's variant: it is offered only when the clicked row
+    /// itself qualifies, so a plain row inside a mixed selection never becomes
+    /// a way to strip a different row's formatting.
+    func removeStyleFromRow(_ entryID: Int64) {
+        guard canRemoveStyle(for: entryID) else { return }
+        if selection.selectedEntryIDs.contains(entryID) {
+            removeStyleFromSelection()
+        } else {
+            removeStyle(for: [entryID])
+        }
     }
 
     private func removeStyle(for ids: [Int64]) {
@@ -622,6 +629,8 @@ final class AppModel: ObservableObject {
             invalidateCachedEntries(Set(updatedIDs))
             reload()
         } catch {
+            invalidateCachedEntries(Set(ids))
+            reload()
             reportFailure("Could not remove item style: \(error)")
         }
     }

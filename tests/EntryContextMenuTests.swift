@@ -355,4 +355,42 @@ func registerEntryContextMenuTests() {
             }
         }
     }
+
+    TestRunner.add("Remove Item Style on a row never strips a different row in the selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                guard case .inserted(let styledEntry) = try history.record([
+                    Fixtures.text("styled hello"),
+                    Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>styled hello</b>".utf8)),
+                ]),
+                case .inserted(let plainEntry) = try history.record([
+                    Fixtures.text("plain hello"),
+                ]) else {
+                    TestRunner.fail("could not record test entries")
+                    return
+                }
+                model.reload()
+                model.selection.set(ids: [styledEntry.id, plainEntry.id], focus: plainEntry.id)
+
+                expectEqual(model.canRemoveStyle(for: plainEntry.id), false, "the plain clicked row is not offered the command")
+                expectEqual(model.canRemoveStyleFromSelection, true, "the Item menu still offers it for the selection")
+
+                model.removeStyleFromRow(plainEntry.id)
+                let stillStyled = try unwrap(try history.store.entry(id: styledEntry.id))
+                expectEqual(stillStyled.canRemoveStyle, true, "a plain row never strips another row's formatting")
+
+                model.removeStyleFromRow(styledEntry.id)
+                let stripped = try unwrap(try history.store.entry(id: styledEntry.id))
+                expectEqual(stripped.canRemoveStyle, false, "the styled clicked row removes its own style")
+                expectEqual(stripped.flavours.map(\.type), [PasteboardTypes.utf8Text])
+                let untouchedPlain = try unwrap(try history.store.entry(id: plainEntry.id))
+                expectEqual(untouchedPlain.flavours.map(\.type), [PasteboardTypes.utf8Text])
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
 }
