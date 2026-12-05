@@ -16,7 +16,7 @@
 - `app/`：AppKit/SwiftUI 界面、菜单、状态栏、剪贴板桥接（`PasteboardBridge.swift` 是唯一接触 `NSPasteboard` 的地方）。
 - `tests/`：手写的 Swift 测试可执行文件；少数布局套件真实布局 AppKit 视图，需要窗口服务。
 - `tools/`：签名、图标生成、同步探测等脚本；`resources/`：图标与资源。
-- 文档入口：`docs/build.md`（构建、启动、辅助功能、测试套件、CI 与发布）、`docs/architecture.md`（分层、数据模型、采集与回写、同步、权限、界面）、`docs/features.md`（功能与边界条件）、`docs/README.md`（跨设备同步计划）、`README.md` / `README_CN.md`（公开介绍与安装）。
+- 文档入口：`docs/build.md`（构建、启动、辅助功能、测试套件、CI 与发布）、`docs/architecture.md`（分层、数据模型、采集与回写、同步、权限、界面）、`docs/features.md`（功能与边界条件）、`docs/design.md`（设计系统：token 层、主题色与推导规则、侧边栏、pin 与滚动条让位、标签页图标、设置窗口、动效与可访问性）、`docs/README.md`（跨设备同步计划）、`README.md` / `README_CN.md`（公开介绍与安装）。
 - `Makefile` 是命令入口，`docs/build.md` 是流程与理由的权威。
 
 ## 核心术语

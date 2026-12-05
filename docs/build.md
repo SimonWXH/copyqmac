@@ -375,8 +375,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   inspector reads from a cached presentation (counted with the background
   full-text read and carried through the cache), and a guard that the render path
   never computes a fingerprint
-- item text wrapping: Layout B's primary text wrapping to a 6-line cap while
-  Layout A keeps 2 lines, row heights growing with each extra wrapped line and
+- item text wrapping: the primary text wrapping to a 6-line cap, row heights
+  growing with each extra wrapped line and
   returning to the compact height when the column widens again, the same height
   in light and dark appearance, and single-line secondary metadata keeping a row
   compact in a narrow column
@@ -474,12 +474,12 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the store with an unknown layout value falling back, and the shipped divider
   view reporting drags from a window-coordinate anchor so it follows the pointer
   while it moves itself and persisting the ratio once on release, a double-click
-  asking for the default ratio without starting a drag, and the shipped Layout B
-  window hosted with a stored `windowLayout = .layoutB`: the metadata block above
+  asking for the default ratio without starting a drag, and the shipped main
+  window hosted: the metadata block above
   a split column whose preview pane, 7pt divider, and note pane fill the column,
   and whose double-click stores and redraws the default ratio; the same view
   hosted short enough for the 60pt pane minimum, where the drawn ratio has to
-  differ from the stored one; and the Layout B sidebar taking keyboard focus
+  differ from the stored one; and the sidebar taking keyboard focus
   from a real click on a tab row, with the window's key monitor turning
   Page/Home/End into tab selection and leaving Up/Down to the list, while Return
   never pastes and Escape still reaches the window; the sidebar's tab badges read
@@ -501,7 +501,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   truncating when it cannot fit and the count capsule pinned to the trailing
   edge
 - column widths: the shared `ColumnWidthDraft`/`ColumnWidthDebouncer` rules
-  exercised against both Layout B columns (a hidden or sub-minimum measurement
+  exercised against both columns (a hidden or sub-minimum measurement
   rejected, a change within 0.5pt of the stored width ignored, a repeated or
   sub-pixel final frame at a clamp keeping the scheduled commit, out-of-range
   values clamped, only the latest dragged width kept, a cancel clearing the
@@ -514,16 +514,12 @@ Tools. `tests/` contains a small assertion harness and the suites:
   moving on the first pixel), each default in `Preferences.defaultValue`, a missing
   decode key and an out-of-range stored value both falling back to the clamped
   width, and a store round trip and sanitization preserving the width; a hosted
-  Layout B window renders both the sidebar and inspector columns at their
+  main window renders both the sidebar and inspector columns at their
   stored widths on first layout
-- window layout switching: the default preference, a stored blob with no layout
-  information, and a legacy blob carrying the pre-control layout field all resolving
-  to Layout B while that legacy field is left unchanged on re-encode; a layout
-  chosen under the new key surviving an encode/decode round trip and the store, the
-  settings Window layout control writing the chosen layout through its binding when
-  its segments are clicked, the control's copy in both languages, a hosted main
-  window swapping its rendered arrangement when the preference flips, and the active
-  tab, selection, and unfiltered list state surviving a switch at the model level
+- the retired layout field: a legacy blob carrying the pre-control `windowLayout`
+  value resolving to the one layout while that field is left unchanged on
+  re-encode, the `windowLayoutChoice` key never being written, and the settings
+  window offering no layout control in either language
 - bundle resource validation: the assertion script
   (`tools/assert-bundle-resources.sh`) run against temporary bundles, accepting
   resources that match the source tree, and failing loudly with the offending
