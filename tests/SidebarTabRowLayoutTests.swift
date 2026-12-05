@@ -139,9 +139,117 @@ func registerSidebarTabRowLayoutTests() {
         }
     }
 
-    // MARK: - Rendered geometry: name left, capsule right, name truncates
+    // MARK: - Design figures
 
-    TestRunner.add("a rendered row keeps its name at the leading edge and its count capsule at the trailing edge as the width changes") {
+    TestRunner.add("the row uses the figures the sidebar design fixes") {
+        MainActor.assumeIsolated {
+            expectEqual(SidebarTabRowMetrics.iconSlot, 16, "the icon slot is 16x16 pt")
+            expectEqual(SidebarTabRowMetrics.symbolSize, 12, "the symbol is 12 pt")
+            expectEqual(SidebarTabRowMetrics.iconNameGap, 8, "the icon-to-name gap is 8 pt")
+            expectEqual(SidebarTabRowMetrics.nameSize, 13, "the name is 13 pt")
+            expectEqual(SidebarTabRowMetrics.countSize, 11, "the count is 11 pt")
+            expectEqual(SidebarTabRowMetrics.verticalPadding, 4, "the row pads 4 pt vertically")
+            expectEqual(SidebarTabRowMetrics.horizontalPadding, 10, "the row pads 10 pt horizontally")
+            expectEqual(SidebarTabRowMetrics.dropOutlineWidth, 2, "the drop outline is 2 pt")
+            expectEqual(SidebarTabRowMetrics.dropOutlineRadius, 6, "the drop outline radius is 6 pt")
+
+            // The row's own content is the 16 pt icon slot plus 4 pt of
+            // vertical padding, so it lands at 24 pt with no fixed height. The
+            // sidebar list draws that content in its own row band, which the
+            // system fixes per style and platform.
+            do {
+                let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
+                defer { harness.close() }
+                guard let contentHeight = harness.rowContentHeight() else {
+                    TestRunner.fail("the sidebar row must measure its own content height")
+                    return
+                }
+                expect(
+                    contentHeight >= 24 && contentHeight <= 28,
+                    "the row content must sit in the 24-28 pt band (measured \(contentHeight))"
+                )
+                guard let band = harness.rowBandHeight() else {
+                    TestRunner.fail("the sidebar list must render at least one row")
+                    return
+                }
+                expect(
+                    band >= contentHeight,
+                    "the list's own row band (\(band)) must hold the row content (\(contentHeight))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Long names at three sidebar widths
+
+    TestRunner.add("a long tab name truncates at the minimum, default, and maximum sidebar widths without moving the count") {
+        MainActor.assumeIsolated {
+            do {
+                let longName = "A very long tab name that cannot fit in the sidebar at any width"
+                var margins: [CGFloat] = []
+                for width in [SidebarLayout.minWidth, SidebarLayout.defaultWidth, SidebarLayout.maxWidth] {
+                    let harness = try SidebarTabLayoutHarness(sidebarWidth: CGFloat(width))
+                    defer { harness.close() }
+
+                    guard let long = harness.renderedContentColumns(contentWidth: CGFloat(width), tabName: longName),
+                          let short = harness.renderedContentColumns(contentWidth: CGFloat(width), tabName: "Be")
+                    else {
+                        TestRunner.fail("the row must render at sidebar width \(width)")
+                        continue
+                    }
+
+                    expectEqual(
+                        long.rightMargin,
+                        short.rightMargin,
+                        accuracy: 2,
+                        "at width \(width) a long name must not push the count off the trailing edge"
+                    )
+                    expectEqual(
+                        long.rightMargin,
+                        SidebarTabRowMetrics.horizontalPadding,
+                        accuracy: 3,
+                        "the count ends at the row's 10 pt trailing padding (at width \(width))"
+                    )
+                    expectEqual(
+                        long.left,
+                        SidebarTabRowMetrics.horizontalPadding,
+                        accuracy: 3,
+                        "the icon starts at the row's 10 pt leading padding (at width \(width))"
+                    )
+                    margins.append(long.rightMargin)
+
+                    // A truncated name stays on one line, so the row content
+                    // keeps its height instead of growing with the name.
+                    guard let contentHeight = harness.rowContentHeight(tabName: longName) else {
+                        TestRunner.fail("the long-named row must render at width \(width)")
+                        continue
+                    }
+                    expect(
+                        contentHeight >= 24 && contentHeight <= 28,
+                        "a long name must not grow the row (measured \(contentHeight) at width \(width))"
+                    )
+                }
+                if let first = margins.first {
+                    for margin in margins {
+                        expectEqual(
+                            margin,
+                            first,
+                            accuracy: 2,
+                            "the count's trailing margin must not change with the sidebar width"
+                        )
+                    }
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Rendered geometry: name left, count right, name truncates
+
+    TestRunner.add("a rendered row keeps its name at the leading edge and its count at the trailing edge as the width changes") {
         MainActor.assumeIsolated {
             do {
                 let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
@@ -153,9 +261,9 @@ func registerSidebarTabRowLayoutTests() {
                         TestRunner.fail("the row must render at content width \(contentWidth)")
                         continue
                     }
-                    expect(drawn.left <= 8, "the row must start at the leading edge (drawn from \(drawn.left) at width \(contentWidth))")
+                    expect(drawn.left <= 12, "the row must start at the leading edge (drawn from \(drawn.left) at width \(contentWidth))")
                     let margin = drawn.rightMargin
-                    expect(margin <= 24, "the count capsule must end at the trailing edge (right margin \(margin) at width \(contentWidth))")
+                    expect(margin <= 14, "the count must end at the trailing edge (right margin \(margin) at width \(contentWidth))")
                     margins.append(margin)
                 }
                 if let first = margins.first {
@@ -168,7 +276,7 @@ func registerSidebarTabRowLayoutTests() {
                 if let wide = harness.renderedContentColumns(contentWidth: 168, tabName: "A very long tab name that must truncate"),
                    let short = harness.renderedContentColumns(contentWidth: 168, tabName: "Be")
                 {
-                    expectEqual(wide.rightMargin, short.rightMargin, accuracy: 2, "a long tab name must not move the count capsule off the trailing edge")
+                    expectEqual(wide.rightMargin, short.rightMargin, accuracy: 2, "a long tab name must not move the count off the trailing edge")
                 } else {
                     expect(false, "the row must render with both long and short names")
                 }
@@ -242,6 +350,28 @@ private final class SidebarTabLayoutHarness {
         table?.rowView(atRow: row, makeIfNecessary: false)
     }
 
+    /// The row content's intrinsic height: the icon slot plus the row's own
+    /// padding. The list draws it in a band of its own, so this is the height
+    /// the design's figures pin down.
+    func rowContentHeight(tabName: String = "Beta") -> CGFloat? {
+        let store: ClipboardStore
+        do { store = try ClipboardStore(inMemory: true) } catch { return nil }
+        let history = ClipboardHistory(store: store)
+        guard let tab = try? history.addTab(name: tabName) else { return nil }
+        let renderModel = AppModel(history: history)
+        renderModel.bootstrap()
+        let host = NSHostingView(rootView: AnyView(SidebarTabRow(model: renderModel, tab: tab).fixedSize()))
+        host.layoutSubtreeIfNeeded()
+        return host.fittingSize.height
+    }
+
+    /// The band the sidebar list gives each row, so a test can show the content
+    /// fits inside it.
+    func rowBandHeight() -> CGFloat? {
+        guard let table, table.numberOfRows > 0 else { return nil }
+        return table.rowHeight
+    }
+
     /// The inset cell content view of a row, as opposed to the full-width
     /// separator drawing view that shares the row.
     func cellView(row: Int) throws -> NSView {
@@ -307,8 +437,8 @@ private final class SidebarTabLayoutHarness {
     }
 
     /// Renders the shipped row with a real long tab name at `contentWidth` and
-    /// reports the leftmost and rightmost columns that carry drawn pixels.
-    /// Content alpha is used, so the measurement works in any appearance.
+    /// reports the leftmost and rightmost columns that carry drawn pixels, in
+    /// points. Content alpha is used, so the measurement works in any appearance.
     func renderedContentColumns(contentWidth: CGFloat, tabName: String) -> RenderedColumns? {
         let store: ClipboardStore
         do { store = try ClipboardStore(inMemory: true) } catch { return nil }
@@ -334,6 +464,9 @@ private final class SidebarTabLayoutHarness {
         settle(0.4)
         host.layoutSubtreeIfNeeded()
 
+        // The bitmap is in backing pixels; the design fixes every figure in
+        // points, so the measurements convert back with this scale.
+        let scaleFactor = max(host.window?.backingScaleFactor ?? 2, 1)
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
         host.cacheDisplay(in: host.bounds, to: rep)
         window.orderOut(nil)
@@ -368,7 +501,10 @@ private final class SidebarTabLayoutHarness {
             }
         }
         guard rightMost >= 0 else { return nil }
-        return RenderedColumns(left: CGFloat(leftMost), rightMargin: CGFloat(width - 1 - rightMost))
+        return RenderedColumns(
+            left: CGFloat(leftMost) / scaleFactor,
+            rightMargin: CGFloat(width - 1 - rightMost) / scaleFactor
+        )
     }
 
     func close() {

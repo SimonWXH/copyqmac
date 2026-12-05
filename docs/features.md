@@ -25,7 +25,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   untouched while the picker's own `windowLayoutChoice` key is dropped and the
   app always opens this one layout. The exact geometry is in
   [Architecture](architecture.md).
-- **Sidebar.** (planned, batch 3, PR3) The tab list is a flat list in the system
+- **Sidebar.** The tab list is a flat list in the system
   sidebar style: no groups and no section headers, because the only meaningful
   partition would be sync state and reordering must not change a tab's sync
   settings. Each row shows the tab's icon, its name, and its entry count at the
@@ -49,7 +49,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   accent controls; the pin joins them in its own batch (PR5). Errors stay red
   and notices stay orange. Increase Contrast pulls the accent towards the label
   colour.
-- **Tab icons.** (planned, batch 3, PR3) Each tab can carry its own icon, chosen in
+- **Tab icons.** Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons
   are local only: a sync folder holds one tab's items and no tab metadata, so an

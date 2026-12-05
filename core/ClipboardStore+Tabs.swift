@@ -7,7 +7,7 @@ extension ClipboardStore {
     /// All tabs ordered by position.
     public func tabs() throws -> [ClipboardTab] {
         let statement = try database.prepare("""
-            SELECT id, name, position, is_default, sync_folder
+            SELECT id, name, position, is_default, sync_folder, icon
             FROM tabs ORDER BY position, id
             """)
         defer { statement.finalize() }
@@ -20,7 +20,7 @@ extension ClipboardStore {
 
     public func tab(id: Int64) throws -> ClipboardTab? {
         let statement = try database.prepare("""
-            SELECT id, name, position, is_default, sync_folder
+            SELECT id, name, position, is_default, sync_folder, icon
             FROM tabs WHERE id = ?
             """)
         defer { statement.finalize() }
@@ -32,7 +32,7 @@ extension ClipboardStore {
     /// The tab that captures are written into. Falls back to the first tab.
     public func defaultTab() throws -> ClipboardTab? {
         let statement = try database.prepare("""
-            SELECT id, name, position, is_default, sync_folder
+            SELECT id, name, position, is_default, sync_folder, icon
             FROM tabs ORDER BY is_default DESC, position, id LIMIT 1
             """)
         defer { statement.finalize() }
@@ -57,8 +57,8 @@ extension ClipboardStore {
             created.isDefault = tab.isDefault || tabCount == 0
 
             let insert = try database.prepare("""
-                INSERT INTO tabs (name, position, is_default, sync_folder)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO tabs (name, position, is_default, sync_folder, icon)
+                VALUES (?, ?, ?, ?, ?)
                 """)
             defer { insert.finalize() }
             try insert.bind(1, created.name)
@@ -68,6 +68,11 @@ extension ClipboardStore {
                 try insert.bind(4, syncFolder)
             } else {
                 try insert.bindNull(4)
+            }
+            if let icon = created.icon {
+                try insert.bind(5, icon)
+            } else {
+                try insert.bindNull(5)
             }
             try insert.run()
             created.id = database.lastInsertRowID
@@ -82,7 +87,7 @@ extension ClipboardStore {
         return created
     }
 
-    /// Updates a tab's name, sync-folder mapping, and position.
+    /// Updates a tab's name, sync-folder mapping, position, and icon.
     ///
     /// When this leaves the previous folder unmapped by every tab, the written
     /// stems recorded for it are released with the mapping, so a later mapping
@@ -100,7 +105,7 @@ extension ClipboardStore {
 
         try database.transaction {
             let statement = try database.prepare("""
-                UPDATE tabs SET name = ?, sync_folder = ?, position = ? WHERE id = ?
+                UPDATE tabs SET name = ?, sync_folder = ?, position = ?, icon = ? WHERE id = ?
                 """)
             defer { statement.finalize() }
             try statement.bind(1, tab.name)
@@ -110,7 +115,12 @@ extension ClipboardStore {
                 try statement.bindNull(2)
             }
             try statement.bind(3, tab.position)
-            try statement.bind(4, tab.id)
+            if let icon = tab.icon, !icon.isEmpty {
+                try statement.bind(4, icon)
+            } else {
+                try statement.bindNull(4)
+            }
+            try statement.bind(5, tab.id)
             try statement.run()
 
             guard let previousFolder, previousFolder != newFolder else { return }
@@ -263,7 +273,8 @@ extension ClipboardStore {
             name: statement.string(at: 1) ?? "",
             position: Int(statement.int64(at: 2)),
             isDefault: statement.bool(at: 3),
-            syncFolder: statement.string(at: 4)
+            syncFolder: statement.string(at: 4),
+            icon: statement.string(at: 5)
         )
     }
 }

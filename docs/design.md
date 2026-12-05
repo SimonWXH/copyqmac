@@ -167,10 +167,6 @@ uses Indigo hour's accents as the example.
 
 ## Sidebar
 
-Status: planned. Lands in batch 3 (PR3); until then a row draws the capture
-arrow or a tray icon, the tab name, and the entry count in a capsule at the
-trailing edge.
-
 The style reference for this rebuild is NetNewsWire's sidebar (intent item 3).
 The design of record departs from that reference's most visible trait on
 purpose: it is one flat list of tabs, with no groups and no section headers,
@@ -181,12 +177,14 @@ not change sync settings.
   system draws the selection highlight, keyboard navigation, scrolling, and the
   reorder gap indicator. Rows are custom `Label`-style content inside that list,
   not a custom list.
-- **Row metrics.** Row height 24-28 pt, decided by the list's
-  `.controlSize(.regular)` (no fixed height); icon slot 16x16 pt with a 12 pt
-  regular symbol; 8 pt between icon and name; name at 13 pt (`Typography.callout`)
-  in regular weight; trailing count at 11 pt (`Typography.caption2`) with
+- **Row metrics.** Row content 24 pt, with no fixed height: icon slot 16x16 pt
+  holding a 12 pt regular symbol in the accent colour; 8 pt between icon and
+  name; name at 13 pt in regular weight; trailing count at 11 pt with
   `.monospacedDigit()` in `.secondary`, no capsule or badge background;
-  4 pt vertical and 10 pt horizontal padding.
+  4 pt vertical and 10 pt horizontal padding. The row band itself belongs to
+  the list: on macOS 26 the sidebar style draws that content in a 32 pt band,
+  so `.controlSize(.regular)` is set and left in charge rather than overriding
+  it.
 - **Selection.** The system's full-row rounded highlight (about 6 pt radius,
   4 pt inset). The selected row does not also bold its label.
 - **Long names.** `.lineLimit(1)` with `.truncationMode(.tail)` plus
@@ -219,9 +217,6 @@ the overlay scrollbar floats over that edge. The row reserves room for both.
   leaving at least 16 pt of visual room beyond the drawn scroller knob.
 
 ## Tab icons
-
-Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
-`tray` icon and the capture tab its download arrow.
 
 - Each tab stores an optional SF Symbol name on the tab; `nil` means the
   default: `arrow.down.to.line` for the capture tab, `tray` for every other tab.

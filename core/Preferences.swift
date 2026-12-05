@@ -21,19 +21,25 @@ public struct ClipboardTab: Codable, Equatable, Identifiable, Sendable {
     /// both ways: captures and edits are written into it, and items arriving
     /// in it are imported. There is no separate enable switch.
     public var syncFolder: String?
+    /// The SF Symbol this tab draws in the sidebar, or `nil` for the default.
+    /// The icon is local to this machine: a sync folder carries item files and
+    /// no tab metadata, so an icon never leaves it.
+    public var icon: String?
 
     public init(
         id: Int64 = ClipboardTab.unsavedID,
         name: String,
         position: Int = 0,
         isDefault: Bool = false,
-        syncFolder: String? = nil
+        syncFolder: String? = nil,
+        icon: String? = nil
     ) {
         self.id = id
         self.name = name
         self.position = position
         self.isDefault = isDefault
         self.syncFolder = syncFolder
+        self.icon = icon
     }
 
     public init(from decoder: Decoder) throws {
@@ -43,6 +49,42 @@ public struct ClipboardTab: Codable, Equatable, Identifiable, Sendable {
         position = try container.decodeIfPresent(Int.self, forKey: .position) ?? 0
         isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
         syncFolder = try container.decodeIfPresent(String.self, forKey: .syncFolder)
+        icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    }
+
+    /// The SF Symbol this tab's sidebar row draws: the stored choice when it is
+    /// one of the offered symbols, the capture arrow for the capture tab's
+    /// default, and `tray` for every other default and for an unknown symbol.
+    public var resolvedIconName: String {
+        TabIcon.resolve(stored: icon, isCaptureTab: isDefault)
+    }
+}
+
+/// The icon vocabulary the sidebar and the Settings tab picker share.
+///
+/// A tab stores only an SF Symbol name, so the core layer can resolve it
+/// without AppKit: a symbol outside this curated library is treated as unknown
+/// and draws `tray` instead of nothing.
+enum TabIcon {
+    /// The default for the capture tab, whose icon a tab may still replace.
+    static let captureDefault = "arrow.down.to.line"
+    /// The default for every other tab, and the fallback for an unknown symbol.
+    static let fallback = "tray"
+    /// The curated picker library, laid out as a 6-column, 4-row grid.
+    static let library: [String] = [
+        "tray", "tray.full", "doc.text", "doc.on.doc", "folder", "archivebox",
+        "star", "heart", "bookmark", "tag", "pin", "flag",
+        "envelope", "message", "bell", "calendar", "clock", "link",
+        "person", "music.note", "photo", "paintbrush", "terminal", "lightbulb"
+    ]
+    /// Grid columns for `library`.
+    static let gridColumns = 6
+
+    static func resolve(stored: String?, isCaptureTab: Bool) -> String {
+        guard let stored, !stored.isEmpty else {
+            return isCaptureTab ? captureDefault : fallback
+        }
+        return library.contains(stored) ? stored : fallback
     }
 }
 

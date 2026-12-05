@@ -20,7 +20,7 @@
 import Foundation
 
 public final class ClipboardStore {
-    public static let currentSchemaVersion: Int32 = 9
+    public static let currentSchemaVersion: Int32 = 10
 
     /// Flavours larger than this are stored zlib compressed.
     private static let itemDataThreshold = CopyQItemData.itemDataThreshold
@@ -118,6 +118,7 @@ public final class ClipboardStore {
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 2:
             try migrateFromV2()
             try migrateFromV3()
@@ -126,6 +127,7 @@ public final class ClipboardStore {
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 3:
             try migrateFromV3()
             try migrateFromV4()
@@ -133,12 +135,14 @@ public final class ClipboardStore {
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 4:
             try migrateFromV4()
             try migrateFromV5()
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 5:
             try migrateFromV5()
             // A version-5 open may still owe compression work from an
@@ -147,15 +151,21 @@ public final class ClipboardStore {
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 6:
             try migrateFromV6()
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 7:
             try migrateFromV7()
             try migrateFromV8()
+            try migrateFromV9()
         case 8:
             try migrateFromV8()
+            try migrateFromV9()
+        case 9:
+            try migrateFromV9()
         case Self.currentSchemaVersion:
             try resumeCompressionMigrationIfNeeded()
             try reclaimOrphanedWrittenSyncStems()
@@ -211,7 +221,8 @@ public final class ClipboardStore {
             name            TEXT    NOT NULL,
             position        INTEGER NOT NULL,
             is_default      INTEGER NOT NULL DEFAULT 0,
-            sync_folder     TEXT
+            sync_folder     TEXT,
+            icon            TEXT
         );
         """)
         try database.execute("""
@@ -618,6 +629,18 @@ public final class ClipboardStore {
             try? database.execute("ALTER TABLE written_sync_stems ADD COLUMN tab_id INTEGER")
             try reclaimOrphanedWrittenSyncStems()
             database.userVersion = 9
+        }
+    }
+
+    /// Adds the per-tab sidebar icon.
+    ///
+    /// The column holds an SF Symbol name or null for the tab's default icon.
+    /// It lives in this database only: a sync folder carries item files and no
+    /// tab metadata, so an icon never syncs out.
+    private func migrateFromV9() throws {
+        try database.transaction {
+            try? database.execute("ALTER TABLE tabs ADD COLUMN icon TEXT")
+            database.userVersion = 10
         }
     }
 

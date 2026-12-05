@@ -44,6 +44,9 @@ struct SidebarTabView: View {
                 increaseContrast: colorSchemeContrast == .increased
             )
         )
+        // The row has no fixed height: the row content is the icon slot plus its
+        // own padding, and the list decides the band it draws that content in.
+        .controlSize(.regular)
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
             model.setSidebarFocused(focused)

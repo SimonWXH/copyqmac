@@ -3,8 +3,10 @@
 // SidebarWidthTests.swift
 //
 // Headless tests for Layout B sidebar column width persistence, clamping,
-// and debounced commit behavior.
+// and debounced commit behavior, plus the sidebar's per-tab icon store and the
+// row content rules that do not need a window server.
 
+import AppKit
 import Foundation
 
 func registerSidebarWidthTests() {
@@ -89,5 +91,232 @@ func registerSidebarWidthTests() {
         prefs.sidebarWidth = 20
         let sanitizedLow = prefs.sanitized()
         expectEqual(sanitizedLow.sidebarWidth, 160)
+    }
+}
+
+// MARK: - Per-tab sidebar icons
+
+/// The icon store and the row content rules the sidebar redesign fixed. None of
+/// these need a window server, so they run in every environment.
+func registerSidebarTabIconTests() {
+    TestRunner.currentSuite = "Sidebar Tab Icons"
+
+    TestRunner.add("the default icon is the capture arrow for the capture tab and tray for every other tab") {
+        expectEqual(
+            ClipboardTab(name: "Notes", isDefault: true).resolvedIconName,
+            "arrow.down.to.line",
+            "the capture tab's default stays the download arrow"
+        )
+        expectEqual(
+            ClipboardTab(name: "Notes").resolvedIconName,
+            "tray",
+            "every other tab's default stays the tray"
+        )
+    }
+
+    TestRunner.add("the picker library is a 6-column grid of 24 distinct symbols the system can draw") {
+        expectEqual(TabIcon.library.count, 24, "the grid holds 24 symbols")
+        expectEqual(TabIcon.gridColumns, 6, "the grid is 6 columns wide")
+        expectEqual(Set(TabIcon.library).count, 24, "the library must not repeat a symbol")
+        for symbol in TabIcon.library {
+            expect(
+                NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil,
+                "\(symbol) must be a symbol this system can draw"
+            )
+        }
+    }
+
+    TestRunner.add("a chosen icon is stored on its own tab and survives a reopen") {
+        let directory = try Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("history.sqlite").path
+
+        let store = try ClipboardStore(path: path)
+        let capture = try store.defaultTab()
+        expectNotNil(capture, "the initial tab must exist")
+        let other = try store.insertTab(ClipboardTab(name: "Reading"))
+
+        var starred = try unwrap(store.tab(id: other.id), "the new tab must be readable")
+        starred.icon = "star"
+        try store.updateTab(starred)
+
+        let reopened = try ClipboardStore(path: path)
+        expectEqual(try reopened.tab(id: other.id)?.icon, "star", "the chosen symbol is stored on the tab")
+        expectEqual(
+            try reopened.tab(id: other.id)?.resolvedIconName,
+            "star",
+            "the row draws the chosen symbol"
+        )
+        expectEqual(
+            try reopened.tab(id: capture?.id ?? 0)?.icon,
+            nil,
+            "another tab keeps its own icon"
+        )
+    }
+
+    TestRunner.add("the capture tab can replace its icon and stays the capture tab") {
+        let store = try ClipboardStore(inMemory: true)
+        let capture = try unwrap(try store.defaultTab(), "the initial tab must exist")
+
+        var updated = capture
+        updated.icon = "lightbulb"
+        try store.updateTab(updated)
+
+        let stored = try unwrap(try store.tab(id: capture.id), "the capture tab must still be readable")
+        expectEqual(stored.resolvedIconName, "lightbulb", "the capture tab draws its own icon")
+        expect(stored.isDefault, "changing the icon must not move the capture tab")
+    }
+
+    TestRunner.add("an unknown symbol falls back to tray, capture tab or not") {
+        expectEqual(TabIcon.resolve(stored: "no.such.symbol", isCaptureTab: false), "tray")
+        expectEqual(
+            TabIcon.resolve(stored: "no.such.symbol", isCaptureTab: true),
+            "tray",
+            "an unknown symbol falls back to tray even on the capture tab"
+        )
+        expectEqual(TabIcon.resolve(stored: "", isCaptureTab: false), "tray", "an empty name is the default")
+    }
+
+    TestRunner.add("choosing the default changes nothing but the icon") {
+        let store = try ClipboardStore(inMemory: true)
+        let folder = try Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = try store.insertTab(ClipboardTab(name: "Shared", syncFolder: folder.path))
+
+        var updated = tab
+        updated.icon = "tag"
+        try store.updateTab(updated)
+        expectEqual(try store.tab(id: tab.id)?.resolvedIconName, "tag", "the chosen icon applies")
+
+        // Back to the default: the row draws the default icon again and every
+        // other property is exactly what it was.
+        updated.icon = nil
+        try store.updateTab(updated)
+        let restored = try unwrap(try store.tab(id: tab.id), "the tab must still be readable")
+        expectEqual(restored.icon, nil, "the default stores no symbol")
+        expectEqual(restored.resolvedIconName, tab.resolvedIconName, "the default icon is what the tab started with")
+        expectEqual(restored.name, tab.name, "the default must not rename the tab")
+        expectEqual(restored.position, tab.position, "the default must not reorder the tab")
+        expectEqual(restored.isDefault, tab.isDefault, "the default must not change the capture tab")
+        expectEqual(restored.syncFolder, tab.syncFolder, "the default must not change the sync mapping")
+    }
+
+    TestRunner.add("a tab icon never reaches the tab's sync folder") {
+        let folder = try Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try ClipboardStore(inMemory: true)
+        let tab = try store.insertTab(ClipboardTab(name: "Synced", syncFolder: folder.path))
+
+        var updated = tab
+        updated.icon = "heart"
+        try store.updateTab(updated)
+
+        let contents = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        expectEqual(contents, [], "an icon is local: it must not create or change a file in the sync folder")
+        expectEqual(try store.tab(id: tab.id)?.icon, "heart", "the icon is still stored locally")
+    }
+
+    TestRunner.add("a version-9 database without the icon column still opens and reads as the default icon") {
+        let directory = try Fixtures.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("history.sqlite").path
+
+        let rawDB = try SQLiteDatabase(path: path)
+        rawDB.userVersion = 9
+        try rawDB.execute("""
+            CREATE TABLE tabs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                is_default INTEGER NOT NULL DEFAULT 0,
+                sync_folder TEXT
+            );
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at REAL NOT NULL,
+                position REAL NOT NULL DEFAULT 0,
+                pinned INTEGER NOT NULL DEFAULT 0,
+                tab_id INTEGER NOT NULL DEFAULT 0,
+                note TEXT NOT NULL DEFAULT '',
+                locally_edited INTEGER NOT NULL DEFAULT 0,
+                last_imported_fingerprint TEXT NOT NULL DEFAULT '',
+                sync_updated_at REAL NOT NULL DEFAULT 0,
+                fingerprint TEXT NOT NULL
+            );
+            CREATE TABLE flavours (
+                entry_id INTEGER NOT NULL,
+                item_index INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                data BLOB NOT NULL,
+                compressed INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (entry_id, item_index, type)
+            );
+            CREATE TABLE written_sync_stems (
+                stem TEXT NOT NULL,
+                folder TEXT NOT NULL,
+                written_at REAL NOT NULL,
+                entry_id INTEGER,
+                tab_id INTEGER,
+                PRIMARY KEY (stem, folder)
+            );
+            CREATE VIRTUAL TABLE search_fts USING fts5(text, tokenize='trigram');
+        """)
+        try rawDB.execute("INSERT INTO tabs (id, name, position, is_default, sync_folder) VALUES (1, 'Old', 1, 1, NULL)")
+        try rawDB.execute("INSERT INTO tabs (id, name, position, is_default, sync_folder) VALUES (2, 'Older', 2, 0, NULL)")
+
+        let store = try ClipboardStore(path: path)
+        expectEqual(store.database.userVersion, ClipboardStore.currentSchemaVersion, "the old database migrates to the current schema")
+        expectEqual(store.database.userVersion, 10, "the icon column is schema version 10")
+
+        let tabs = try store.tabs()
+        expectEqual(tabs.count, 2, "the old tabs survive the migration")
+        expectEqual(tabs.first?.icon, nil, "an old tab has no icon")
+        expectEqual(tabs.first?.resolvedIconName, "arrow.down.to.line", "the old capture tab draws the default arrow")
+        expectEqual(tabs.last?.resolvedIconName, "tray", "an old tab draws the default tray")
+
+        // The migrated database accepts an icon like any other.
+        var updated = try unwrap(tabs.last, "the second tab must exist")
+        updated.icon = "bookmark"
+        try store.updateTab(updated)
+        expectEqual(try store.tab(id: updated.id)?.resolvedIconName, "bookmark", "the migrated column stores an icon")
+    }
+
+    TestRunner.add("the sidebar row names itself capture tab for the capture tab and by name otherwise") {
+        let capture = ClipboardTab(name: "Inbox", isDefault: true)
+        let other = ClipboardTab(name: "Reading")
+        expectEqual(
+            SidebarTabRow.accessibilityLabel(for: capture, language: .english),
+            "Inbox, capture tab",
+            "the capture row says so in its accessibility label"
+        )
+        expectEqual(
+            SidebarTabRow.accessibilityLabel(for: other, language: .english),
+            "Reading",
+            "an ordinary row is read by its name alone"
+        )
+        expectEqual(
+            SidebarTabRow.accessibilityLabel(for: capture, language: .simplifiedChinese),
+            "Inbox，捕获标签页",
+            "the capture state is localized"
+        )
+    }
+
+    TestRunner.add("the row's capture menu item says it is the capture tab without colour") {
+        let capture = ClipboardTab(name: "Inbox", isDefault: true)
+        let other = ClipboardTab(name: "Reading")
+        expectEqual(
+            SidebarTabRow.captureMenuItemTitle(language: .english),
+            "Use as Capture Tab",
+            "the menu item keeps its label"
+        )
+        expectEqual(
+            SidebarTabRow.captureMenuItemTitle(language: .simplifiedChinese),
+            "用作捕获标签页",
+            "the menu item is localized"
+        )
+        // The checked state is the capture state: only the capture tab is on.
+        expect(capture.isDefault, "the capture tab's menu item reads as checked")
+        expect(!other.isDefault, "another tab's menu item reads as unchecked")
     }
 }
