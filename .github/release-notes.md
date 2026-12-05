@@ -36,3 +36,7 @@ Automatic paste-back needs Accessibility permission. Clipboard change detection 
 1. Open **System Settings** -> **Privacy & Security** -> **Accessibility**.
 2. Switch on the toggle for **CopyQmac**.
 3. If upgrading from an earlier build, remove the existing entry using the **-** button and add `/Applications/CopyQmac.app` anew using the **+** button, because macOS binds Accessibility grants to the specific binary signature.
+
+### Notes
+
+- **Remove Item Style** permanently removes formatting (`HTML`, `RTF`, `RTFD`, and webarchive payloads) from qualifying items without a confirmation prompt and cannot be undone. Plain text and non-formatting payloads (such as images or file URLs) are preserved.

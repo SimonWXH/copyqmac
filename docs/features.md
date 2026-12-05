@@ -145,8 +145,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   New Item… (⌘N, also in the row context menu, empty list area, status menu,
   and via an empty-tab affordance) adds typed text to the current tab. Both
   Edit Item and New Item write to the tab's sync folder when it has one.
-- **Remove item style.** (planned, batch 6, PR8) A rich-text entry's row context
-  menu offers "Remove Item Style", which drops the entry's formatting: it
+- **Remove item style.** A rich-text entry's row context menu and the Item menu
+  offer "Remove Item Style", which drops the entry's formatting: it
   appears only for an entry that carries a text payload plus at least one
   formatting carrier, the set the code already owns as `PasteboardTypes.htmlTypes`
   and `PasteboardTypes.rtfTypes` plus the RTFD and webarchive spellings real

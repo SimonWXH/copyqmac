@@ -599,6 +599,10 @@ final class AppActions: NSObject, NSMenuItemValidation {
         model.requestEditSelectedEntry()
     }
 
+    @objc func removeStyleFromSelection(_ sender: Any?) {
+        model.removeStyleFromSelection()
+    }
+
     @objc func pinSelected(_ sender: Any?) { model.togglePinSelected() }
 
     // MARK: - Bulk order and tab moves
@@ -740,6 +744,11 @@ final class AppActions: NSObject, NSMenuItemValidation {
             let availability = model.editItemAvailability(language: model.preferences.language)
             menuItem.title = availability.title
             return availability.isEnabled
+
+        case #selector(removeStyleFromSelection(_:)):
+            let available = model.canRemoveStyleFromSelection
+            menuItem.isHidden = !available
+            return available
 
         case #selector(exportBackup(_:)):
             return !model.isExporting

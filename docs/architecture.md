@@ -634,10 +634,7 @@ blocked capture can still be pasted straight away.
 
 ### Removing an item's styling
 
-Status: planned. Lands in batch 6 (PR8); until then the row context menu has no
-Remove Item Style.
-
-"Remove Item Style" in the row context menu of a text item is a one-way content
+"Remove Item Style" in the row context menu and the Item menu of a text item is a one-way content
 operation, not a view toggle. It appears only for an entry that carries a text
 payload plus at least one formatting carrier, which is the set the code already
 owns: `PasteboardTypes.htmlTypes` and `PasteboardTypes.rtfTypes`

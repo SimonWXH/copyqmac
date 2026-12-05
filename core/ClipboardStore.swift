@@ -1154,6 +1154,19 @@ public final class ClipboardStore {
         }
     }
 
+    /// Removes formatting-carrier flavours (HTML, RTF, RTFD, webarchive) from an
+    /// entry that also carries a text payload, preserving all other flavours.
+    /// Never leaves an entry with zero payloads.
+    @discardableResult
+    public func removeFormattingFlavours(of id: Int64, editedAt: Date = Date()) throws -> ClipboardEntry? {
+        guard let existing = try entry(id: id) else { return nil }
+        guard existing.canRemoveStyle else { return nil }
+        let kept = existing.flavours.filter { !PasteboardTypes.formattingTypes.contains($0.type) }
+        guard !kept.isEmpty, kept.count < existing.flavours.count else { return nil }
+        try replaceFlavours(of: id, with: kept, locallyEdited: true, editedAt: editedAt)
+        return try entry(id: id)
+    }
+
     /// Replaces the flavour set, fingerprint, and search text of an existing
     /// entry, optionally moves its creation time and updates its note and
     /// pinned state, and can mark it locally edited. A local edit also records

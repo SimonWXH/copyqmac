@@ -360,4 +360,81 @@ func registerRichTextTests() {
             }
         }
     }
+
+    TestRunner.add("removeStyle strips all formatting carriers while preserving text, search body, and non-formatting payloads") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            let history = ClipboardHistory(store: store)
+            let formattingFlavours: [Flavour] = [
+                Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>hello</b>".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.legacyHTML, data: Data("<b>hello</b>".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.mimeHtml, data: Data("<b>hello</b>".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.rtf, data: Data("{\\rtf1 hello}".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.legacyRTF, data: Data("{\\rtf1 hello}".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.mimeRtf, data: Data("{\\rtf1 hello}".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.rtfd, data: Data("rtfd".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.flatRtfd, data: Data("flat-rtfd".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.webarchive, data: Data("webarchive".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.appleWebarchive, data: Data("apple-webarchive".utf8)),
+            ]
+            guard case .inserted(let styled) = try history.record(
+                [Fixtures.text("styled searchable phrase")] + formattingFlavours
+            ) else {
+                TestRunner.fail("could not record styled entry")
+                return
+            }
+            let originalFingerprint = styled.fingerprint
+            expectEqual(styled.canRemoveStyle, true)
+
+            let updated = try unwrap(try history.removeStyle(of: styled.id))
+            expect(updated.fingerprint != originalFingerprint, "fingerprint must change after removing formatting")
+            expectEqual(updated.canRemoveStyle, false)
+            expectEqual(
+                updated.flavours.map(\.type),
+                [PasteboardTypes.utf8Text],
+                "all formatting carriers are removed while text remains"
+            )
+            expectEqual(FlavourDecoder.plainText(from: updated.flavours), "styled searchable phrase")
+            let preview = FlavourDecoder.preview(for: updated.flavours)
+            expectEqual(preview.kind, .text)
+            expectEqual(preview.text, "styled searchable phrase")
+
+            let searchResults = try store.search("searchable phrase")
+            expectEqual(searchResults.map(\.id), [styled.id], "search body remains intact")
+
+            // Non-formatting payloads (e.g. an image) are preserved alongside text.
+            guard case .inserted(let styledWithImage) = try history.record([
+                Fixtures.text("caption text"),
+                Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>caption text</b>".utf8)),
+                Flavour(itemIndex: 0, type: PasteboardTypes.png, data: Fixtures.pngData),
+            ]) else {
+                TestRunner.fail("could not record styled-with-image entry")
+                return
+            }
+            let updatedWithImage = try unwrap(try history.removeStyle(of: styledWithImage.id))
+            expectEqual(
+                Set(updatedWithImage.flavours.map(\.type)),
+                [PasteboardTypes.utf8Text, PasteboardTypes.png],
+                "non-formatting image payload stays alongside plain text"
+            )
+            let imagePreview = FlavourDecoder.preview(for: updatedWithImage.flavours)
+            expectEqual(imagePreview.kind, .image)
+            expectNotNil(imagePreview.imageData)
+            expectEqual(FlavourDecoder.plainText(from: updatedWithImage.flavours), "caption text")
+
+            // A formatting-only entry (no plain-text flavour) must never be emptied to zero payloads.
+            guard case .inserted(let htmlOnly) = try history.record([
+                Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<i>only</i>".utf8)),
+            ]) else {
+                TestRunner.fail("could not record html-only entry")
+                return
+            }
+            expectEqual(htmlOnly.canRemoveStyle, false)
+            expectNil(try history.removeStyle(of: htmlOnly.id))
+            let unchanged = try unwrap(try store.entry(id: htmlOnly.id))
+            expectEqual(unchanged.flavours.count, 1, "formatting-only entry is never left with zero payloads")
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
 }

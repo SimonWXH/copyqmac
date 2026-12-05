@@ -136,6 +136,8 @@ struct EntryContextActions {
     var newItem: () -> Void
     var editItem: (Int64) -> Void
     var editItemAvailability: (Int64) -> EditItemAvailability
+    var removeStyle: (Int64) -> Void = { _ in }
+    var canRemoveStyle: (Int64) -> Bool = { _ in false }
     var canCreateNewItem: () -> Bool
     /// Removes the whole selection. The row context menu uses this so a right
     /// click inside a multi-selection deletes what is highlighted, not just the
@@ -875,6 +877,13 @@ struct EntryListView: NSViewRepresentable {
                 keyEquivalent: String(UnicodeScalar(NSF2FunctionKey)!),
                 modifierMask: []
             ))
+            if parent.contextActions.canRemoveStyle(entry.id) {
+                menu.addItem(item(
+                    Localization.string(.menuItemRemoveStyle, language: language),
+                    action: #selector(contextRemoveStyle(_:)),
+                    entryID: entry.id
+                ))
+            }
             menu.addItem(.separator())
             menu.addItem(item(
                 Localization.string(.menuItemActivate, language: language),
@@ -952,6 +961,11 @@ struct EntryListView: NSViewRepresentable {
             parent.contextActions.editItem(id)
         }
 
+        @objc private func contextRemoveStyle(_ sender: NSMenuItem) {
+            guard let id = entryID(for: sender) else { return }
+            parent.contextActions.removeStyle(id)
+        }
+
         @objc private func contextActivate(_ sender: NSMenuItem) {
             guard let id = entryID(for: sender) else { return }
             parent.onActivate(id)
@@ -980,6 +994,9 @@ struct EntryListView: NSViewRepresentable {
                 let availability = parent.contextActions.editItemAvailability(id)
                 menuItem.title = availability.title
                 return availability.isEnabled
+            case #selector(contextRemoveStyle(_:)):
+                guard let id = entryID(for: menuItem) else { return false }
+                return parent.contextActions.canRemoveStyle(id)
             default:
                 return true
             }
