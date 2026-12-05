@@ -32,20 +32,21 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   with its full text in a tooltip while the count keeps its place. Selection,
   keyboard navigation, and the reorder gap indicator come from the system list;
   dragging entries onto a tab shows a static accent outline.
-- **Theme colour.** Settings offers a palette picker defaulting to following the system accent; the first version ships
-  three of them - Indigo hour, Kyoto dusk, and Moss light - and the other
-  seventeen live in the
-  [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming selectable
-  by adding them to the palette list. A palette is a five-stop gradient with its
-  own texture and that texture's parameter - a pixel period where the texture is
-  periodic - but the app never draws the gradient or the texture as
-  surface decoration: the swatch in Settings is the only place the texture
-  appears, and the interface uses one flat accent per appearance, derived from
-  the palette's stops. Light and dark each get their own accent, so a palette is
-  legible in both appearances (Indigo hour uses `#826897` in light and `#DBA29E`
-  in dark, at 4.80:1 and 7.68:1 against the window backgrounds). The accent
-  colours the selection, the sidebar icons, and the pin; errors stay red and
-  notices stay orange. Increase Contrast pulls the accent towards the label
+- **Theme colour.** Settings offers a palette picker, in the Appearance section,
+  defaulting to following the system accent; the first version ships three of
+  them - Indigo hour, Kyoto dusk, and Moss light - and the other seventeen live
+  in the [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming
+  selectable by adding them to the palette list. A palette is a five-stop
+  gradient with its own texture and that texture's parameter - a pixel period
+  where the texture is periodic - but the app never draws the gradient or the
+  texture as surface decoration: the swatch in Settings is the only place the
+  texture appears, and the interface uses one flat accent per appearance,
+  derived from the palette's stops. Light and dark each get their own accent,
+  so a palette is legible in both appearances (Indigo hour uses `#826897` in
+  light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
+  backgrounds). The accent colours the selection, the sidebar icons, and the
+  accent controls; the pin joins them in its own batch (PR5). Errors stay red
+  and notices stay orange. Increase Contrast pulls the accent towards the label
   colour.
 - **Tab icons.** (planned, batch 3, PR3) Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
@@ -264,8 +265,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 - **Preferences.** Four panes in a preference-toolbar window: General, Tabs,
   Ignored Apps, and Shortcuts. The first pane holds the global history limit,
   search scope, appearance, language, the item list and editor fonts, the
-  Activation group, and launch at login; the theme colour control joins it in
-  PR4. Ignored Apps holds the ignore list and the AI-service API-key guard, and
+  Activation group, and launch at login. Ignored Apps holds the ignore list and
+  the AI-service API-key guard, and
   Shortcuts holds the summon and Paste as Plain Text shortcuts (presets or custom
   combinations, with a conflict warning); Tabs holds the capture tab, each tab's
   icon (batch 3, PR3) and sync folder, and the one Pause Sync switch. The
@@ -273,9 +274,10 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   changes.
   Appearance is chosen in Preferences ▸ General ▸ Appearance: follow the system
   appearance or keep the app Light or Dark, which keeps the system's Increase
-  Contrast setting. Both fonts are set in the Fonts section of Preferences ▸
-  General. Both start as the font the surface already drew with, so nothing
-  changes until one is chosen. A chosen editor font styles the whole editor:
+  Contrast setting, and the accent palette is chosen there too. Both fonts are
+  set in the Fonts section of Preferences ▸ General. Both start as the font the
+  surface already drew with, so nothing changes until one is chosen. A chosen
+  editor font styles the whole editor:
   the plain editor draws its text in it, and in the styled editor it is the
   base font new text is typed in - the first keystroke at the opening caret and
   text typed after deleting everything are written in it, without bold or

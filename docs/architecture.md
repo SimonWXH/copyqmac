@@ -753,9 +753,10 @@ that scheme's `accessibilityHighContrast…` variant while the system's Increase
 Contrast setting is on, so choosing Light or Dark never drops the contrast the
 user asked for. `AppearanceManager` is the only place that applies the result:
 it sets `NSApp.appearance` and, when handed one, that window's own appearance
-(a window created later inherits the app-level value), and `AppDelegate`
-re-applies it on launch and after every preference save, so the picker's change
-reaches the windows that are already open.
+(a window created later inherits the app-level value), and it holds the active
+accent palette so a palette change repaints the windows that are already open.
+`AppDelegate` re-applies the theme on launch and after every preference save, so
+the picker's change reaches those windows.
 
 `app/DesignTokens.swift` holds the values the interface draws with: semantic
 colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
