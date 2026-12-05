@@ -783,16 +783,16 @@ system accent so the app follows System Settings until the user picks one. A
 palette is a five-stop textured gradient, but the interface never draws the
 gradient or its texture: the texture appears only in the settings swatch that
 identifies the palette, and the interface takes two derived flat colours, one per
-appearance. `Colors.selection` resolves to that accent, and the pin joins it in
-the pin batch (PR5); `notice` and `destructive` keep their semantic colours. The
+appearance. `Colors.selection` resolves to that accent and `Colors.pin` follows it;
+`notice` and `destructive` keep their semantic colours. The
 tokens, the derivation rule, the sites the accent has to reach, the three
 shipped palettes with their contrast figures, and the full twenty-palette table
 are in [Design](design.md#theme-colours).
 
 ### The pin and the scrollbar gutter
 
-Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
-trailing slot and the overlay scrollbar can cover it.
+Status: shipped in batch 4 (PR5); the pin draws `pin.fill` in a slot every row
+reserves, and the list insets its rows past the overlay scroller.
 
 The pin's trailing slot, the row's trailing padding, the overlay-scroller inset,
 and the resulting clearance are in

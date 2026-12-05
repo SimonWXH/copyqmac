@@ -70,6 +70,10 @@ public enum DesignTokens {
             ).withAlphaComponent(alpha)
         }
 
+        /// The pin marker's colour: the same accent as `selection`, because a pin
+        /// is a state marker rather than a warning.
+        public static var pin: Color { selection }
+
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
             for paletteID: ThemePaletteID,
@@ -86,7 +90,7 @@ public enum DesignTokens {
         }
         /// Destructive actions and failure text.
         public static let destructive = Color.red
-        /// Attention accent for notices, pinned items, and permission reminders.
+        /// Attention accent for notices and permission reminders.
         public static let notice = Color.orange
         /// Dynamic NSColor for unified button hover feedback.
         public static let hoverNSColor = NSColor(name: nil) { appearance in

@@ -502,8 +502,15 @@ Tools. `tests/` contains a small assertion harness and the suites:
   and Moss light selectable in v1), every palette's light and dark accent derived
   against the Appendix A stops and ratios, the 20% Increase Contrast convergence,
   the tint-only text accent falling back to the darkest stop or to nil, the
-  palette preference's default, tolerant decode, and store round-trip, and the
-  row selection fill at its active and inactive alpha in both appearances
+  palette preference's default, tolerant decode, and store round-trip, the
+  row selection fill at its active and inactive alpha in both appearances, and
+  the pin token resolving to that same accent
+- item row geometry: the pin's 16 pt slot reserved by a pinned and an unpinned
+  row alike, the row's 10 pt trailing padding, the pin rendered in a row with
+  and without it and measured pixel by pixel so its edge sits 27 pt from the
+  column's trailing edge with the metadata beside it unmoved, and the list's
+  right content inset at the overlay scroller's width, and zero in the legacy
+  style that already reserves that column
 - window arrangement: the inspector split ratio clamp, the pointer-to-ratio
   mapping keeping a divider drag one-for-one with the pointer from the ratio the
   divider is drawn at (the preview growing by exactly the distance the note
@@ -584,9 +591,6 @@ their batch, and nothing here is in `tests/` yet:
 
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
-- batch 4 (PR5): the pin slot, the row's trailing padding, and the
-  overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
-  `selectionFill`, and `selectionBorder` resolve to the theme accent.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

@@ -32,9 +32,12 @@ struct InspectorMetadataBlock: View {
                     Spacer(minLength: 0)
 
                     if entry.pinned {
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(DesignTokens.Colors.notice)
+                        // The same marker the item row draws: a pin is a state
+                        // marker, so it takes the theme accent rather than the
+                        // notice colour.
+                        Image(systemName: PinMarker.symbolName)
+                            .font(PinMarker.font)
+                            .foregroundStyle(DesignTokens.Colors.pin)
                     }
                 }
 
