@@ -415,24 +415,21 @@ func registerRichTextTests() {
                 let secondQueuedRow = try record("second queued row")
                 let selected = try record("selected entry")
                 model.reload(capturedEntryID: selected.id)
-                model.select(selected.id)
+                model.select(firstQueuedRow.id)
 
                 var firstBatchParse: Set<Int64>?
                 let observation = model.objectWillChange.sink { _ in
                     MainActor.assumeIsolated {
                         guard firstBatchParse == nil else { return }
-                        let parsed = Set(
-                            [firstQueuedRow, secondQueuedRow, selected]
-                                .filter { model.richText(for: $0) != nil }
-                                .map(\.id)
-                        )
+                        let parsed = Set(model.rows.filter { $0.richText != nil }.map(\.id))
                         if !parsed.isEmpty { firstBatchParse = parsed }
                     }
                 }
                 defer { observation.cancel() }
 
-                expectNil(model.richText(for: firstQueuedRow))
                 expectNil(model.richText(for: secondQueuedRow))
+                expectNil(model.richText(for: selected))
+                model.select(selected.id)
                 expectNil(model.richText(for: selected))
 
                 settleRichTextTurns { firstBatchParse != nil }

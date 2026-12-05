@@ -2246,12 +2246,13 @@ final class AppModel: ObservableObject {
     private func requestRichText(for entry: ClipboardEntry) {
         guard RichTextBuilder.hasRichFlavour(entry.flavours),
               richTextCache.presentation(for: entry.id) == nil,
-              !failedRichTextIDs.contains(entry.id),
-              !pendingRichTextIDs.contains(entry.id)
+              !failedRichTextIDs.contains(entry.id)
         else { return }
         if entry.id == selectedEntryID {
+            pendingRichTextIDs.removeAll { $0 == entry.id }
             pendingRichTextIDs.insert(entry.id, at: 0)
         } else {
+            guard !pendingRichTextIDs.contains(entry.id) else { return }
             pendingRichTextIDs.append(entry.id)
         }
         scheduleRichTextBatch()
