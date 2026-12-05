@@ -60,13 +60,14 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   shifts when a row is pinned. The list keeps the overlay scrollbar away from
   it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
   longer covers the pin.
-- **Moving entries between tabs.** (planned, batch 1, PR1) Dragging a selection
-  onto a
-  tab moves every selected entry, including the row under the pointer even when
-  it was not clicked first: the drag moves the selection, so the entry being
-  dragged is selected before the move starts. A moved entry loses its pin,
-  because the destination orders rows with pinned entries first and a carried pin
-  would claim a state the user never set there and reorder that tab.
+- **Moving entries between tabs.** Dragging a selection onto a tab moves every
+  dragged entry, including the row under the pointer even when it was not
+  clicked first: the drag reports the rows it carries as the selection, so the
+  entry being dragged is selected before the move starts, and the row under the
+  pointer leads it. A moved entry loses its pin, because the destination orders
+  rows with pinned entries first and a carried pin would claim a state the user
+  never set there and reorder that tab. A move that keeps the entry in its own
+  tab, which is a reorder, keeps the pin.
 - **Ctrl+Tab.** (planned, batch 5, PR7) `⌃⇥` moves to the next tab and
   wraps from the last tab
   back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works

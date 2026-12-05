@@ -469,6 +469,192 @@ func registerMultiSelectionTests() {
         }
     }
 
+    // MARK: - Dragging entries between tabs
+
+    TestRunner.add("a drag moves the dragged entry instead of the earlier selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let destinationID = model.selectedTabID
+                guard let source = model.addTab(named: "Source") else {
+                    TestRunner.fail("source tab was not created")
+                    return
+                }
+                var ids: [Int64] = []
+                for index in 0..<2 {
+                    guard case .inserted(let entry) = try history.record(
+                        [Fixtures.text("drag \(index)")],
+                        into: source,
+                        at: Date(timeIntervalSince1970: Double(500 + index))
+                    ) else {
+                        TestRunner.fail("drag entry \(index) was not inserted")
+                        return
+                    }
+                    ids.append(entry.id)
+                }
+                model.reload()
+                model.select(ids[0])
+                expectEqual(model.selectedEntryCount, 1, "one entry is selected before the drag")
+
+                // A drag reports the rows it carries as the selection, with no
+                // clicked row, because the table already highlighted them.
+                model.applyListSelection(ListSelectionChange(
+                    clickedID: nil,
+                    ids: [ids[1]],
+                    focus: ids[1],
+                    extending: false,
+                    command: false
+                ))
+                expectEqual(model.selectedEntryIDs, [ids[1]], "the drag replaces the earlier selection")
+
+                model.moveSelection(toTabID: destinationID)
+                model.selectTab(destinationID)
+                expectEqual(model.entries.first?.id, ids[1], "the dragged entry moves")
+                model.selectTab(source.id)
+                expectEqual(
+                    model.entries.map(\.id),
+                    [ids[0]],
+                    "the entry selected before the drag stays in the source tab"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a drag inside a multi-selection keeps the whole selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let destinationID = model.selectedTabID
+                guard let source = model.addTab(named: "Source") else {
+                    TestRunner.fail("source tab was not created")
+                    return
+                }
+                var ids: [Int64] = []
+                for index in 0..<3 {
+                    guard case .inserted(let entry) = try history.record(
+                        [Fixtures.text("multi drag \(index)")],
+                        into: source,
+                        at: Date(timeIntervalSince1970: Double(600 + index))
+                    ) else {
+                        TestRunner.fail("multi drag entry \(index) was not inserted")
+                        return
+                    }
+                    ids.append(entry.id)
+                }
+                model.reload()
+                model.select(ids[0])
+                model.toggleSelection(ids[2])
+                expectEqual(model.selectedEntryCount, 2, "two entries are selected before the drag")
+
+                model.applyListSelection(ListSelectionChange(
+                    clickedID: nil,
+                    ids: Set([ids[0], ids[2]]),
+                    focus: ids[2],
+                    extending: false,
+                    command: false
+                ))
+                expectEqual(model.selectedEntryCount, 2, "the drag does not collapse the multi-selection")
+
+                model.moveSelection(toTabID: destinationID)
+                model.selectTab(destinationID)
+                expectEqual(
+                    Array(model.entries.map(\.id).prefix(2)),
+                    [ids[2], ids[0]],
+                    "every dragged entry moved, in display order"
+                )
+                model.selectTab(source.id)
+                expectEqual(model.entries.map(\.id), [ids[1]], "the row outside the drag stayed put")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a cross-tab move drops the pin while a move inside the tab keeps it") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            let first = try unwrap(try store.defaultTab(), "default tab")
+            let second = try store.insertTab(ClipboardTab(name: "Second"))
+            let dragged = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 100),
+                pinned: true,
+                tabID: first.id,
+                flavours: [Fixtures.text("pinned")]
+            ))
+            let inPlace = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 200),
+                pinned: true,
+                tabID: second.id,
+                flavours: [Fixtures.text("pinned in place")]
+            ))
+
+            try store.moveEntries(ids: [dragged.id], toTabID: second.id)
+            let moved = try unwrap(try store.entry(id: dragged.id), "the moved entry")
+            expectEqual(moved.tabID, second.id, "the row follows the move")
+            expectEqual(moved.pinned, false, "a moved entry loses its pin")
+
+            try store.moveEntries(ids: [inPlace.id], toTabID: second.id)
+            let kept = try unwrap(try store.entry(id: inPlace.id), "the entry that stayed")
+            expectEqual(kept.pinned, true, "a move inside the tab keeps the pin")
+
+            try store.reorderEntries(tabID: second.id, order: [inPlace.id, dragged.id])
+            let reordered = try unwrap(try store.entry(id: inPlace.id), "the reordered entry")
+            expectEqual(reordered.pinned, true, "a reorder keeps the pin")
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("a move into a nearly full destination evicts nothing it did not evict before") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            var preferences = try store.preferences()
+            preferences.defaultMaxItems = 3
+            try store.setPreferences(preferences)
+            let destination = try store.insertTab(ClipboardTab(name: "Destination"))
+            let source = try store.insertTab(ClipboardTab(name: "Source"))
+
+            var residentIDs: [Int64] = []
+            for index in 0..<2 {
+                let resident = try store.insert(ClipboardEntry(
+                    createdAt: Date(timeIntervalSince1970: Double(100 + index)),
+                    tabID: destination.id,
+                    flavours: [Fixtures.text("resident \(index)")]
+                ))
+                residentIDs.append(resident.id)
+            }
+            let dragged = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 500),
+                pinned: true,
+                tabID: source.id,
+                flavours: [Fixtures.text("dragged")]
+            ))
+
+            let report = try ClipboardHistory(store: store).move(ids: [dragged.id], toTabID: destination.id)
+            expect(report.failures.isEmpty, "the move reports no failure")
+
+            let moved = try unwrap(try store.entry(id: dragged.id), "the moved entry")
+            expectEqual(moved.pinned, false, "the moved entry arrives unpinned")
+            expectEqual(
+                try store.recentEntryIDs(limit: 10, tabID: destination.id).first,
+                dragged.id,
+                "the moved entry sits at the top of the destination"
+            )
+            for id in residentIDs {
+                expectNotNil(try store.entry(id: id), "the destination keeps the rows it already had")
+            }
+            expectEqual(try store.count(tabID: destination.id), 3, "the destination stays within its limit")
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
     // MARK: - Bulk delete
 
     TestRunner.add("bulk delete routes every entry through the sync trash") {

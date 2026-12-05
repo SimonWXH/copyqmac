@@ -423,6 +423,141 @@ func registerEntryDragTests() {
         }
     }
 
+    /// A laid-out table with the drag delegate attached, so a suite can drive
+    /// the drag callbacks AppKit would send without a live drag session.
+    @MainActor
+    func makeDragList(
+        rowCount: Int,
+        onChange: @escaping (ListSelectionChange) -> Void
+    ) -> (coordinator: EntryListView.Coordinator, table: EntryTableView, rows: [EntryRow]) {
+        let rows = (1...rowCount).map { makeRow(id: Int64($0), text: "entry \($0)") }
+        let list = EntryListView(
+            rows: rows,
+            rowsRevision: 1,
+            selection: SelectionState(),
+            singleClickActivates: false,
+            actions: .none,
+            contextActions: .none,
+            onSelectionChange: onChange,
+            onActivate: { _ in },
+            onCopy: { _ in },
+            onFocusChange: { _ in },
+            onRowBecameVisible: { _ in },
+            banner: nil,
+            onBannerAction: {},
+            onBannerDismiss: {}
+        )
+        let coordinator = list.makeCoordinator()
+        let table = EntryTableView()
+        table.headerView = nil
+        table.addTableColumn(NSTableColumn(identifier: EntryListView.Coordinator.columnIdentifier))
+        table.frame = NSRect(x: 0, y: 0, width: 240, height: 40 * CGFloat(rowCount))
+        table.rowHeight = 40
+        table.intercellSpacing = .zero
+        table.dataSource = coordinator
+        table.reloadData()
+        coordinator.attach(to: table)
+        table.delegate = coordinator
+        return (coordinator, table, rows)
+    }
+
+    @MainActor
+    func pressRow(_ row: Int, in table: EntryTableView) {
+        table.beginMouseDown(at: NSPoint(x: 10, y: table.rect(ofRow: row).midY))
+    }
+
+    TestRunner.add("starting a drag reports the rows it carries as the selection") {
+        MainActor.assumeIsolated {
+            var changes: [ListSelectionChange] = []
+            let harness = makeDragList(rowCount: 5) { changes.append($0) }
+            let table = harness.table
+            table.selectRowIndexes(IndexSet([0, 2]), byExtendingSelection: false)
+            // The press that starts the drag is on row 2, inside the selection.
+            pressRow(2, in: table)
+
+            harness.coordinator.tableView(
+                table,
+                draggingSession: TestDraggingSession(
+                    pasteboard: NSPasteboard(name: .init("copyqmac-drag-select-\(UUID().uuidString)"))
+                ),
+                willBeginAt: .zero,
+                forRowIndexes: IndexSet([0, 2])
+            )
+
+            guard let change = changes.last else {
+                TestRunner.fail("the drag must report the rows it carries")
+                return
+            }
+            expectNil(change.clickedID, "a drag reports the rows it carries, not a click")
+            expectEqual(
+                change.ids,
+                Set([harness.rows[0].id, harness.rows[2].id]),
+                "dragging one row of a multi-selection keeps the whole selection"
+            )
+            expectEqual(change.focus, harness.rows[2].id, "the row under the pointer leads the drag")
+        }
+    }
+
+    TestRunner.add("a drag started on a row outside the selection reports only that row") {
+        MainActor.assumeIsolated {
+            var changes: [ListSelectionChange] = []
+            let harness = makeDragList(rowCount: 5) { changes.append($0) }
+            let table = harness.table
+            table.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            pressRow(3, in: table)
+
+            harness.coordinator.tableView(
+                table,
+                draggingSession: TestDraggingSession(
+                    pasteboard: NSPasteboard(name: .init("copyqmac-drag-select-\(UUID().uuidString)"))
+                ),
+                willBeginAt: .zero,
+                forRowIndexes: IndexSet(integer: 3)
+            )
+
+            guard let change = changes.last else {
+                TestRunner.fail("the drag must report the row it carries")
+                return
+            }
+            expectEqual(
+                change.ids,
+                Set([harness.rows[3].id]),
+                "the dragged row replaces the selection it was not part of"
+            )
+            expectEqual(change.focus, harness.rows[3].id, "the dragged row becomes the focus")
+        }
+    }
+
+    TestRunner.add("a finished drag session clears the row recorded at mouse-down") {
+        MainActor.assumeIsolated {
+            let harness = makeDragList(rowCount: 5) { _ in }
+            let table = harness.table
+            pressRow(3, in: table)
+            expectEqual(table.clickedRowForSelection, 3, "the press records the row under the pointer")
+            expect(
+                harness.coordinator.responds(
+                    to: NSSelectorFromString("tableView:draggingSession:endedAtPoint:operation:")
+                ),
+                "the table delegate must expose the drag-end callback AppKit invokes"
+            )
+
+            harness.coordinator.tableView(
+                table,
+                draggingSession: TestDraggingSession(
+                    pasteboard: NSPasteboard(name: .init("copyqmac-drag-end-\(UUID().uuidString)"))
+                ),
+                endedAt: .zero,
+                operation: .copy
+            )
+
+            expectEqual(
+                table.clickedRowForSelection,
+                -1,
+                "the mouse-down row does not outlive the drag that consumed its mouse-up"
+            )
+        }
+    }
+
     TestRunner.add("paste-back restores non-standard stored flavour bytes without derived legacy types") {
         let pdfData = Data([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x37])
         let webArchiveData = Data(repeating: 0x5A, count: 32)
