@@ -17,6 +17,9 @@
 - `tests/`：手写的 Swift 测试可执行文件；少数布局套件真实布局 AppKit 视图，需要窗口服务。
 - `tools/`：签名、图标生成、同步探测等脚本；`resources/`：图标与资源。
 - 文档入口：`docs/build.md`（构建、启动、辅助功能、测试套件、CI 与发布）、`docs/architecture.md`（分层、数据模型、采集与回写、同步、权限、界面）、`docs/features.md`（功能与边界条件）、`docs/design.md`（设计系统：token 层、主题色与推导规则、侧边栏、pin 与滚动条让位、标签页图标、设置窗口、动效与可访问性）、`docs/README.md`（跨设备同步计划）、`README.md` / `README_CN.md`（公开介绍与安装）。
+- 上面这几份文档都很长（architecture 约 110 KB、build 约 43 KB、features 约 32 KB、design 约 20 KB）：改哪个子系统就 `grep` 到对应小节，只读那一节及其指向的权威文件，不要整篇载入。
+- 只在要构建、跑测试或改 CI / 发布流程时读 `docs/build.md`；只在做设计或界面判断时读 `docs/design.md`。
+- 文档与实际代码冲突时以代码为准，并顺手把那一句改正 - 不要照着一句可能过期的描述去实现。
 - `Makefile` 是命令入口，`docs/build.md` 是流程与理由的权威。
 
 ## 核心术语
