@@ -131,6 +131,14 @@ public struct DerivedAccent: Equatable, Sendable {
 
     public let stop: SRGBColor
     public let contrastRatio: Double
+    public let isFallback: Bool
+    public let isCollisionReplacement: Bool
+
+    /// True when the accent meets WCAG AA (4.5:1) for normal text.
+    /// Accents below 4.5:1 are tint-only.
+    public var meetsTextContrast: Bool {
+        contrastRatio >= Self.minContrastBand
+    }
 }
 
 // MARK: - Theme Palette Record
@@ -160,7 +168,9 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
            let match = stops.first(where: { $0.hex == overrideHex.uppercased() }) {
             return DerivedAccent(
                 stop: match,
-                contrastRatio: match.contrastRatio(against: .lightWindowBackground)
+                contrastRatio: match.contrastRatio(against: .lightWindowBackground),
+                isFallback: false,
+                isCollisionReplacement: true
             )
         }
         return Self.deriveAccent(from: stops, against: .lightWindowBackground)
@@ -180,7 +190,9 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
         if let best = inBand.max(by: { $0.1 < $1.1 }) {
             return DerivedAccent(
                 stop: best.0,
-                contrastRatio: best.1
+                contrastRatio: best.1,
+                isFallback: false,
+                isCollisionReplacement: false
             )
         }
 
@@ -204,7 +216,9 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
         }!
         return DerivedAccent(
             stop: closest.0,
-            contrastRatio: closest.1
+            contrastRatio: closest.1,
+            isFallback: true,
+            isCollisionReplacement: false
         )
     }
 
@@ -214,6 +228,27 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
         guard increaseContrast else { return base }
         let labelTarget: SRGBColor = isDark ? .white : .black
         return base.blended(toward: labelTarget, fraction: 0.20)
+    }
+
+    /// Resolves the text-safe accent sRGB colour for `isDark`, or `nil` when even the
+    /// palette's darkest stop is below 4.5:1 (caller should use `Colors.label`).
+    /// This branch serves a palette whose stops fall outside the band, so a tint-only
+    /// accent still yields readable text.
+    public func resolvedTextAccentSRGB(isDark: Bool, increaseContrast: Bool) -> SRGBColor? {
+        let derived = isDark ? darkAccent : lightAccent
+        let background: SRGBColor = isDark ? .darkWindowBackground : .lightWindowBackground
+        let candidate: SRGBColor
+        if derived.meetsTextContrast {
+            candidate = derived.stop
+        } else if let darkest = stops.min(by: { $0.relativeLuminance < $1.relativeLuminance }),
+                  darkest.contrastRatio(against: background) >= DerivedAccent.minContrastBand {
+            candidate = darkest
+        } else {
+            return nil
+        }
+        guard increaseContrast else { return candidate }
+        let labelTarget: SRGBColor = isDark ? .white : .black
+        return candidate.blended(toward: labelTarget, fraction: 0.20)
     }
 }
 

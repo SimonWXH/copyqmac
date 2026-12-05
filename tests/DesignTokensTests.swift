@@ -262,21 +262,47 @@ func registerDesignTokensTests() {
         }
     }
 
-    TestRunner.add("selection fill resolves 14 percent light and 20 percent dark alpha") {
+    TestRunner.add("tint-only text accent falls back to darkest stop or nil when under 4.5:1") {
+        let moonHaze = try unwrap(ThemePalettes.palette(for: .moonHaze))
+        expectEqual(moonHaze.resolvedTextAccentSRGB(isDark: false, increaseContrast: false)?.hex, "#232836")
+
+        let persimmonHaze = try unwrap(ThemePalettes.palette(for: .persimmonHaze))
+        expectNil(persimmonHaze.resolvedTextAccentSRGB(isDark: false, increaseContrast: false))
+        expectEqual(persimmonHaze.resolvedTextAccentSRGB(isDark: true, increaseContrast: false)?.hex, "#E0A68F")
+    }
+
+    TestRunner.add("selection fill resolves expected alpha for active and inactive windows") {
         let aqua = try unwrap(NSAppearance(named: .aqua))
         let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
 
-        let lightFill = DesignTokens.Colors.selectionFillNSColor(
+        let lightActive = DesignTokens.Colors.selectionFillNSColor(
             for: .indigoHour,
             appearance: aqua,
-            increaseContrast: false
+            increaseContrast: false,
+            isEmphasized: true
         )
-        let darkFill = DesignTokens.Colors.selectionFillNSColor(
+        let lightInactive = DesignTokens.Colors.selectionFillNSColor(
+            for: .indigoHour,
+            appearance: aqua,
+            increaseContrast: false,
+            isEmphasized: false
+        )
+        expectEqual(Double(lightActive.alphaComponent), 0.14, accuracy: 0.005)
+        expectEqual(Double(lightInactive.alphaComponent), 0.07, accuracy: 0.005)
+
+        let darkActive = DesignTokens.Colors.selectionFillNSColor(
             for: .indigoHour,
             appearance: darkAqua,
-            increaseContrast: false
+            increaseContrast: false,
+            isEmphasized: true
         )
-        expectEqual(Double(lightFill.alphaComponent), 0.14, accuracy: 0.005)
-        expectEqual(Double(darkFill.alphaComponent), 0.20, accuracy: 0.005)
+        let darkInactive = DesignTokens.Colors.selectionFillNSColor(
+            for: .indigoHour,
+            appearance: darkAqua,
+            increaseContrast: false,
+            isEmphasized: false
+        )
+        expectEqual(Double(darkActive.alphaComponent), 0.20, accuracy: 0.005)
+        expectEqual(Double(darkInactive.alphaComponent), 0.10, accuracy: 0.005)
     }
 }

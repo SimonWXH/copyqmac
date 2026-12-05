@@ -126,7 +126,8 @@ the app; the system appearance still decides light or dark.
   when even that stop is under 4.5:1.
 - **Selection fill and border.** The list selection is the accent at 14% over
   the window background in light appearance and 20% in dark, with a 1 pt border
-  at 45% when a surface needs an explicit boundary (drop targets). Text stays
+  at 45% when a surface needs an explicit boundary (drop targets). A non-key
+  window draws the same fill halved, at 7% in light and 10% in dark. Text stays
   `label`, so selection never trades away text contrast.
 - **Increase Contrast.** Resolve the accent towards `label` by 20% while the
   system's Increase Contrast setting is on.

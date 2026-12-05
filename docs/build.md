@@ -562,8 +562,9 @@ their batch, and nothing here is in `tests/` yet:
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
 - batch 4 (PR4): the twenty-palette derivation is tested against the stop values
-  in [Design](design.md#appendix-a-the-twenty-palettes), and a palette picker
-  test covers the default following the system accent.
+  in [Design](design.md#appendix-a-the-twenty-palettes), and the theme palette
+  preference is covered by its default, tolerant-decode, and store round-trip
+  case.
 - batch 4 (PR5): the pin slot, the row's trailing padding, and the
   overlay-scroller inset are asserted at their numbers, and `Colors.pin`,
   `selectionFill`, and `selectionBorder` resolve to the theme accent.

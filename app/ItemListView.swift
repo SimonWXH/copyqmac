@@ -143,7 +143,8 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         let fill = DesignTokens.Colors.selectionFillNSColor(
             for: paletteID,
             appearance: effectiveAppearance,
-            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
+            isEmphasized: isEmphasized
         )
         fill.setFill()
         bounds.fill()
