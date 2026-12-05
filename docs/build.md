@@ -554,7 +554,8 @@ their batch, and nothing here is in `tests/` yet:
   assertion that `windowLayout` is written back unchanged and never read, and
   that `windowLayoutChoice` is never written; the settings window offers no
   layout control in either language; the tab move wording loses its top-tabs
-  variant.
+  variant; and the two-line Layout A wrapping case
+  (`tests/ItemTextWrappingTests.swift:75`) is retired with that arrangement.
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
 - batch 4 (PR4): the twenty-palette derivation is tested against the stop values

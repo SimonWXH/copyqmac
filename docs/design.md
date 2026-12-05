@@ -234,11 +234,13 @@ control in General lands in batch 4 (PR4).
 
 ## Motion
 
-- No animation for interactions people repeat many times a day: the sidebar
-  selection, the pin appearing, row height changes, tab switching, and hover
-  feedback are instant. The system's own highlight is the feedback.
-- Pressed buttons use `Motion.pressScale` 0.97 and `pressDuration` 0.08; hover
-  uses `hoverDuration` 0.12.
+- No animation for the state changes people repeat dozens of times a day: the
+  sidebar selection, the pin appearing, row height changes, and tab switching are
+  instant. The system's own highlight is the feedback.
+- Hover keeps `Motion.hoverDuration` 0.12: a pointer crossing a row is a soft
+  state change rather than an action the user is committing to, so it may ease
+  in instead of snapping.
+- Pressed buttons use `Motion.pressScale` 0.97 and `pressDuration` 0.08.
 - Drag targets use static outlines, never pulsing or scaling.
 - Tooltips keep the system's timing; the app does not invent a delay.
 
