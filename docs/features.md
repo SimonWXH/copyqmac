@@ -275,7 +275,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   the AI-service API-key guard, and
   Shortcuts holds the summon and Paste as Plain Text shortcuts (presets or custom
   combinations, with a conflict warning); Tabs holds the capture tab, each tab's
-  icon (batch 3, PR3) and sync folder, and the one Pause Sync switch. The
+  icon and sync folder, and the one Pause Sync switch. The
   Activation group holds the five switches above, each with a note on what it
   changes.
   Appearance is chosen in Preferences ▸ General ▸ Appearance: follow the system
