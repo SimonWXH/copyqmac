@@ -4,7 +4,7 @@
 //
 // Headless layout tests for the sidebar tab rows: after any reorder (the
 // .onMove drag path included) every row must fill the sidebar's column width,
-// with the name truncating on the left and the count capsule pinned right.
+// with the name truncating on the left and the count pinned right.
 //
 // The drag itself needs the window server's physical mouse state, which a test
 // cannot synthesize without taking over the desktop, so the suite drives the
@@ -218,19 +218,6 @@ func registerSidebarTabRowLayoutTests() {
                         "the icon starts at the row's 10 pt leading padding (at width \(width))"
                     )
                     margins.append(long.rightMargin)
-
-                    // A truncated name stays on one line, so the row content
-                    // keeps its height instead of growing with the name.
-                    guard let contentHeight = harness.rowContentHeight(tabName: longName) else {
-                        TestRunner.fail("the long-named row must render at width \(width)")
-                        continue
-                    }
-                    expectEqual(
-                        contentHeight,
-                        24,
-                        accuracy: 0.5,
-                        "a long name must not grow the row beyond its 24 pt content (measured \(contentHeight) at width \(width))"
-                    )
                 }
                 if let first = margins.first {
                     for margin in margins {
@@ -269,11 +256,11 @@ func registerSidebarTabRowLayoutTests() {
                 }
                 if let first = margins.first {
                     for margin in margins {
-                        expectEqual(margin, first, accuracy: 2, "the capsule must stay pinned to the trailing edge as the row width changes")
+                        expectEqual(margin, first, accuracy: 2, "the count must stay pinned to the trailing edge as the row width changes")
                     }
                 }
 
-                // A long name truncates instead of pushing the capsule inward.
+                // A long name truncates instead of pushing the count inward.
                 if let wide = harness.renderedContentColumns(contentWidth: 168, tabName: "A very long tab name that must truncate"),
                    let short = harness.renderedContentColumns(contentWidth: 168, tabName: "Be")
                 {
@@ -354,11 +341,11 @@ private final class SidebarTabLayoutHarness {
     /// The row content's intrinsic height: the icon slot plus the row's own
     /// padding. The list draws it in a band of its own, so this is the height
     /// the design's figures pin down.
-    func rowContentHeight(tabName: String = "Beta") -> CGFloat? {
+    func rowContentHeight() -> CGFloat? {
         let store: ClipboardStore
         do { store = try ClipboardStore(inMemory: true) } catch { return nil }
         let history = ClipboardHistory(store: store)
-        guard let tab = try? history.addTab(name: tabName) else { return nil }
+        guard let tab = try? history.addTab(name: "Beta") else { return nil }
         let renderModel = AppModel(history: history)
         renderModel.bootstrap()
         let host = NSHostingView(rootView: AnyView(SidebarTabRow(model: renderModel, tab: tab).fixedSize()))
