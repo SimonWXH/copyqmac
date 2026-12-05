@@ -566,8 +566,8 @@ their batch, and nothing here is in `tests/` yet:
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font
 picker, sync folder field, divider drag, shipped-layout window render, sidebar
-tab row layout, settings picker, and appearance tests create a window, so those
-need a window server. See [Architecture](architecture.md#layers) for
+tab row layout, and appearance tests create a window, so those need a window
+server. See [Architecture](architecture.md#layers) for
 the core/app boundary that keeps the rest of the suite independent of the app:
 
 ```sh
