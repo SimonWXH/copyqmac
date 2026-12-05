@@ -634,26 +634,30 @@ blocked capture can still be pasted straight away.
 
 ### Removing an item's styling
 
-"Remove Item Style" in the row context menu and the Item menu of a text item is a one-way content
-operation, not a view toggle. It appears only for an entry that carries a text
-payload plus at least one formatting carrier, which is the set the code already
-owns: `PasteboardTypes.htmlTypes` and `PasteboardTypes.rtfTypes`
-(`core/ClipboardModel.swift:367-368`), plus the RTFD and webarchive spellings real
-captures carry (`public.rtfd`, `com.apple.flat-rtfd`, `public.webarchive`,
-`com.apple.webarchive`). That set covers an entry carrying `text/html` from an
-Electron app, not only Apple's `public.html`. It removes only those formatting
-carriers. It never removes a non-formatting payload: an image, a file URL, or
-anything else stays. It is applied per entry, so selection members without a
-formatting carrier are skipped rather than emptied, and an entry can never be
-left with zero payloads. Every kept payload still renders and still pastes;
-"plain text only" holds only for entries whose remaining payloads are all
-text. It asks for no confirmation because the formatting carriers are
-deliberately discarded, not hidden, and it is not recoverable from the app. A
-styled entry whose tab has a sync folder has its group rewritten on the same
-path as an edit, so the other machine adopts the unstyled item instead of
-seeing a deletion and a new capture. The change is a content edit, so the
-fingerprint, the full-text index, and the row heights are recomputed exactly as
-they are after saving an edit.
+"Remove Item Style" in the row context menu and the Item menu of a text item is
+a one-way content operation, not a view toggle. It appears only for an entry
+that carries a text payload plus at least one formatting carrier, which is
+exactly the set `PasteboardTypes.formattingTypes` owns: the HTML
+(`public.html`, `NSHTMLPboardType`, `text/html`), RTF (`public.rtf`,
+`NSRTFPboardType`, `text/rtf`), RTFD (`public.rtfd`, `com.apple.flat-rtfd`), and
+webarchive (`public.webarchive`, `com.apple.webarchive`) spellings real captures
+carry. That set covers an entry carrying `text/html` from an Electron app, not
+only Apple's `public.html`. The row menu offers the command only from a row that
+qualifies itself, so a plain row inside a mixed selection never becomes a way to
+strip another row's formatting, and clicking a qualifying row applies the same
+per-entry removal to the selection; the Item menu offers it whenever any
+selected entry qualifies. It removes only those formatting carriers. It never
+removes a non-formatting payload: an image, a file URL, or anything else stays.
+It is applied per entry, so selection members without a formatting carrier are
+skipped rather than emptied, and an entry can never be left with zero payloads.
+Every kept payload still renders and still pastes; "plain text only" holds only
+for entries whose remaining payloads are all text. It asks for no confirmation
+because the formatting carriers are deliberately discarded, not hidden, and it
+is not recoverable from the app. A styled entry whose tab has a sync folder has
+its group rewritten on the same path as an edit, so the other machine adopts
+the unstyled item instead of seeing a deletion and a new capture. The change is
+a content edit, so the fingerprint, the full-text index, and the row heights are
+recomputed exactly as they are after saving an edit.
 
 ## Fonts
 

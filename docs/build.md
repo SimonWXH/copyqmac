@@ -275,6 +275,15 @@ Tools. `tests/` contains a small assertion harness and the suites:
   and paste, the paste guard (a picture beside text, a file reference), and a
   payload that names an uninstalled font staying editable because fonts are
   otherwise not validated
+- removing an item's style: every formatting spelling (HTML, RTF, RTFD, and
+  webarchive, legacy and MIME) dropped while the plain text, the search body,
+  the fingerprint, and a non-formatting image payload survive, a
+  formatting-only entry refused so no entry is left with zero payloads, the Item
+  menu and the row context menu offering the command only for a text entry with
+  a formatting carrier and hiding it otherwise, a mixed selection skipping its
+  non-qualifying members, a plain row inside that selection stripping nothing,
+  and a sync group rewritten under the same stem so CopyQ reads it back as
+  plain text, including converging after sync resumes
 - entry context and status menus: row context menu (New Item, Edit Item, Activate,
   Copy, Pin/Unpin, Remove with key equivalents), empty-area table menu, and
   status menu items sharing the same action routing and validation rules
@@ -571,10 +580,6 @@ their batch, and nothing here is in `tests/` yet:
   list, and the status item swaps `clipboard` for `clipboard.fill`.
 - batch 5 (PR7): `⌃⇥` cycles with a wrap, keeps the filter, and starts a fresh
   selection in the new tab.
-- batch 6 (PR8): Remove Item Style keeps the plain-text payload and drops only
-  the formatting carriers, appears only for styled text entries, skips a
-  selected entry without a formatting carrier, never leaves an entry empty, and
-  rewrites the sync group under the same stem.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

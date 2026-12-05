@@ -146,15 +146,15 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   and via an empty-tab affordance) adds typed text to the current tab. Both
   Edit Item and New Item write to the tab's sync folder when it has one.
 - **Remove item style.** A rich-text entry's row context menu and the Item menu
-  offer "Remove Item Style", which drops the entry's formatting: it
-  appears only for an entry that carries a text payload plus at least one
-  formatting carrier, the set the code already owns as `PasteboardTypes.htmlTypes`
-  and `PasteboardTypes.rtfTypes` plus the RTFD and webarchive spellings real
-  captures carry; it removes only those formatting carriers and never a
-  non-formatting payload such as an image or a file URL, so no entry is left
-  empty. It is applied per entry, so a selected entry without a formatting
-  carrier is skipped rather than emptied, and no confirmation is asked because
-  the formatting carriers are deliberately discarded, not hidden. Every kept
+  offer "Remove Item Style", which drops the entry's formatting. It appears
+  only for an entry that carries a text payload plus at least one formatting
+  carrier (HTML, RTF, RTFD, or webarchive; see
+  [Architecture](architecture.md#removing-an-items-styling) for the exact type
+  set); it removes only those formatting carriers and never a non-formatting
+  payload such as an image or a file URL, so no entry is left empty. It is
+  applied per entry, so a selected entry without a formatting carrier is
+  skipped rather than emptied, and no confirmation is asked because the
+  formatting carriers are deliberately discarded, not hidden. Every kept
   payload still renders and still pastes, so the row and paste-back show plain
   text only when the remaining payloads are all text. In a tab with a sync
   folder the entry's files are rewritten under the same stem, so the other
