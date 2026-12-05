@@ -260,7 +260,7 @@ final class AppModel: ObservableObject {
     ///
     /// Selection is a separate observable object, not a `@Published` property
     /// of this model, so a click or an arrow key publishes only the selection.
-    /// Everything that observes `AppModel` - the row hierarchy, the tab strip,
+    /// Everything that observes `AppModel` - the row hierarchy, the sidebar,
     /// the preview data - is left alone.
     let selection = SelectionState()
     /// Precomputed, layout-ready rows. They are rebuilt when the visible entries
@@ -1918,7 +1918,7 @@ final class AppModel: ObservableObject {
         reload()
     }
 
-    /// Changes one History ▸ Activation switch. The switches are stored
+    /// Changes one General ▸ Activation switch. The switches are stored
     /// together with the other preferences, so the change survives a relaunch.
     func setActivation(_ transform: (inout ActivationOptions) -> Void) {
         updatePreferences { preferences in

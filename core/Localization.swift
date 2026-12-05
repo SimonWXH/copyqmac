@@ -100,8 +100,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuTabsNewTab
     case menuTabsRenameTab
     case menuTabsRemoveTab
-    case menuTabsMoveTabLeft
-    case menuTabsMoveTabRight
     case menuTabsMoveTabUp
     case menuTabsMoveTabDown
     case menuTabsUseAsCaptureTab
@@ -151,7 +149,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsWindowTitle
 
     // Settings Window: Tab items
-    case settingsTabHistory
+    case settingsTabGeneral
     case settingsTabTabs
     case settingsTabIgnoredApps
     case settingsTabShortcut
@@ -163,10 +161,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsThemeLight
     case settingsThemeDark
     case settingsThemeDetail
-    case settingsWindowLayoutLabel
-    case settingsWindowLayoutTopTabs
-    case settingsWindowLayoutSidebarInspector
-    case settingsWindowLayoutDetail
 
     // Settings Window: Language Section
     case settingsSectionLanguage
@@ -183,7 +177,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsFontSystemOption
     case settingsFontSizeLabel
 
-    // Settings Window: History Tab
+    // Settings Window: General Tab
     case settingsMaxItemsLabel
     case settingsMaxItemsDetail
     case settingsSearchAllTabsToggle
@@ -471,21 +465,16 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case dialogHelpInformative
     case dialogFatalTitle
 
-    // Main Window: Tab strip
+    // Main Window: Sidebar tab row and toolbar
     case tabBarNewTabHelp
     case tabChipCaptureHelp
-    case tabContextMoveLeft
-    case tabContextMoveRight
     case tabContextMoveUp
     case tabContextMoveDown
     case tabContextCompareSyncFolder
     case tabContextWriteBack
 
-    // Main Window: Filter bar and empty state
+    // Main Window: Search field and empty state
     case filterItemsPlaceholder
-    case filterClearHelp
-    case filterAllTabsToggle
-    case filterSearchAllTabsHelp
     case emptyStateNoItems
     case emptyStateNoMatches
     case emptyStateCreateItem
@@ -780,10 +769,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Rename Tab\u{2026}"
         case .menuTabsRemoveTab:
             return "Remove Tab"
-        case .menuTabsMoveTabLeft:
-            return "Move Tab Left"
-        case .menuTabsMoveTabRight:
-            return "Move Tab Right"
         case .menuTabsMoveTabUp:
             return "Move Tab Up"
         case .menuTabsMoveTabDown:
@@ -864,8 +849,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "CopyQmac Preferences"
 
         // Settings Window: Tab items
-        case .settingsTabHistory:
-            return "History"
+        case .settingsTabGeneral:
+            return "General"
         case .settingsTabTabs:
             return "Tabs"
         case .settingsTabIgnoredApps:
@@ -886,14 +871,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Dark"
         case .settingsThemeDetail:
             return "Choose whether CopyQmac follows the system appearance or stays light or dark."
-        case .settingsWindowLayoutLabel:
-            return "Window layout"
-        case .settingsWindowLayoutTopTabs:
-            return "Top tabs"
-        case .settingsWindowLayoutSidebarInspector:
-            return "Sidebar + inspector"
-        case .settingsWindowLayoutDetail:
-            return "Choose between the classic top tabs layout and the sidebar with inspector layout."
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:
@@ -921,7 +898,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsFontSizeLabel:
             return "Size"
 
-        // Settings Window: History Tab
+        // Settings Window: General Tab
         case .settingsMaxItemsLabel:
             return "Maximum items in each tab"
         case .settingsMaxItemsDetail:
@@ -1457,19 +1434,15 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .dialogShortcutUnavailableInformative:
             return "%@ could not be registered, probably because another app already uses it. Choose a different shortcut in Preferences; you can still open the window from the menu-bar item."
         case .dialogHelpInformative:
-            return "%@ shows and hides this window. Everything you copy is captured into the capture tab, and activating an item (a double click, Return, or Item \u{25B8} Activate) copies it and then does whatever History \u{25B8} Activation is set to."
+            return "%@ shows and hides this window. Everything you copy is captured into the capture tab, and activating an item (a double click, Return, or Item \u{25B8} Activate) copies it and then does whatever General \u{25B8} Activation is set to."
         case .dialogFatalTitle:
             return "CopyQmac could not start"
 
-        // Main Window: Tab strip
+        // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "New tab"
         case .tabChipCaptureHelp:
             return "Captures on this machine are written here"
-        case .tabContextMoveLeft:
-            return "Move Left"
-        case .tabContextMoveRight:
-            return "Move Right"
         case .tabContextMoveUp:
             return "Move Up"
         case .tabContextMoveDown:
@@ -1479,15 +1452,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .tabContextWriteBack:
             return "Write Local Items to Sync Folder\u{2026}"
 
-        // Main Window: Filter bar and empty state
+        // Main Window: Search field and empty state
         case .filterItemsPlaceholder:
             return "Filter items"
-        case .filterClearHelp:
-            return "Clear filter"
-        case .filterAllTabsToggle:
-            return "All tabs"
-        case .filterSearchAllTabsHelp:
-            return "Search across every tab"
         case .emptyStateNoItems:
             return "No items in this tab yet"
         case .emptyStateNoMatches:
@@ -1939,10 +1906,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "重命名标签页\u{2026}"
         case .menuTabsRemoveTab:
             return "移除标签页"
-        case .menuTabsMoveTabLeft:
-            return "向左移动标签页"
-        case .menuTabsMoveTabRight:
-            return "向右移动标签页"
         case .menuTabsMoveTabUp:
             return "上移标签页"
         case .menuTabsMoveTabDown:
@@ -2023,8 +1986,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "CopyQmac 偏好设置"
 
         // Settings Window: Tab items
-        case .settingsTabHistory:
-            return "历史记录"
+        case .settingsTabGeneral:
+            return "通用"
         case .settingsTabTabs:
             return "标签页"
         case .settingsTabIgnoredApps:
@@ -2045,14 +2008,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "深色"
         case .settingsThemeDetail:
             return "选择 CopyQmac 跟随系统外观，或固定为浅色或深色外观。"
-        case .settingsWindowLayoutLabel:
-            return "窗口布局"
-        case .settingsWindowLayoutTopTabs:
-            return "顶部标签页"
-        case .settingsWindowLayoutSidebarInspector:
-            return "侧边栏与检查器"
-        case .settingsWindowLayoutDetail:
-            return "选择经典的顶部标签页布局，或带有检查器的侧边栏布局。"
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:
@@ -2080,7 +2035,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsFontSizeLabel:
             return "字号"
 
-        // Settings Window: History Tab
+        // Settings Window: General Tab
         case .settingsMaxItemsLabel:
             return "每个标签页的最大条目数"
         case .settingsMaxItemsDetail:
@@ -2616,19 +2571,15 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .dialogShortcutUnavailableInformative:
             return "%@ 无法注册，可能是因为其他应用已在使用它。请在偏好设置中选择其他快捷键；您仍可通过菜单栏项目打开窗口。"
         case .dialogHelpInformative:
-            return "%@ 显示或隐藏此窗口。您复制的所有内容都会捕获到捕获标签页；激活条目（双击、按 Return，或选择“条目 \u{25B8} 激活”）会复制该条目，然后执行“历史记录 \u{25B8} 激活”中设置的操作。"
+            return "%@ 显示或隐藏此窗口。您复制的所有内容都会捕获到捕获标签页；激活条目（双击、按 Return，或选择“条目 \u{25B8} 激活”）会复制该条目，然后执行“通用 \u{25B8} 激活”中设置的操作。"
         case .dialogFatalTitle:
             return "CopyQmac 无法启动"
 
-        // Main Window: Tab strip
+        // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "新建标签页"
         case .tabChipCaptureHelp:
             return "此设备上的捕获内容写入此处"
-        case .tabContextMoveLeft:
-            return "向左移动"
-        case .tabContextMoveRight:
-            return "向右移动"
         case .tabContextMoveUp:
             return "上移"
         case .tabContextMoveDown:
@@ -2638,15 +2589,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .tabContextWriteBack:
             return "把本地内容写回同步文件夹\u{2026}"
 
-        // Main Window: Filter bar and empty state
+        // Main Window: Search field and empty state
         case .filterItemsPlaceholder:
             return "筛选条目"
-        case .filterClearHelp:
-            return "清除筛选"
-        case .filterAllTabsToggle:
-            return "所有标签页"
-        case .filterSearchAllTabsHelp:
-            return "在所有标签页中搜索"
         case .emptyStateNoItems:
             return "此标签页尚无条目"
         case .emptyStateNoMatches:

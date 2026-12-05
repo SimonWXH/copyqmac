@@ -290,25 +290,15 @@ enum MainMenuBuilder {
         )
         removeTab.target = actions
         tabsMenu.addItem(.separator())
-        let moveBackwardKey: CatalogKey
-        let moveForwardKey: CatalogKey
-        switch actions.model.preferences.windowLayout {
-        case .layoutA:
-            moveBackwardKey = .menuTabsMoveTabLeft
-            moveForwardKey = .menuTabsMoveTabRight
-        case .layoutB:
-            moveBackwardKey = .menuTabsMoveTabUp
-            moveForwardKey = .menuTabsMoveTabDown
-        }
         let moveBackward = tabsMenu.addItem(
-            withTitle: Localization.string(moveBackwardKey, language: lang),
+            withTitle: Localization.string(.menuTabsMoveTabUp, language: lang),
             action: #selector(AppActions.moveTabLeft(_:)),
             keyEquivalent: String(UnicodeScalar(NSLeftArrowFunctionKey)!)
         )
         moveBackward.keyEquivalentModifierMask = [.command, .option]
         moveBackward.target = actions
         let moveForward = tabsMenu.addItem(
-            withTitle: Localization.string(moveForwardKey, language: lang),
+            withTitle: Localization.string(.menuTabsMoveTabDown, language: lang),
             action: #selector(AppActions.moveTabRight(_:)),
             keyEquivalent: String(UnicodeScalar(NSRightArrowFunctionKey)!)
         )

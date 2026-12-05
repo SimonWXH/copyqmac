@@ -24,7 +24,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The pasteboard type a row drag publishes alongside its standard payload.
-/// The tab strip accepts it and asks the model to move the current selection;
+/// The sidebar accepts it and asks the model to move the current selection;
 /// the payload itself only has to prove the drag came from this list.
 enum EntryDrag {
     static let identifier = "com.copyqmac.entry-ids"
@@ -159,9 +159,9 @@ struct EntryContextActions {
 
 /// Metrics governing row presentation and line limits in entry lists.
 enum EntryRowMetrics {
-    /// Default line limit for Layout A and compact single-column views.
+    /// Default line limit for compact single-column views.
     static let defaultMaxTextLines = 2
-    /// Expanded line limit for Layout B resizable item list column.
+    /// Expanded line limit for the item list column.
     static let expandedMaxTextLines = 6
 }
 
@@ -181,7 +181,7 @@ private struct EntryRowContent: View {
     /// the text actually needs, which is also what lets the table keep the row
     /// height in step with the content.
     let width: CGFloat
-    /// The font the item text draws in, from the History ▸ Fonts preference.
+    /// The font the item text draws in, from the General ▸ Fonts preference.
     /// Nil keeps the row's default body font.
     let font: NSFont?
     /// Maximum lines for primary text wrapping before truncating with an ellipsis.
@@ -345,7 +345,7 @@ struct EntryListView: NSViewRepresentable {
     /// font the list drew with before the preference existed.
     var font: NSFont? = nil
     /// Whether a single click activates the clicked row instead of only
-    /// selecting it. Comes from the History ▸ Activation preference.
+    /// selecting it. Comes from the General ▸ Activation preference.
     let singleClickActivates: Bool
     /// The interface language, used by the row help and the context menu.
     var language: AppLanguage = .english
@@ -389,7 +389,7 @@ struct EntryListView: NSViewRepresentable {
         tableView.allowsMultipleSelection = true
         tableView.focusRingType = .default
         tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
-        // Rows also drag onto the tab strip. The selection, not the row under
+        // Rows also drag onto the sidebar. The selection, not the row under
         // the pointer, is what moves, so the internal id travels with the
         // standard types attached for external drops.
         tableView.setDraggingSourceOperationMask(.copy, forLocal: true)

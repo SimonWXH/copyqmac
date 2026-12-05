@@ -1,5 +1,5 @@
 // Activation: the ordered action list every activation runs, for every
-// combination of the History ▸ Activation switches.
+// combination of the General ▸ Activation switches.
 //
 // The recorder below is the stub the acceptance asks for: it appends each step
 // as the pipeline reaches it, so a wrong order or a missing step fails the test

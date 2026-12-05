@@ -301,11 +301,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   bytes under the proposed name on an explicit queue with the provider its own
   delegate, and drag-begin attaching one promise per entry beside the internal
   id and the standard types without promising anything for file entries
-- tab move wording: the tab context menu and the Tabs menu naming each move for
-  the window layout in both languages (`Move Up`/`Move Down` in the sidebar,
-  `Move Left`/`Move Right` above the top tab strip) while the shortcuts, the
-  backward-then-forward order, and the commands themselves stay the same; batch 2
-  (PR2) drops the top-tabs variant with that arrangement
+- tab move wording: the tab context menu and the Tabs menu naming the move in
+  both languages (`Move Up`/`Move Down` in the sidebar) while the shortcuts, the
+  backward-then-forward order, and the commands themselves stay the same
 - multi-selection and bulk actions: the selection maths behind Command-click,
   Shift-click and Shift-arrow ranges, Command-A, and Escape; focus and anchor
   handling; a selection surviving refreshes and clearing on a tab change;
@@ -385,11 +383,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   inspector reads from a cached presentation (counted with the background
   full-text read and carried through the cache), and a guard that the render path
   never computes a fingerprint
-- item text wrapping: Layout B's primary text wrapping to a 6-line cap while
-  Layout A keeps 2 lines, row heights growing with each extra wrapped line and
-  returning to the compact height when the column widens again, the same height
-  in light and dark appearance, and single-line secondary metadata keeping a row
-  compact in a narrow column
+- item text wrapping: primary text wrapping to a 6-line cap, row heights
+  growing with each extra wrapped line and returning to the compact height when
+  the column widens again, the same height in light and dark appearance, and
+  single-line secondary metadata keeping a row compact in a narrow column
 - display and interaction rules that have to hold outside the GUI: file entries
   showing the file name (and being reindexed by name on upgrade), the
   Accessibility prompt policy (asked on the first untrusted attempt, never while
@@ -468,28 +465,28 @@ Tools. `tests/` contains a small assertion harness and the suites:
   localizing the rows on launch, a row materialized after a switch using the new
   wording, and localized dialog, file-panel, and Help copy including shortcut
   labels that keep modifier glyphs and translate key names; it also checks the
-  main window's filter bar, empty states, row help, content-kind badge, and
-  text-edit copy, the translated row context menu, and the report summaries and
-  notice messages that carry counts, byte sizes, file names, and system errors
+  main window's toolbar search field, empty states, row help, content-kind
+  badge, and text-edit copy, the translated row context menu, and the report
+  summaries and notice messages that carry counts, byte sizes, file names, and
+  system errors
 - appearance: the theme preference's system default, tolerant decoding (a
   stored blob without the key and an unrecognized value both keeping system),
   JSON and store round-trips, the System/Light/Dark mapping to the standard or
   Increase Contrast `NSAppearance`, and `AppearanceManager` applying a theme to
   `NSApp` and a window and clearing it again for System
-- window layout: the inspector split ratio clamp, the pointer-to-ratio mapping
-  keeping a divider drag one-for-one with the pointer from the ratio the divider
-  is drawn at (the preview growing by exactly the distance the note shrinks, the
-  two still summing to the column height, and each pane keeping its minimum),
-  the default reset, the layout preference and split ratio round-tripping through
-  the store with an unknown layout value falling back, and the shipped divider
-  view reporting drags from a window-coordinate anchor so it follows the pointer
-  while it moves itself and persisting the ratio once on release, a double-click
-  asking for the default ratio without starting a drag, and the shipped Layout B
-  window hosted with a stored `windowLayout = .layoutB`: the metadata block above
-  a split column whose preview pane, 7pt divider, and note pane fill the column,
-  and whose double-click stores and redraws the default ratio; the same view
-  hosted short enough for the 60pt pane minimum, where the drawn ratio has to
-  differ from the stored one; and the Layout B sidebar taking keyboard focus
+- window arrangement: the inspector split ratio clamp, the pointer-to-ratio
+  mapping keeping a divider drag one-for-one with the pointer from the ratio the
+  divider is drawn at (the preview growing by exactly the distance the note
+  shrinks, the two still summing to the column height, and each pane keeping its
+  minimum), the default reset, the split ratio round-tripping through the store,
+  and the shipped divider view reporting drags from a window-coordinate anchor
+  so it follows the pointer while it moves itself and persisting the ratio once on
+  release, a double-click asking for the default ratio without starting a drag,
+  and the shipped window hosted with a stored split ratio: the metadata block
+  above a split column whose preview pane, 7pt divider, and note pane fill the
+  column, and whose double-click stores and redraws the default ratio; the same
+  view hosted short enough for the 60pt pane minimum, where the drawn ratio has
+  to differ from the stored one; and the sidebar taking keyboard focus
   from a real click on a tab row, with the window's key monitor turning
   Page/Home/End into tab selection and leaving Up/Down to the list, while Return
   never pastes and Escape still reaches the window; the sidebar's tab badges read
@@ -511,29 +508,27 @@ Tools. `tests/` contains a small assertion harness and the suites:
   truncating when it cannot fit and the count capsule pinned to the trailing
   edge (batch 3, PR3 replaces the capsule with a monospaced-digit count)
 - column widths: the shared `ColumnWidthDraft`/`ColumnWidthDebouncer` rules
-  exercised against both Layout B columns (a hidden or sub-minimum measurement
-  rejected, a change within 0.5pt of the stored width ignored, a repeated or
-  sub-pixel final frame at a clamp keeping the scheduled commit, out-of-range
-  values clamped, only the latest dragged width kept, a cancel clearing the
-  pending commit, rapid drag events coalescing into one commit after the delay
-  that reaches `AppModel` and persists in the store); the `SidebarLayout` clamp
-  (160...260) and the `InspectorColumnLayout` clamp (240...560, further capped to
-  leave the item list 320pt whenever the container allows it and to hold the
-  240pt minimum below that, with a left drag widening the inspector and a right
-  drag narrowing it, and a drag starting from a container-clamped rendered width
-  moving on the first pixel), each default in `Preferences.defaultValue`, a missing
-  decode key and an out-of-range stored value both falling back to the clamped
-  width, and a store round trip and sanitization preserving the width; a hosted
-  Layout B window renders both the sidebar and inspector columns at their
-  stored widths on first layout
-- window layout switching: the default preference, a stored blob with no layout
-  information, and a legacy blob carrying the pre-control layout field all resolving
-  to Layout B while that legacy field is left unchanged on re-encode; a layout
-  chosen under the new key surviving an encode/decode round trip and the store, the
-  settings Window layout control writing the chosen layout through its binding when
-  its segments are clicked, the control's copy in both languages, a hosted main
-  window swapping its rendered arrangement when the preference flips, and the active
-  tab, selection, and unfiltered list state surviving a switch at the model level
+  exercised against both the sidebar and inspector columns (a hidden or
+  sub-minimum measurement rejected, a change within 0.5pt of the stored width
+  ignored, a repeated or sub-pixel final frame at a clamp keeping the scheduled
+  commit, out-of-range values clamped, only the latest dragged width kept, a
+  cancel clearing the pending commit, rapid drag events coalescing into one
+  commit after the delay that reaches `AppModel` and persists in the store); the
+  `SidebarLayout` clamp (160...260) and the `InspectorColumnLayout` clamp
+  (240...560, further capped to leave the item list 320pt whenever the container
+  allows it and to hold the 240pt minimum below that, with a left drag widening
+  the inspector and a right drag narrowing it, and a drag starting from a
+  container-clamped rendered width moving on the first pixel), each default in
+  `Preferences.defaultValue`, a missing decode key and an out-of-range stored
+  value both falling back to the clamped width, and a store round trip and
+  sanitization preserving the width; a hosted window renders both the sidebar
+  and inspector columns at their stored widths on first layout
+- layout preference: a legacy blob carrying the pre-control `windowLayout` field
+  keeping it unchanged on re-encode, a blob with no legacy field not gaining
+  one, and an older `windowLayoutChoice` value being ignored and dropped on
+  encode; the first settings pane is General with the gearshape icon in both
+  languages, and a stored `history` selection opens General while any other
+  stored pane is restored
 - bundle resource validation: the assertion script
   (`tools/assert-bundle-resources.sh`) run against temporary bundles, accepting
   resources that match the source tree, and failing loudly with the offending
@@ -558,16 +553,6 @@ their batch, and nothing here is in `tests/` yet:
 - batch 1 (PR1): an entry drag beginning on an unselected row selects that row
   before the move, and a move to another tab clears the moved entry's pin while a
   move inside the tab keeps it.
-- batch 2 (PR2): the picker and decode cases in `WindowLayoutTests` are
-  retired (the settings control, the `windowLayoutChoice` round trip, and the
-  rendered-arrangement swap), while the suite's retained coverage survives - the
-  inspector split, the sidebar keyboard surface, the tab counts, the sidebar
-  toggle and its Control-Command-S equivalent, the column widths, and the window
-  title. The `windowLayout`-write-back assertion moves into that surviving
-  suite, next to the assertion that `windowLayoutChoice` is never written. The
-  settings window offers no layout control in either language; the tab move
-  wording loses its top-tabs variant; and the two-line Layout A wrapping case
-  (`tests/ItemTextWrappingTests.swift:75`) is retired with that arrangement.
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.
 - batch 4 (PR4): the twenty-palette derivation is tested against the stop values
@@ -584,8 +569,8 @@ their batch, and nothing here is in `tests/` yet:
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font
 picker, sync folder field, divider drag, shipped-layout window render, sidebar
-tab row layout, settings picker, and appearance tests create a window, so those
-need a window server. See [Architecture](architecture.md#layers) for
+tab row layout, and appearance tests create a window, so those need a window
+server. See [Architecture](architecture.md#layers) for
 the core/app boundary that keeps the rest of the suite independent of the app:
 
 ```sh
@@ -666,8 +651,8 @@ terminal once; without it, `screencapture` fails with "could not create image
 from display".
 
 Automated UI verification without a screenshot uses the Accessibility API;
-`osascript` with System Events can read the window tree, click tab chips, trigger
-menu items, and type into the filter and note field.
+`osascript` with System Events can read the window tree, click sidebar rows,
+trigger menu items, and type into the search and note field.
 
 Automatic paste-back needs Accessibility permission for `CopyQmac.app`; the app
 asks for it on the first paste attempt and is listed in System Settings ▸ Privacy

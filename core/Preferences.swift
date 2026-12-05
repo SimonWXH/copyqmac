@@ -71,13 +71,7 @@ public enum AppTheme: String, Codable, CaseIterable, Sendable {
     case dark
 }
 
-/// The window layout arrangement.
-public enum WindowLayout: String, Codable, CaseIterable, Sendable {
-    case layoutA = "layoutA"
-    case layoutB = "layoutB"
-}
-
-/// Geometry and clamping logic for the inspector split divider in Layout B.
+/// Geometry and clamping logic for the inspector split divider.
 public enum InspectorSplitLayout {
     public static let defaultRatio: Double = 0.55
     public static let minRatio: Double = 0.20
@@ -268,16 +262,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// default writing family at the chosen size, because its text has to stay
     /// writable into the payload.
     public var editorFont: FontPreference
-    /// Window layout arrangement. Defaults to Layout B (sidebar + inspector).
-    public var windowLayout: WindowLayout
     /// The old `windowLayout` field, carried through unchanged so a rewritten
     /// blob neither loses nor rewrites it. It never describes a choice.
     private var legacyWindowLayout: String?
     /// Ratio of the inspector height allocated to the preview pane (0.20...0.80). Defaults to 0.55.
     public var inspectorSplitRatio: Double
-    /// Width of the sidebar column in Layout B (160...260 pt). Defaults to 200.
+    /// Width of the sidebar column (160...260 pt). Defaults to 200.
     public var sidebarWidth: Double
-    /// Width of the inspector column in Layout B (240...560 pt). Defaults to 280.
+    /// Width of the inspector column (240...560 pt). Defaults to 280.
     public var inspectorColumnWidth: Double
 
     private enum CodingKeys: String, CodingKey {
@@ -297,7 +289,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         case theme
         case itemListFont
         case editorFont
-        case windowLayout = "windowLayoutChoice"
         case inspectorSplitRatio
         case sidebarWidth
         case inspectorColumnWidth
@@ -323,7 +314,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         theme: .system,
         itemListFont: .defaultValue,
         editorFont: .defaultValue,
-        windowLayout: .layoutB,
         inspectorSplitRatio: InspectorSplitLayout.defaultRatio,
         sidebarWidth: SidebarLayout.defaultWidth,
         inspectorColumnWidth: InspectorColumnLayout.defaultWidth
@@ -346,7 +336,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         theme: AppTheme = .system,
         itemListFont: FontPreference = .defaultValue,
         editorFont: FontPreference = .defaultValue,
-        windowLayout: WindowLayout = .layoutB,
         inspectorSplitRatio: Double = InspectorSplitLayout.defaultRatio,
         sidebarWidth: Double = SidebarLayout.defaultWidth,
         inspectorColumnWidth: Double = InspectorColumnLayout.defaultWidth
@@ -367,7 +356,6 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.theme = theme
         self.itemListFont = itemListFont
         self.editorFont = editorFont
-        self.windowLayout = windowLayout
         self.inspectorSplitRatio = InspectorSplitLayout.clampRatio(inspectorSplitRatio)
         self.sidebarWidth = SidebarLayout.clampWidth(sidebarWidth)
         self.inspectorColumnWidth = InspectorColumnLayout.clampWidth(inspectorColumnWidth)
@@ -406,8 +394,6 @@ public struct Preferences: Codable, Equatable, Sendable {
             ?? fallback.itemListFont
         editorFont = (try? container.decode(FontPreference.self, forKey: .editorFont))
             ?? fallback.editorFont
-        windowLayout = (try? container.decode(String.self, forKey: .windowLayout))
-            .flatMap(WindowLayout.init(rawValue:)) ?? fallback.windowLayout
         legacyWindowLayout = try? container.decode(String.self, forKey: .legacyWindowLayout)
         inspectorSplitRatio = InspectorSplitLayout.clampRatio(
             (try? container.decode(Double.self, forKey: .inspectorSplitRatio))
