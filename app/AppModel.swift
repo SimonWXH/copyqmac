@@ -2220,27 +2220,16 @@ final class AppModel: ObservableObject {
         if let cached = richTextCache.presentation(for: entry.id) {
             return cached
         }
-        if failedRichTextIDs.contains(entry.id) {
-            return nil
-        }
-        guard RichTextBuilder.hasRichFlavour(entry.flavours) else {
-            return nil
-        }
-        if entry.id == selectedEntryID {
-            return parseRichText(for: entry)
-        } else {
-            requestRichText(for: entry)
-            return nil
-        }
+        requestRichText(for: entry)
+        return nil
     }
 
-    @discardableResult
-    private func parseRichText(for entry: ClipboardEntry) -> RichTextPresentation? {
-        if let cached = richTextCache.presentation(for: entry.id) {
-            return cached
+    private func parseRichText(for entry: ClipboardEntry) {
+        if richTextCache.presentation(for: entry.id) != nil {
+            return
         }
         if failedRichTextIDs.contains(entry.id) {
-            return nil
+            return
         }
         pendingRichTextIDs.removeAll { $0 == entry.id }
         let parsed = RichTextBuilder.parse(from: entry.flavours, appearance: richTextAppearance)
@@ -2252,7 +2241,6 @@ final class AppModel: ObservableObject {
         }
         refreshRow(entry.id)
         presentationRevision &+= 1
-        return parsed?.presentation
     }
 
     private func requestRichText(for entry: ClipboardEntry) {
@@ -2261,10 +2249,6 @@ final class AppModel: ObservableObject {
               !failedRichTextIDs.contains(entry.id),
               !pendingRichTextIDs.contains(entry.id)
         else { return }
-        if entry.id == selectedEntryID {
-            parseRichText(for: entry)
-            return
-        }
         pendingRichTextIDs.append(entry.id)
         scheduleRichTextBatch()
     }
