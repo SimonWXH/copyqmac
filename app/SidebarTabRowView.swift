@@ -80,7 +80,7 @@ struct SidebarTabRow: View {
             .allowsHitTesting(false)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(Self.accessibilityLabel(for: tab, language: lang)))
+        .accessibilityLabel(Text(Self.accessibilityLabel(for: tab, count: count, language: lang)))
         .onTapGesture {
             model.selectTab(tab.id)
             model.setSidebarFocused(true)
@@ -111,7 +111,7 @@ struct SidebarTabRow: View {
                 get: { tab.isDefault },
                 set: { _ in model.setCaptureTab(tab) }
             )) {
-                Text(Self.captureMenuItemTitle(language: lang))
+                Text(titles.useAsCaptureTab)
             }
             .disabled(tab.isDefault)
             Divider()
@@ -131,16 +131,13 @@ struct SidebarTabRow: View {
         }
     }
 
-    /// The title of the row's "Use as Capture Tab" menu item, whose checked
-    /// state carries the capture state on its own.
-    static func captureMenuItemTitle(language: AppLanguage) -> String {
-        Localization.string(.menuTabsUseAsCaptureTab, language: language)
-    }
-
-    /// What VoiceOver reads for the row: the tab name, plus the capture state
-    /// that a colour or the tab's own icon may not convey.
-    static func accessibilityLabel(for tab: ClipboardTab, language: AppLanguage) -> String {
-        guard tab.isDefault else { return tab.name }
-        return Localization.format(.tabRowCaptureAccessibilityLabel, language: language, tab.name)
+    /// What VoiceOver reads for the row: the tab name and entry count, plus the
+    /// capture state that a colour or the tab's own icon may not convey.
+    static func accessibilityLabel(for tab: ClipboardTab, count: Int, language: AppLanguage) -> String {
+        let countText = Localization.itemCount(count, language: language)
+        guard tab.isDefault else {
+            return Localization.format(.tabRowAccessibilityLabel, language: language, tab.name, countText)
+        }
+        return Localization.format(.tabRowCaptureAccessibilityLabel, language: language, tab.name, countText)
     }
 }

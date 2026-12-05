@@ -282,41 +282,28 @@ func registerSidebarTabIconTests() {
         expectEqual(try store.tab(id: updated.id)?.resolvedIconName, "bookmark", "the migrated column stores an icon")
     }
 
-    TestRunner.add("the sidebar row names itself capture tab for the capture tab and by name otherwise") {
+    TestRunner.add("the sidebar row reads its name, entry count, and capture state") {
         let capture = ClipboardTab(name: "Inbox", isDefault: true)
         let other = ClipboardTab(name: "Reading")
         expectEqual(
-            SidebarTabRow.accessibilityLabel(for: capture, language: .english),
-            "Inbox, capture tab",
+            SidebarTabRow.accessibilityLabel(for: capture, count: 0, language: .english),
+            "Inbox, 0 items, capture tab",
             "the capture row says so in its accessibility label"
         )
         expectEqual(
-            SidebarTabRow.accessibilityLabel(for: other, language: .english),
-            "Reading",
-            "an ordinary row is read by its name alone"
+            SidebarTabRow.accessibilityLabel(for: other, count: 1, language: .english),
+            "Reading, 1 item",
+            "an ordinary row is read by its name and its singular count"
         )
         expectEqual(
-            SidebarTabRow.accessibilityLabel(for: capture, language: .simplifiedChinese),
-            "Inbox，捕获标签页",
-            "the capture state is localized"
-        )
-    }
-
-    TestRunner.add("the row's capture menu item says it is the capture tab without colour") {
-        let capture = ClipboardTab(name: "Inbox", isDefault: true)
-        let other = ClipboardTab(name: "Reading")
-        expectEqual(
-            SidebarTabRow.captureMenuItemTitle(language: .english),
-            "Use as Capture Tab",
-            "the menu item keeps its label"
+            SidebarTabRow.accessibilityLabel(for: other, count: 12, language: .english),
+            "Reading, 12 items",
+            "the entry count is part of what VoiceOver reads"
         )
         expectEqual(
-            SidebarTabRow.captureMenuItemTitle(language: .simplifiedChinese),
-            "用作捕获标签页",
-            "the menu item is localized"
+            SidebarTabRow.accessibilityLabel(for: capture, count: 12, language: .simplifiedChinese),
+            "Inbox，12 个条目，捕获标签页",
+            "the count and the capture state are localized"
         )
-        // The checked state is the capture state: only the capture tab is on.
-        expect(capture.isDefault, "the capture tab's menu item reads as checked")
-        expect(!other.isDefault, "another tab's menu item reads as unchecked")
     }
 }

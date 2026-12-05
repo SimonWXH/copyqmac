@@ -556,8 +556,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   an unknown symbol falling back to `tray`, choosing the default changing
   nothing else, an icon never creating a file in the tab's sync folder, a
   version-9 database without the icon column migrating to version 10 and reading
-  as the default icon, and the row's capture-tab accessibility label and
-  capture menu item in both languages
+  as the default icon, and the row's accessibility label carrying its name,
+  entry count, and capture state in both languages
 - column widths: the shared `ColumnWidthDraft`/`ColumnWidthDebouncer` rules
   exercised against both the sidebar and inspector columns (a hidden or
   sub-minimum measurement rejected, a change within 0.5pt of the stored width
