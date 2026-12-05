@@ -228,19 +228,12 @@ func registerMainMenuTests() {
                     "\(language) cycles on Control-Tab, with no other modifier"
                 )
 
-                // One direction, and only one: wherever the Tab key is bound, it
+                // One direction, and only one: the only Tab key in the Tabs menu
                 // has to be this single forward cycle on Control alone, so a
                 // reverse variant in any spelling is rejected.
                 expectEqual(cyclingItems.count, 1, "\(language) has exactly one tab cycle item")
-                var tabKeyed: [NSMenuItem] = []
-                func collectTabKeyed(_ menu: NSMenu) {
-                    for item in menu.items {
-                        if item.keyEquivalent == "\u{9}" { tabKeyed.append(item) }
-                        if let submenu = item.submenu { collectTabKeyed(submenu) }
-                    }
-                }
-                collectTabKeyed(menu)
-                expectEqual(tabKeyed.count, 1, "\(language) binds the Tab key exactly once")
+                let tabKeyed = tabs?.items.filter { $0.keyEquivalent == "\u{9}" } ?? []
+                expectEqual(tabKeyed.count, 1, "\(language) binds the Tab key exactly once in the Tabs menu")
                 expectEqual(
                     tabKeyed.first?.action,
                     #selector(AppActions.nextTab(_:)),

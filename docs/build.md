@@ -308,8 +308,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   both languages (`Move Up`/`Move Down` in the sidebar) while the shortcuts, the
   backward-then-forward order, and the commands themselves stay the same
 - tab cycling: `⌃⇥` as the Tabs menu's Next Tab item in both languages, carried
-  by the Tab key on Control alone and the only Tab binding anywhere in the main
-  menu; AppKit's own key-equivalent dispatch walking the tabs forward and
+  by the Tab key on Control alone and the only Tab binding in the Tabs menu;
+  AppKit's own key-equivalent dispatch walking the tabs forward and
   wrapping at the last one while Shift-Control-Tab resolves to nothing; the
   model refusing to cycle with a single tab; the window's key monitor leaving
   Control-Tab out of both the list keys and the type-to-search text so the menu
