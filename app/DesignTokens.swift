@@ -1,5 +1,6 @@
-// Design tokens: semantic colours, surfaces, control metrics, spacing scale,
-// radius hierarchy, typography, motion, and the shared hover button style.
+// Design tokens: semantic colours (including the resolved theme accent), surfaces,
+// control metrics, spacing scale, radius hierarchy, typography, motion, and the
+// shared hover button style.
 
 import AppKit
 import SwiftUI
@@ -12,8 +13,77 @@ public enum DesignTokens {
         public static let label = Color.primary
         /// Window background surface colour.
         public static let windowBackground = Color(nsColor: .windowBackgroundColor)
-        /// System accent and selection colour.
-        public static let selection = Color.accentColor
+        /// Active accent palette ID. Updated by `AppearanceManager` when preferences change.
+        public static var activePaletteID: ThemePaletteID = .system
+
+        /// Dynamic NSColor for the resolved theme accent (or system control accent).
+        public static let selectionNSColor = NSColor(name: nil) { appearance in
+            resolvedAccentNSColor(
+                for: activePaletteID,
+                appearance: appearance,
+                increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            )
+        }
+
+        /// System accent and selection colour, or the active palette's derived accent.
+        public static var selection: Color {
+            guard activePaletteID != .system else { return Color.accentColor }
+            return Color(nsColor: selectionNSColor)
+        }
+
+        /// Resolves the flat accent `NSColor` for a palette, appearance, and Increase Contrast state.
+        public static func resolvedAccentNSColor(
+            for paletteID: ThemePaletteID,
+            appearance: NSAppearance,
+            increaseContrast: Bool
+        ) -> NSColor {
+            guard let palette = ThemePalettes.palette(for: paletteID) else {
+                var resolved: NSColor = .controlAccentColor
+                appearance.performAsCurrentDrawingAppearance {
+                    resolved = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .controlAccentColor
+                }
+                return resolved
+            }
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return palette.resolvedAccentSRGB(isDark: isDark, increaseContrast: increaseContrast).nsColor
+        }
+
+        /// Resolves the list-row selection fill `NSColor` (14% light / 20% dark when emphasized,
+        /// dimmed to 7% light / 10% dark when the window or list is inactive).
+        public static func selectionFillNSColor(
+            for paletteID: ThemePaletteID,
+            appearance: NSAppearance,
+            increaseContrast: Bool,
+            isEmphasized: Bool
+        ) -> NSColor {
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let alpha: CGFloat
+            if isEmphasized {
+                alpha = isDark ? 0.20 : 0.14
+            } else {
+                alpha = isDark ? 0.10 : 0.07
+            }
+            return resolvedAccentNSColor(
+                for: paletteID,
+                appearance: appearance,
+                increaseContrast: increaseContrast
+            ).withAlphaComponent(alpha)
+        }
+
+        /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
+        public static func accentColor(
+            for paletteID: ThemePaletteID,
+            colorScheme: ColorScheme,
+            increaseContrast: Bool
+        ) -> Color {
+            guard let palette = ThemePalettes.palette(for: paletteID) else {
+                return Color.accentColor
+            }
+            return palette.resolvedAccentSRGB(
+                isDark: colorScheme == .dark,
+                increaseContrast: increaseContrast
+            ).color
+        }
         /// Destructive actions and failure text.
         public static let destructive = Color.red
         /// Attention accent for notices, pinned items, and permission reminders.

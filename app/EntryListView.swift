@@ -351,6 +351,8 @@ struct EntryListView: NSViewRepresentable {
     var language: AppLanguage = .english
     /// Maximum lines for primary text wrapping.
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
+    /// Active theme palette for row selection fill.
+    var paletteID: ThemePaletteID = .system
     let actions: EntryRowActions
     let contextActions: EntryContextActions
     /// Reports the complete selection the user made with the mouse. The focus
@@ -430,6 +432,7 @@ struct EntryListView: NSViewRepresentable {
     func updateNSView(_ scrollView: EntryListScrollView, context: Context) {
         context.coordinator.parent = self
         context.coordinator.applyRows()
+        context.coordinator.applyPalette()
         scrollView.configureBanner(banner, onAction: onBannerAction, onDismiss: onBannerDismiss)
     }
 
@@ -448,6 +451,7 @@ struct EntryListView: NSViewRepresentable {
         /// change reaches rows that are already on screen.
         private var appliedFont: NSFont?
         private var appliedMaxTextLines: Int?
+        private var appliedPaletteID: ThemePaletteID?
         private var cancellables: [Any] = []
         /// Set while a deferred re-measure of the visible rows is pending.
         private var isRemeasureScheduled = false
@@ -465,6 +469,14 @@ struct EntryListView: NSViewRepresentable {
         deinit {
             for observer in cancellables.compactMap({ $0 as? NSObjectProtocol }) {
                 NotificationCenter.default.removeObserver(observer)
+            }
+        }
+
+        func applyPalette() {
+            guard appliedPaletteID != parent.paletteID else { return }
+            appliedPaletteID = parent.paletteID
+            tableView?.enumerateAvailableRowViews { rowView, _ in
+                (rowView as? ThemeSelectionTableRowView)?.paletteID = parent.paletteID
             }
         }
 
@@ -728,6 +740,12 @@ struct EntryListView: NSViewRepresentable {
                 maxTextLines: parent.maxTextLines
             )
             return cell
+        }
+
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            let rowView = ThemeSelectionTableRowView()
+            rowView.paletteID = parent.paletteID
+            return rowView
         }
 
         func tableView(_ tableView: NSTableView, didAdd rowView: NSTableRowView, forRow row: Int) {

@@ -102,6 +102,8 @@ approximation of it.
   note share one column through a draggable divider. Item text wraps to fit a narrower
   list, up to six lines.
 - Light and dark appearance, either following the system or pinned manually.
+- Accent colour from one of three curated palettes - Indigo hour, Kyoto dusk, and
+  Moss light - or the system accent, chosen in Preferences ▸ General ▸ Appearance.
 - Bilingual interface, English and 简体中文, switchable in Preferences.
 
 See [full detail](docs/features.md) for complete feature documentation, implementation rules and edge cases.

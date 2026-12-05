@@ -68,7 +68,11 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDe
         window.contentView = NSHostingView(
             rootView: PreferencesView(model: model, fontFamilies: fontFamilies, navigation: navigation)
         )
-        AppearanceManager.shared.apply(theme: model.preferences.theme, to: window)
+        AppearanceManager.shared.apply(
+            theme: model.preferences.theme,
+            palette: model.preferences.themePalette,
+            to: window
+        )
         window.setFrameAutosaveName("CopyQmacPreferencesWindow")
         window.center()
         return window

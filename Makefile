@@ -45,7 +45,7 @@ TEST_APP_SOURCES := app/AppModel.swift app/EntryListView.swift app/EntryFileProm
                     app/PreferencesView.swift app/HotKeyRecorderView.swift app/HotKeyManager.swift \
                     app/StyledTextEditor.swift app/RichTextEditing.swift \
                     app/NoticeBannerView.swift app/NoticeTimer.swift app/AppLog.swift \
-                    app/StatusItemNotice.swift app/AppearanceManager.swift app/DesignTokens.swift \
+                    app/StatusItemNotice.swift app/AppearanceManager.swift app/DesignTokens.swift app/ThemePalettes.swift \
                     app/MainWindowView.swift app/WindowKeyMonitor.swift app/NoteFocusMonitor.swift app/MainWindowController.swift \
                     app/LayoutBView.swift app/SidebarToggleButtonView.swift \
                     app/SidebarResizeHandleView.swift app/InspectorResizeHandleView.swift \

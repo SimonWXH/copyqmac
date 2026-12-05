@@ -62,6 +62,8 @@ struct PreferencesView: View {
     @ObservedObject var model: AppModel
     let fontFamilies: FontFamilyCatalog
     @ObservedObject var navigation: PreferencesNavigationState
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var renamingTab: ClipboardTab?
     @State private var renameText = ""
 
@@ -91,6 +93,13 @@ struct PreferencesView: View {
         }
         .id(lang)
         .frame(minWidth: 560, minHeight: 420)
+        .tint(
+            DesignTokens.Colors.accentColor(
+                for: model.preferences.themePalette,
+                colorScheme: colorScheme,
+                increaseContrast: colorSchemeContrast == .increased
+            )
+        )
         .alert(Localization.string(.alertRenameTabTitle, language: lang), isPresented: renameBinding) {
             TextField(Localization.string(.alertRenameTabPlaceholder, language: lang), text: $renameText)
             Button(Localization.string(.alertRenameTabConfirm, language: lang)) {
@@ -133,6 +142,24 @@ private struct GeneralPreferences: View {
                 }
                 .pickerStyle(.segmented)
                 Text(Localization.string(.settingsThemeDetail, language: lang))
+                    .font(DesignTokens.Typography.callout)
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: DesignTokens.Spacing.medium) {
+                    Picker(
+                        Localization.string(.settingsAccentPaletteLabel, language: lang),
+                        selection: themePaletteBinding
+                    ) {
+                        Text(Localization.string(.settingsAccentPaletteFollowSystem, language: lang))
+                            .tag(ThemePaletteID.system)
+                        ForEach(ThemePalettes.selectable) { palette in
+                            Text(palette.name(language: lang)).tag(palette.id)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    PaletteSwatchView(palette: ThemePalettes.palette(for: model.preferences.themePalette))
+                }
+                Text(Localization.string(.settingsAccentPaletteDetail, language: lang))
                     .font(DesignTokens.Typography.callout)
                     .foregroundStyle(.secondary)
             }
@@ -300,6 +327,15 @@ private struct GeneralPreferences: View {
         Binding(
             get: { model.preferences.theme },
             set: { value in model.updatePreferences { $0.theme = value } }
+        )
+    }
+
+    private var themePaletteBinding: Binding<ThemePaletteID> {
+        Binding(
+            get: { model.preferences.themePalette },
+            set: { value in
+                model.updatePreferences { $0.themePalette = value }
+            }
         )
     }
 

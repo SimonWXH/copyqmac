@@ -76,8 +76,9 @@ Rules:
 
 ## Theme colours
 
-Status: planned. Lands in batch 4 (PR4); until then Settings has no palette
-picker and `Colors.selection` is `Color.accentColor`.
+Status: shipped in batch 4 (PR4); Settings exposes the palette picker and
+`Colors.selection` resolves to the active palette's derived accent (or
+`Color.accentColor` while following the system).
 
 `Preferences.theme` (the appearance policy: system, light, dark) and the theme
 palette are different settings. The palette chooses the **accent** colour inside
@@ -127,7 +128,8 @@ the app; the system appearance still decides light or dark.
   when even that stop is under 4.5:1.
 - **Selection fill and border.** The list selection is the accent at 14% over
   the window background in light appearance and 20% in dark, with a 1 pt border
-  at 45% when a surface needs an explicit boundary (drop targets). Text stays
+  at 45% when a surface needs an explicit boundary (drop targets). A non-key
+  window draws the same fill halved, at 7% in light and 10% in dark. Text stays
   `label`, so selection never trades away text contrast.
 - **Increase Contrast.** Resolve the accent towards `label` by 20% while the
   system's Increase Contrast setting is on.
@@ -154,7 +156,11 @@ Where the accent has to reach: SwiftUI surfaces take it through `.tint` on the
 window root and the settings window; the item list draws its own row selection
 (an `NSTableRowView` subclass), because a themed fill is not expressible through
 `selectionHighlightStyle`; the sidebar takes it through the `List` selection and
-`Label` tint; the menu bar item stays monochrome and template.
+`Label` tint; AppKit draw sites that cannot take a `.tint` - the notice banner's
+action title, the hot-key recorder's recording state, and the item-list row's
+fill - read `Colors.selectionNSColor`, except the row fill, which reads
+`Colors.selectionFillNSColor`; both resolve the same accent per appearance. The
+menu bar item stays monochrome and template.
 
 The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.
@@ -237,8 +243,8 @@ Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
 ## Settings window
 
 The four panes, their order, and their symbols ship today, with the first pane
-named General (`gearshape`); the theme colour control in General lands in
-batch 4 (PR4).
+named General (`gearshape`); the theme colour and accent palette controls in
+General ship in batch 4 (PR4).
 
 - Four panes in a preference-style toolbar: **General** (`gearshape`),
   **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**

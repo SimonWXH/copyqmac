@@ -71,6 +71,33 @@ public enum AppTheme: String, Codable, CaseIterable, Sendable {
     case dark
 }
 
+/// Accent palette choice. `.system` follows the macOS system accent colour;
+/// named palettes override only the accent layer while `theme` still decides
+/// light or dark appearance.
+public enum ThemePaletteID: String, Codable, CaseIterable, Sendable {
+    case system
+    case indigoHour
+    case cedarSmoke
+    case moonHaze
+    case kyotoDusk
+    case harborDawn
+    case mossLight
+    case yuzuGrove
+    case auroraField
+    case sageHorizon
+    case kelpForest
+    case lowTide
+    case fujiMorning
+    case snowCountry
+    case lanternDusk
+    case tottoriDunes
+    case autumnRidge
+    case persimmonHaze
+    case plumEmber
+    case shrineGate
+    case redHorizon
+}
+
 /// Geometry and clamping logic for the inspector split divider.
 public enum InspectorSplitLayout {
     public static let defaultRatio: Double = 0.55
@@ -259,6 +286,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var language: AppLanguage
     /// Theme policy: system (follow OS), light, or dark. Defaults to system.
     public var theme: AppTheme
+    /// Accent palette choice. Defaults to `.system` (follow macOS accent colour).
+    public var themePalette: ThemePaletteID
     /// Font the item list rows draw in. While untouched the list draws the
     /// system font at the size it already used.
     public var itemListFont: FontPreference
@@ -295,6 +324,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case apiKeyGuardEnabled
         case language
         case theme
+        case themePalette
         case itemListFont
         case editorFont
         case inspectorSplitRatio
@@ -321,6 +351,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         apiKeyGuardEnabled: true,
         language: .english,
         theme: .system,
+        themePalette: .system,
         itemListFont: .defaultValue,
         editorFont: .defaultValue,
         inspectorSplitRatio: InspectorSplitLayout.defaultRatio,
@@ -344,6 +375,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         apiKeyGuardEnabled: Bool = true,
         language: AppLanguage = .english,
         theme: AppTheme = .system,
+        themePalette: ThemePaletteID = .system,
         itemListFont: FontPreference = .defaultValue,
         editorFont: FontPreference = .defaultValue,
         inspectorSplitRatio: Double = InspectorSplitLayout.defaultRatio,
@@ -365,6 +397,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.apiKeyGuardEnabled = apiKeyGuardEnabled
         self.language = language
         self.theme = theme
+        self.themePalette = themePalette
         self.itemListFont = itemListFont
         self.editorFont = editorFont
         self.inspectorSplitRatio = InspectorSplitLayout.clampRatio(inspectorSplitRatio)
@@ -405,6 +438,8 @@ public struct Preferences: Codable, Equatable, Sendable {
             .flatMap(AppLanguage.init(rawValue:)) ?? fallback.language
         theme = (try? container.decode(String.self, forKey: .theme))
             .flatMap(AppTheme.init(rawValue:)) ?? fallback.theme
+        themePalette = (try? container.decode(String.self, forKey: .themePalette))
+            .flatMap(ThemePaletteID.init(rawValue:)) ?? fallback.themePalette
         itemListFont = (try? container.decode(FontPreference.self, forKey: .itemListFont))
             ?? fallback.itemListFont
         editorFont = (try? container.decode(FontPreference.self, forKey: .editorFont))

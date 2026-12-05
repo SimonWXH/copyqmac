@@ -1537,4 +1537,14 @@ func registerLocalizationTests() {
             "已清空同步废纸篓（2 个批次，4 个文件）。"
         )
     }
+
+    TestRunner.add("every theme palette has distinct non-empty English and Simplified Chinese names") {
+        for palette in ThemePalettes.all {
+            let en = palette.name(language: .english).trimmingCharacters(in: .whitespacesAndNewlines)
+            let zh = palette.name(language: .simplifiedChinese).trimmingCharacters(in: .whitespacesAndNewlines)
+            expect(!en.isEmpty, "palette \(palette.number) English name must not be empty")
+            expect(!zh.isEmpty, "palette \(palette.number) Simplified Chinese name must not be empty")
+            expect(en != zh, "palette \(palette.number) Simplified Chinese name must not be raw English")
+        }
+    }
 }
