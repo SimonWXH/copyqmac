@@ -241,6 +241,34 @@ public final class ClipboardHistory {
         return try store.entry(id: id)
     }
 
+    /// Removes formatting-carrier flavours (HTML, RTF, RTFD, webarchive) from
+    /// a qualifying entry, keeping plain text and all other payloads, and
+    /// rewrites its sync group under the existing stem.
+    @discardableResult
+    public func removeStyle(of id: Int64) throws -> ClipboardEntry? {
+        guard let existing = try store.entry(id: id) else { return nil }
+        guard existing.canRemoveStyle else { return nil }
+        try recoverSyncOwnership(of: existing)
+        guard let updated = try store.removeFormattingFlavours(of: id) else {
+            return nil
+        }
+        try writeBackLocalEdit(id: id)
+        return updated
+    }
+
+    /// Removes formatting-carrier flavours per entry across `ids`, skipping
+    /// entries that do not carry both a text payload and a formatting carrier.
+    @discardableResult
+    public func removeStyle(of ids: [Int64]) throws -> [Int64] {
+        var updatedIDs: [Int64] = []
+        for id in ids {
+            if try removeStyle(of: id) != nil {
+                updatedIDs.append(id)
+            }
+        }
+        return updatedIDs
+    }
+
     /// Creates a new entry in `tab` from typed text.
     ///
     /// This is a local history write, not a pasteboard capture. The caller

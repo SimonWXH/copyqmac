@@ -2195,4 +2195,66 @@ func registerCopyQSyncEditPropagationTests() {
         expect(log.contains("ERROR"), "the sync failure is written to the log")
         expect(log.contains("does not exist"), "the log explains why the write failed")
     }
+
+    TestRunner.add("removeStyle rewrites the sync stem to plain text and converges after sync resumes") {
+        let folder = try makeTempDirectory(prefix: "copyq-remove-style-sync")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let store = try ClipboardStore(inMemory: true)
+        let tab = try store.insertTab(ClipboardTab(name: "Sync", syncFolder: folder.path))
+        var prefs = try store.preferences()
+        prefs.syncPaused = false
+        try store.setPreferences(prefs)
+
+        let entry = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 1700000100),
+            tabID: tab.id,
+            flavours: [
+                Fixtures.text("plain body"),
+                Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>plain body</b>".utf8)),
+            ]
+        ))
+        let writer = CopyQSyncWriter()
+        _ = try writer.writeEntry(entry, in: store)
+        let stemBefore = try unwrap(try store.writtenSyncStems(forEntryID: entry.id, folder: folder.path).first)
+
+        let history = ClipboardHistory(store: store)
+        _ = try history.removeStyle(of: entry.id)
+
+        let stemAfter = try unwrap(try store.writtenSyncStems(forEntryID: entry.id, folder: folder.path).first)
+        expectEqual(stemAfter, stemBefore, "removeStyle rewrites under the same sync stem")
+        let readBack = try CopyQSyncFolder.read(atPath: folder.path)
+        expectEqual(readBack.items.count, 1)
+        let dataMap = readBack.items[0].data
+        expectEqual(readBack.items[0].text, "plain body", "CopyQ reads back plain text")
+        expect(!dataMap.formats.contains("text/html"), "HTML flavour is removed from the sync group")
+
+        // Now test with sync paused: local edit lands, disk stays styled until resume, then converges.
+        let entry2 = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 1700000200),
+            tabID: tab.id,
+            flavours: [
+                Fixtures.text("paused body"),
+                Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<i>paused body</i>".utf8)),
+            ]
+        ))
+        _ = try writer.writeEntry(entry2, in: store)
+        let stem2 = try unwrap(try store.writtenSyncStems(forEntryID: entry2.id, folder: folder.path).first)
+
+        prefs.syncPaused = true
+        try store.setPreferences(prefs)
+        _ = try history.removeStyle(of: entry2.id)
+        expectEqual(try store.isEntryLocallyEdited(id: entry2.id), true, "paused removeStyle marks local edit pending")
+        let pausedRead = try CopyQSyncFolder.read(atPath: folder.path)
+        let pausedItem = try unwrap(pausedRead.items.first { $0.baseName == stem2 })
+        expect(pausedItem.data.formats.contains("text/html"), "disk still has HTML while sync is paused")
+
+        prefs.syncPaused = false
+        try store.setPreferences(prefs)
+        let watcher = CopyQSyncWatcher()
+        _ = try watcher.scanFolder(atPath: folder.path, intoTabID: tab.id, in: store, settleDelayOverride: 0)
+        let resumedRead = try CopyQSyncFolder.read(atPath: folder.path)
+        let resumedItem = try unwrap(resumedRead.items.first { $0.baseName == stem2 })
+        expect(!resumedItem.data.formats.contains("text/html"), "sync converges to plain text after resume")
+    }
 }

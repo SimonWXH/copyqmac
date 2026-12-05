@@ -87,6 +87,8 @@ struct ItemListView: View {
                             model.requestEditSelectedEntry()
                         },
                         editItemAvailability: { id in model.editItemAvailability(for: id) },
+                        removeStyle: { id in model.removeStyleFromRow(id) },
+                        canRemoveStyle: { id in model.canRemoveStyle(for: id) },
                         canCreateNewItem: { model.canCreateNewItem },
                         removeSelection: { model.removeSelected() }
                     ),

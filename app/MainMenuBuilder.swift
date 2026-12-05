@@ -191,6 +191,12 @@ enum MainMenuBuilder {
         )
         editItem.keyEquivalentModifierMask = []
         editItem.target = actions
+        let removeStyleItem = itemMenu.addItem(
+            withTitle: Localization.string(.menuItemRemoveStyle, language: lang),
+            action: #selector(AppActions.removeStyleFromSelection(_:)),
+            keyEquivalent: ""
+        )
+        removeStyleItem.target = actions
         itemMenu.addItem(
             withTitle: Localization.string(.menuItemEditNote, language: lang),
             action: #selector(AppActions.editNote(_:)),

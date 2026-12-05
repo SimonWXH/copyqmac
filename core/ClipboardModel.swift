@@ -149,6 +149,20 @@ public struct ClipboardEntry: Codable, Equatable, Identifiable, Sendable {
     /// Used to collapse consecutive duplicates.
     public var fingerprint: String { Fingerprint.of(flavours) }
 
+    public var hasTextPayload: Bool {
+        flavours.contains { PasteboardTypes.textTypes.contains($0.type) }
+    }
+
+    public var hasFormattingCarrier: Bool {
+        flavours.contains { PasteboardTypes.formattingTypes.contains($0.type) }
+    }
+
+    /// True when the entry carries both a plain-text payload and at least one
+    /// formatting carrier (HTML, RTF, RTFD, or webarchive).
+    public var canRemoveStyle: Bool {
+        hasTextPayload && hasFormattingCarrier
+    }
+
     public var hasSyncBaseName: Bool {
         flavours.contains { $0.type == Fingerprint.syncBaseNameFlavour }
     }
@@ -330,6 +344,11 @@ public enum PasteboardTypes {
     public static let legacyHTML = "NSHTMLPboardType"
     public static let mimeHtml = "text/html"
 
+    public static let rtfd = "public.rtfd"
+    public static let flatRtfd = "com.apple.flat-rtfd"
+    public static let webarchive = "public.webarchive"
+    public static let appleWebarchive = "com.apple.webarchive"
+
     public static let png = "public.png"
     public static let tiff = "public.tiff"
     public static let jpeg = "public.jpeg"
@@ -347,6 +366,12 @@ public enum PasteboardTypes {
     ]
     public static let rtfTypes: Set<String> = [rtf, legacyRTF, mimeRtf]
     public static let htmlTypes: Set<String> = [html, legacyHTML, mimeHtml]
+    public static let rtfdTypes: Set<String> = [rtfd, flatRtfd]
+    public static let webarchiveTypes: Set<String> = [webarchive, appleWebarchive]
+    public static let formattingTypes: Set<String> = htmlTypes
+        .union(rtfTypes)
+        .union(rtfdTypes)
+        .union(webarchiveTypes)
     public static let fileTypes: Set<String> = [fileURL, legacyFilenames, mimeUriList]
 }
 

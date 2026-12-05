@@ -244,4 +244,153 @@ func registerEntryContextMenuTests() {
             }
         }
     }
+
+    TestRunner.add("row context menu and Item menu show Remove Item Style only for text entries with formatting") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let actions = AppActions(model: model, windowController: nil, presentPreferences: {})
+                let menuBar = MainMenuBuilder.build(actions: actions)
+                guard let itemMenu = menuBar.items.first(where: { $0.title == "Item" })?.submenu,
+                      let removeStyleMenuItem = itemMenu.items.first(where: { $0.title == "Remove Item Style" })
+                else {
+                    TestRunner.fail("Item menu must include Remove Item Style")
+                    return
+                }
+
+                guard case .inserted(let richEntry) = try history.record([
+                    Fixtures.text("styled hello"),
+                    Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>styled hello</b>".utf8)),
+                ]),
+                case .inserted(let plainEntry) = try history.record([
+                    Fixtures.text("plain hello"),
+                ]),
+                case .inserted(let htmlOnlyEntry) = try history.record([
+                    Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>only html</b>".utf8)),
+                ]),
+                case .inserted(let imageEntry) = try history.record([
+                    Flavour(itemIndex: 0, type: PasteboardTypes.png, data: Fixtures.pngData),
+                ]) else {
+                    TestRunner.fail("could not record test entries")
+                    return
+                }
+                model.reload()
+
+                // Plain text: hidden and disabled.
+                model.select(plainEntry.id)
+                expectEqual(actions.validateMenuItem(removeStyleMenuItem), false)
+                expectEqual(removeStyleMenuItem.isHidden, true)
+
+                // Formatting-only without text payload: hidden and disabled.
+                model.select(htmlOnlyEntry.id)
+                expectEqual(actions.validateMenuItem(removeStyleMenuItem), false)
+                expectEqual(removeStyleMenuItem.isHidden, true)
+
+                // Image-only: hidden and disabled.
+                model.select(imageEntry.id)
+                expectEqual(actions.validateMenuItem(removeStyleMenuItem), false)
+                expectEqual(removeStyleMenuItem.isHidden, true)
+
+                // Text + formatting: visible and enabled.
+                model.select(richEntry.id)
+                expectEqual(actions.validateMenuItem(removeStyleMenuItem), true)
+                expectEqual(removeStyleMenuItem.isHidden, false)
+
+                // Multi-selection with mixed entries: visible, skips non-qualifying entries.
+                model.selection.set(ids: [richEntry.id, plainEntry.id, imageEntry.id], focus: richEntry.id)
+                expectEqual(actions.validateMenuItem(removeStyleMenuItem), true)
+                expectEqual(removeStyleMenuItem.isHidden, false)
+                _ = (removeStyleMenuItem.target as? NSObject)?.perform(removeStyleMenuItem.action, with: removeStyleMenuItem)
+
+                let updatedRich = try unwrap(try history.store.entry(id: richEntry.id))
+                expectEqual(updatedRich.canRemoveStyle, false)
+                expectEqual(updatedRich.flavours.map(\.type), [PasteboardTypes.utf8Text])
+                let untouchedPlain = try unwrap(try history.store.entry(id: plainEntry.id))
+                expectEqual(untouchedPlain.flavours.map(\.type), [PasteboardTypes.utf8Text])
+                let untouchedImage = try unwrap(try history.store.entry(id: imageEntry.id))
+                expectEqual(untouchedImage.flavours.map(\.type), [PasteboardTypes.png])
+
+                // Row context menu shows Remove Item Style only when canRemoveStyle returns true.
+                var removedIDs: [Int64] = []
+                let list = EntryListView(
+                    rows: [row(id: 10), row(id: 11)],
+                    rowsRevision: 1,
+                    selection: SelectionState(),
+                    singleClickActivates: false,
+                    actions: .none,
+                    contextActions: EntryContextActions(
+                        newItem: {},
+                        editItem: { _ in },
+                        editItemAvailability: { _ in
+                            EditItemAvailability(isEnabled: true, title: EditItemAvailability.defaultTitle())
+                        },
+                        removeStyle: { removedIDs.append($0) },
+                        canRemoveStyle: { $0 == 10 },
+                        canCreateNewItem: { true },
+                        removeSelection: {}
+                    ),
+                    onSelectionChange: { _ in },
+                    onActivate: { _ in },
+                    onCopy: { _ in },
+                    onFocusChange: { _ in },
+                    onRowBecameVisible: { _ in },
+                    banner: nil,
+                    onBannerAction: {},
+                    onBannerDismiss: {}
+                )
+                let coordinator = list.makeCoordinator()
+                let styledMenu = try unwrap(coordinator.contextMenu(for: 0))
+                let plainMenu = try unwrap(coordinator.contextMenu(for: 1))
+                expect(styledMenu.items.contains { $0.title == "Remove Item Style" })
+                expect(!plainMenu.items.contains { $0.title == "Remove Item Style" })
+
+                let contextItem = try unwrap(styledMenu.items.first { $0.title == "Remove Item Style" })
+                expectEqual(coordinator.validateMenuItem(contextItem), true)
+                _ = (contextItem.target as? NSObject)?.perform(contextItem.action, with: contextItem)
+                expectEqual(removedIDs, [10])
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("Remove Item Style on a row never strips a different row in the selection") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                guard case .inserted(let styledEntry) = try history.record([
+                    Fixtures.text("styled hello"),
+                    Flavour(itemIndex: 0, type: PasteboardTypes.html, data: Data("<b>styled hello</b>".utf8)),
+                ]),
+                case .inserted(let plainEntry) = try history.record([
+                    Fixtures.text("plain hello"),
+                ]) else {
+                    TestRunner.fail("could not record test entries")
+                    return
+                }
+                model.reload()
+                model.selection.set(ids: [styledEntry.id, plainEntry.id], focus: plainEntry.id)
+
+                expectEqual(model.canRemoveStyle(for: plainEntry.id), false, "the plain clicked row is not offered the command")
+                expectEqual(model.canRemoveStyleFromSelection, true, "the Item menu still offers it for the selection")
+
+                model.removeStyleFromRow(plainEntry.id)
+                let stillStyled = try unwrap(try history.store.entry(id: styledEntry.id))
+                expectEqual(stillStyled.canRemoveStyle, true, "a plain row never strips another row's formatting")
+
+                model.removeStyleFromRow(styledEntry.id)
+                let stripped = try unwrap(try history.store.entry(id: styledEntry.id))
+                expectEqual(stripped.canRemoveStyle, false, "the styled clicked row removes its own style")
+                expectEqual(stripped.flavours.map(\.type), [PasteboardTypes.utf8Text])
+                let untouchedPlain = try unwrap(try history.store.entry(id: plainEntry.id))
+                expectEqual(untouchedPlain.flavours.map(\.type), [PasteboardTypes.utf8Text])
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
 }

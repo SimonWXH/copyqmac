@@ -80,6 +80,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case menuItemNewItem
     case menuItemEditItem
     case menuItemEditItemUseNote
+    case menuItemRemoveStyle
     case menuItemEditNote
     case menuItemActivate
     case menuItemPin
@@ -741,6 +742,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Edit Item\u{2026}"
         case .menuItemEditItemUseNote:
             return "Edit Item\u{2026} (Use Edit Note)"
+        case .menuItemRemoveStyle:
+            return "Remove Item Style"
         case .menuItemEditNote:
             return "Edit Note"
         case .menuItemActivate:
@@ -1898,6 +1901,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "编辑条目\u{2026}"
         case .menuItemEditItemUseNote:
             return "编辑条目\u{2026}（使用编辑备注）"
+        case .menuItemRemoveStyle:
+            return "移除条目样式"
         case .menuItemEditNote:
             return "编辑备注"
         case .menuItemActivate:

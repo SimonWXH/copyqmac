@@ -590,6 +590,51 @@ final class AppModel: ObservableObject {
         )
     }
 
+    func canRemoveStyle(for entryID: Int64) -> Bool {
+        guard canCreateNewItem, !isEditingNote, let entry = actionableEntry(id: entryID) else {
+            return false
+        }
+        return entry.canRemoveStyle
+    }
+
+    var canRemoveStyleFromSelection: Bool {
+        guard canCreateNewItem, !isEditingNote, !isSearchReloadPending else { return false }
+        return selectedEntriesInDisplayOrder.contains(where: \.canRemoveStyle)
+    }
+
+    func removeStyleFromSelection() {
+        guard canCreateNewItem, !isEditingNote, !isSearchReloadPending else { return }
+        let ids = selectedEntriesInDisplayOrder.filter(\.canRemoveStyle).map(\.id)
+        removeStyle(for: ids)
+    }
+
+    /// The row context menu's variant: it is offered only when the clicked row
+    /// itself qualifies, so a plain row inside a mixed selection never becomes
+    /// a way to strip a different row's formatting.
+    func removeStyleFromRow(_ entryID: Int64) {
+        guard canRemoveStyle(for: entryID) else { return }
+        if selection.selectedEntryIDs.contains(entryID) {
+            removeStyleFromSelection()
+        } else {
+            removeStyle(for: [entryID])
+        }
+    }
+
+    private func removeStyle(for ids: [Int64]) {
+        guard !ids.isEmpty else { return }
+        do {
+            notice = nil
+            let updatedIDs = try history.removeStyle(of: ids)
+            guard !updatedIDs.isEmpty else { return }
+            invalidateCachedEntries(Set(updatedIDs))
+            reload()
+        } catch {
+            invalidateCachedEntries(Set(ids))
+            reload()
+            reportFailure("Could not remove item style: \(error)")
+        }
+    }
+
     private func actionableEntry(id: Int64) -> ClipboardEntry? {
         guard !isSearchReloadPending else { return nil }
         return entries.first { $0.id == id }
