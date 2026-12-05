@@ -381,8 +381,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   LRU bounds, invalidation on change and delete, thumbnail downsampling, rich
   HTML/RTF rendering and appearance adaptation, the full-text line count the
   inspector reads from a cached presentation (counted with the background
-  full-text read and carried through the cache), and a guard that the render path
-  never computes a fingerprint
+  full-text read and carried through the cache), a rich-text miss leaving the
+  first frame plain and publishing only on a later main-loop turn, the selected
+  entry's read moving ahead of the rows already queued, and a guard that the
+  render path never computes a fingerprint
 - item text wrapping: primary text wrapping to a 6-line cap, row heights
   growing with each extra wrapped line and returning to the compact height when
   the column widens again, the same height in light and dark appearance, and
@@ -502,8 +504,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   (with the custom sidebar toggle removed) and its Control-Command-S key
   equivalent routing through a real window; the native toolbar hosting New Tab,
   Scope Picker, and Inspector Toggle; the inspector toggling via the View menu
-  notification; and the main window title displaying the active tab name and
-  following tab switches
+  notification; the main window title displaying the active tab name and
+  following tab switches; and a click on a sidebar row leaving the model on the
+  tab it had until the next main-loop turn, when the clicked tab lands and the
+  list keeps drawing the clicked row
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at
   the minimum, default, and maximum sidebar widths, a reorder through the
   shipped `.onMove` handler keeping every row full width, a moved row left at
