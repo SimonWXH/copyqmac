@@ -478,7 +478,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
     // Main Window: Sidebar tab row and toolbar
     case tabBarNewTabHelp
-    case tabChipCaptureHelp
     case tabRowAccessibilityLabel
     case tabRowCaptureAccessibilityLabel
     case tabContextMoveUp
@@ -1472,8 +1471,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "New tab"
-        case .tabChipCaptureHelp:
-            return "Captures on this machine are written here"
         case .tabRowAccessibilityLabel:
             return "%@, %@"
         case .tabRowCaptureAccessibilityLabel:
@@ -2631,8 +2628,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Main Window: Sidebar tab row and toolbar
         case .tabBarNewTabHelp:
             return "新建标签页"
-        case .tabChipCaptureHelp:
-            return "此设备上的捕获内容写入此处"
         case .tabRowAccessibilityLabel:
             return "%@，%@"
         case .tabRowCaptureAccessibilityLabel:
