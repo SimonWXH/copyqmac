@@ -3,6 +3,7 @@
 // makes visible actually has something in it.
 
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 
 @MainActor
@@ -250,6 +251,71 @@ func registerMainMenuTests() {
                     [.control],
                     "\(language) cycles forward on Control alone, with no reverse variant"
                 )
+            }
+        }
+    }
+
+    TestRunner.add("AppKit dispatches Control-Tab to the next tab, wraps, and leaves Shift-Control-Tab alone") {
+        MainActor.assumeIsolated {
+            do {
+                NSApplication.shared.setActivationPolicy(.prohibited)
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history, isAccessibilityTrusted: { true })
+                model.bootstrap()
+                let firstTabID = model.selectedTabID
+                guard let second = model.addTab(named: "Second"),
+                      let third = model.addTab(named: "Third")
+                else {
+                    TestRunner.fail("the cycle needed three tabs")
+                    return
+                }
+                model.selectTab(firstTabID)
+                let actions = AppActions(
+                    model: model,
+                    windowController: MainMenuWindowControllerStub(),
+                    presentPreferences: {}
+                )
+                let menu = MainMenuBuilder.build(actions: actions)
+
+                // The real dispatch path: the menu the app installs resolves the
+                // key equivalent and runs the action, so the tab change proves
+                // the shortcut is wired rather than only present in the menu.
+                func press(_ mask: NSEvent.ModifierFlags, characters: String = "\u{9}") -> Bool? {
+                    guard let event = NSEvent.keyEvent(
+                        with: .keyDown,
+                        location: .zero,
+                        modifierFlags: mask,
+                        timestamp: 0,
+                        windowNumber: 0,
+                        context: nil,
+                        characters: characters,
+                        charactersIgnoringModifiers: characters,
+                        isARepeat: false,
+                        keyCode: UInt16(kVK_Tab)
+                    ) else {
+                        TestRunner.fail("could not build the \(mask) Tab event")
+                        return nil
+                    }
+                    return menu.performKeyEquivalent(with: event)
+                }
+
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu")
+                expectEqual(model.selectedTabID, second.id, "the dispatch cycles to the next tab")
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu again")
+                expectEqual(model.selectedTabID, third.id, "the dispatch keeps walking forward")
+                expectEqual(press([.control]), true, "Control-Tab reaches the menu at the last tab")
+                expectEqual(model.selectedTabID, firstTabID, "the dispatch wraps back to the first tab")
+
+                // Shift-Tab arrives as the BackTab character, which this menu
+                // never binds.
+                expectEqual(
+                    press([.control, .shift], characters: "\u{19}"),
+                    false,
+                    "Shift-Control-Tab has no menu equivalent, so nothing claims it"
+                )
+                expectEqual(model.selectedTabID, firstTabID, "there is no reverse cycle to take")
+            } catch {
+                TestRunner.fail("threw \(error)")
             }
         }
     }
