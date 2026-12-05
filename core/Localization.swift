@@ -98,6 +98,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
 
     // Menu Bar: Tabs
     case menuTabsNewTab
+    case menuTabsNextTab
     case menuTabsRenameTab
     case menuTabsRemoveTab
     case menuTabsMoveTabUp
@@ -772,6 +773,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Menu Bar: Tabs
         case .menuTabsNewTab:
             return "New Tab"
+        case .menuTabsNextTab:
+            return "Next Tab"
         case .menuTabsRenameTab:
             return "Rename Tab\u{2026}"
         case .menuTabsRemoveTab:
@@ -1919,6 +1922,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         // Menu Bar: Tabs
         case .menuTabsNewTab:
             return "新建标签页"
+        case .menuTabsNextTab:
+            return "下一个标签页"
         case .menuTabsRenameTab:
             return "重命名标签页\u{2026}"
         case .menuTabsRemoveTab:

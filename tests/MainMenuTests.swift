@@ -188,6 +188,60 @@ func registerMainMenuTests() {
         }
     }
 
+    TestRunner.add("the Tabs menu carries the next-tab cycle on Control-Tab only") {
+        MainActor.assumeIsolated {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            let history: ClipboardHistory
+            do {
+                history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+            } catch {
+                TestRunner.fail("could not open the in-memory store: \(error)")
+                return
+            }
+            let actions = AppActions(
+                model: AppModel(history: history, isAccessibilityTrusted: { true }),
+                windowController: MainMenuWindowControllerStub(),
+                presentPreferences: {}
+            )
+
+            let cases: [(AppLanguage, String)] = [
+                (.english, "Next Tab"),
+                (.simplifiedChinese, "下一个标签页"),
+            ]
+            for (language, title) in cases {
+                let menu = MainMenuBuilder.build(actions: actions, language: language)
+                let tabs = menu.items.first {
+                    $0.title == Localization.string(.menuTabs, language: language)
+                }?.submenu
+                let cyclingItems = tabs?.items.filter {
+                    $0.action == #selector(AppActions.nextTab(_:))
+                } ?? []
+                let cycling = cyclingItems.first
+
+                expectNotNil(cycling, "\(language) offers the next-tab cycle in the Tabs menu")
+                expectEqual(cycling?.title, title, "\(language) names the item for what it does")
+                expectEqual(cycling?.keyEquivalent, "\u{9}", "the cycle is carried by the Tab key")
+                expectEqual(
+                    cycling?.keyEquivalentModifierMask,
+                    [.control],
+                    "\(language) cycles on Control-Tab, with no other modifier"
+                )
+
+                // One direction, and only one: a reverse Control-Shift-Tab item
+                // would be a second shortcut the design does not have.
+                expectEqual(cyclingItems.count, 1, "\(language) has exactly one tab cycle item")
+                let shifted = tabs?.items.filter {
+                    $0.keyEquivalentModifierMask.contains(.shift)
+                } ?? []
+                expectEqual(
+                    shifted.count,
+                    0,
+                    "\(language) needs no Shift in the Tabs menu, so nothing cycles backwards"
+                )
+            }
+        }
+    }
+
     TestRunner.add("the shortcut guard agrees with AppKit's key-equivalent dispatch") {
         MainActor.assumeIsolated {
             NSApplication.shared.setActivationPolicy(.prohibited)

@@ -323,6 +323,98 @@ func registerMultiSelectionTests() {
         }
     }
 
+    TestRunner.add("the model cycles to the next tab and wraps from the last back to the first") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let firstTabID = model.selectedTabID
+
+                expectEqual(
+                    model.selectNextTab(),
+                    false,
+                    "a single tab has nowhere to cycle to"
+                )
+                expectEqual(model.selectedTabID, firstTabID, "one tab stays selected")
+                expectEqual(model.canCycleTabs, false, "the menu item is off while there is one tab")
+
+                guard let second = model.addTab(named: "Second"),
+                      let third = model.addTab(named: "Third")
+                else {
+                    TestRunner.fail("the cycle needed more than one tab")
+                    return
+                }
+                model.selectTab(firstTabID)
+                expectEqual(model.canCycleTabs, true, "two tabs are enough to cycle")
+
+                expect(model.selectNextTab(), "the first tab cycles forward")
+                expectEqual(model.selectedTabID, second.id, "cycling takes the tab after the current one")
+                expect(model.selectNextTab(), "the middle tab cycles forward")
+                expectEqual(model.selectedTabID, third.id, "the list is walked in sidebar order")
+                expect(model.selectNextTab(), "the last tab cycles forward")
+                expectEqual(model.selectedTabID, firstTabID, "the last tab wraps back to the first")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("cycling keeps the filter and starts a fresh selection in the new tab") {
+        MainActor.assumeIsolated {
+            do {
+                let history = ClipboardHistory(store: try ClipboardStore(inMemory: true))
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let firstTabID = model.selectedTabID
+                for index in 0..<2 {
+                    _ = try history.record(
+                        [Fixtures.text("alpha needle \(index)")],
+                        at: Date(timeIntervalSince1970: Double(index))
+                    )
+                }
+                guard let second = model.addTab(named: "Second") else {
+                    TestRunner.fail("second tab was not created")
+                    return
+                }
+                guard case .inserted(let betaNeedle) = try history.record(
+                    [Fixtures.text("beta needle")],
+                    into: second,
+                    at: Date(timeIntervalSince1970: 10)
+                ) else {
+                    TestRunner.fail("the filtered entry was not inserted")
+                    return
+                }
+                _ = try history.record(
+                    [Fixtures.text("beta other")],
+                    into: second,
+                    at: Date(timeIntervalSince1970: 11)
+                )
+
+                model.reload()
+                model.selectTab(firstTabID)
+                model.selectAllEntries()
+                let carried = model.selectedEntryIDs
+                expectEqual(carried.count, 2, "both entries in the first tab are selected")
+                model.searchText = "needle"
+
+                expect(model.selectNextTab(), "the shortcut moves to the next tab")
+                expectEqual(model.selectedTabID, second.id, "cycling lands on the next tab")
+                expectEqual(model.searchText, "needle", "the filter survives the switch")
+                expectEqual(model.entries.count, 1, "the new tab shows only what the query matches")
+                expectEqual(model.entries.first?.id, betaNeedle.id, "the surviving entry is the new tab's")
+                expectEqual(model.selectedEntryCount, 1, "the new tab starts with a single fresh selection")
+                expectEqual(model.selectedEntryID, betaNeedle.id, "the first row of the new tab is focused")
+                expect(
+                    model.selectedEntryIDs.isDisjoint(with: carried),
+                    "no id selected in the old tab follows the cycle across"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("a capture takes over a single selection but not a multi-selection") {
         MainActor.assumeIsolated {
             do {

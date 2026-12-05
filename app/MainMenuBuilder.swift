@@ -278,6 +278,17 @@ enum MainMenuBuilder {
             action: #selector(AppActions.newTab(_:)),
             keyEquivalent: ""
         ).target = actions
+        // Cycle to the next tab, wrapping at the end. Control-Tab is a menu key
+        // equivalent rather than a Carbon hotkey, so it only fires while the app
+        // is frontmost and the menu shows it, and it never competes with the
+        // summon shortcut or the system's own window switching.
+        let nextTab = tabsMenu.addItem(
+            withTitle: Localization.string(.menuTabsNextTab, language: lang),
+            action: #selector(AppActions.nextTab(_:)),
+            keyEquivalent: "\u{9}"
+        )
+        nextTab.keyEquivalentModifierMask = [.control]
+        nextTab.target = actions
         tabsMenu.addItem(
             withTitle: Localization.string(.menuTabsRenameTab, language: lang),
             action: #selector(AppActions.renameTab(_:)),

@@ -1053,19 +1053,18 @@ menu-bar item available.
 
 ## Tab cycling
 
-Status: planned. Lands in batch 5 (PR7); until then the View menu has no Next Tab
-and there is no `⌃⇥` shortcut.
-
 `⌃⇥` cycles to the next tab and wraps from the last tab to the first, which is
 what a user cycling repeatedly expects: holding the shortcut walks the whole tab
 list and returns to where it started instead of stopping at the end. It is a menu
-key equivalent on View ▸ Next Tab rather than a Carbon hotkey, so it only fires
+key equivalent on Tabs ▸ Next Tab rather than a Carbon hotkey, so it only fires
 while the app is frontmost, the menu shows it, and it never competes with the
 summon shortcut or with the system's window switching. There is no backward
 variant: the tab list is short, and one direction that wraps reaches every tab.
 Cycling keeps the filter and starts a fresh selection in the new tab, exactly
 like clicking a tab does; selection is per tab, and ids from the old tab are
-never carried over.
+never carried over. The menu item validates off while an item editor is open, a
+note is being written, or the tab rename field has the keyboard, so the shortcut
+never switches tabs out from under text being edited.
 
 ## UI composition
 
