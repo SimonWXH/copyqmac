@@ -5,6 +5,8 @@ import SwiftUI
 
 struct SidebarTabView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @FocusState private var listFocused: Bool
 
     var body: some View {
@@ -35,6 +37,13 @@ struct SidebarTabView: View {
             }
         }
         .listStyle(.sidebar)
+        .tint(
+            DesignTokens.Colors.accentColor(
+                for: model.preferences.themePalette,
+                colorScheme: colorScheme,
+                increaseContrast: colorSchemeContrast == .increased
+            )
+        )
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
             model.setSidebarFocused(focused)

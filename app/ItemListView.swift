@@ -67,6 +67,7 @@ struct ItemListView: View {
                     singleClickActivates: model.preferences.activation.singleClickActivates,
                     language: lang,
                     maxTextLines: maxTextLines,
+                    paletteID: model.preferences.themePalette,
                     actions: EntryRowActions(
                         togglePin: { id in
                             guard let entry = model.entry(id: id) else { return }
@@ -119,5 +120,33 @@ struct ItemListView: View {
         let parts = model.noticeParts
         guard !parts.isEmpty else { return nil }
         return NoticeBannerContent(parts: parts, language: model.preferences.language)
+    }
+}
+
+/// Custom table row view that draws the themed selection fill (14% light / 20% dark)
+/// when a palette is active, and falls back to native macOS selection otherwise.
+final class ThemeSelectionTableRowView: NSTableRowView {
+    var paletteID: ThemePaletteID = .system {
+        didSet {
+            if oldValue != paletteID {
+                needsDisplay = true
+            }
+        }
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard paletteID != .system else {
+            super.drawSelection(in: dirtyRect)
+            return
+        }
+        guard selectionHighlightStyle != .none else { return }
+        let fill = DesignTokens.Colors.selectionFillNSColor(
+            for: paletteID,
+            appearance: effectiveAppearance,
+            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
+            isEmphasized: isEmphasized
+        )
+        fill.setFill()
+        bounds.fill()
     }
 }

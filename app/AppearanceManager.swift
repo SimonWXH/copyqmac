@@ -7,6 +7,7 @@ public final class AppearanceManager {
     public static let shared = AppearanceManager()
 
     private var theme: AppTheme = .system
+    private var palette: ThemePaletteID = .system
     private var contrastObserver: NSObjectProtocol?
 
     public init() {
@@ -17,28 +18,48 @@ public final class AppearanceManager {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.applyToAllWindows(theme: self.theme)
+                self.applyToAllWindows(theme: self.theme, palette: self.palette)
             }
         }
     }
 
-    /// Applies the theme policy to NSApp and an optional target window.
-    public func apply(theme: AppTheme, to window: NSWindow? = nil) {
+    /// Updates the active accent palette and redraws existing windows.
+    public func apply(palette: ThemePaletteID) {
+        self.palette = palette
+        DesignTokens.Colors.activePaletteID = palette
+        for window in NSApp.windows {
+            window.contentView?.needsDisplay = true
+            window.viewsNeedDisplay = true
+        }
+    }
+
+    /// Applies the theme policy and optional palette to NSApp and an optional target window.
+    public func apply(theme: AppTheme, palette: ThemePaletteID? = nil, to window: NSWindow? = nil) {
         self.theme = theme
+        if let palette {
+            self.palette = palette
+            DesignTokens.Colors.activePaletteID = palette
+        }
         let appearance = resolvedAppearance(for: theme)
         NSApp.appearance = appearance
         if let window {
             window.appearance = appearance
+            window.viewsNeedDisplay = true
         }
     }
 
-    /// Applies the theme policy to NSApp and all currently tracked windows.
-    public func applyToAllWindows(theme: AppTheme) {
+    /// Applies the theme policy and optional palette to NSApp and all currently tracked windows.
+    public func applyToAllWindows(theme: AppTheme, palette: ThemePaletteID? = nil) {
         self.theme = theme
+        if let palette {
+            self.palette = palette
+            DesignTokens.Colors.activePaletteID = palette
+        }
         let appearance = resolvedAppearance(for: theme)
         NSApp.appearance = appearance
         for window in NSApp.windows {
             window.appearance = appearance
+            window.viewsNeedDisplay = true
         }
     }
 

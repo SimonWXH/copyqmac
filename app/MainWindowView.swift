@@ -14,6 +14,7 @@ struct MainWindowView: View {
     let onDismiss: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @FocusState private var searchFocused: Bool
     @State private var renameText = ""
 
@@ -25,13 +26,24 @@ struct MainWindowView: View {
             onDismiss: onDismiss
         )
         .background(WindowBackground())
+        .tint(
+            DesignTokens.Colors.accentColor(
+                for: model.preferences.themePalette,
+                colorScheme: colorScheme,
+                increaseContrast: colorSchemeContrast == .increased
+            )
+        )
         .navigationTitle(model.selectedTab?.name ?? "CopyQmac")
         // The smallest size the layout can take. The window uses it as its
         // minimum size, so it cannot be dragged into a shape the list, the
         // preview pane, and the note editor do not fit in.
         .frame(minWidth: 640, minHeight: 460)
         .onAppear {
+            AppearanceManager.shared.apply(palette: model.preferences.themePalette)
             model.applyRichTextAppearance(RichTextAppearance(colorScheme: colorScheme))
+        }
+        .onChange(of: model.preferences.themePalette) { _, palette in
+            AppearanceManager.shared.apply(palette: palette)
         }
         .onChange(of: colorScheme) { _, scheme in
             model.applyRichTextAppearance(RichTextAppearance(colorScheme: scheme))
