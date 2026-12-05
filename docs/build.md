@@ -549,12 +549,15 @@ their batch, and nothing here is in `tests/` yet:
 - batch 1 (PR1): an entry drag beginning on an unselected row selects that row
   before the move, and a move to another tab clears the moved entry's pin while a
   move inside the tab keeps it.
-- batch 2 (PR2): `WindowLayoutTests` is unregistered from `tests/main.swift` and
-  its layout-switching cases are retired; the store and decode cases become an
-  assertion that `windowLayout` is written back unchanged and never read, and
-  that `windowLayoutChoice` is never written; the settings window offers no
-  layout control in either language; the tab move wording loses its top-tabs
-  variant; and the two-line Layout A wrapping case
+- batch 2 (PR2): the picker and decode cases in `WindowLayoutTests` are
+  retired (the settings control, the `windowLayoutChoice` round trip, and the
+  rendered-arrangement swap), while the suite's retained coverage survives - the
+  inspector split, the sidebar keyboard surface, the tab counts, the sidebar
+  toggle and its Control-Command-S equivalent, the column widths, and the window
+  title. The `windowLayout`-write-back assertion moves into that surviving
+  suite, next to the assertion that `windowLayoutChoice` is never written. The
+  settings window offers no layout control in either language; the tab move
+  wording loses its top-tabs variant; and the two-line Layout A wrapping case
   (`tests/ItemTextWrappingTests.swift:75`) is retired with that arrangement.
 - batch 3 (PR3): the sidebar row layout test covers per-tab icons and a
   monospaced-digit count with no capsule.

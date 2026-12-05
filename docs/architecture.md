@@ -639,19 +639,24 @@ Remove Item Style.
 
 "Remove Item Style" in the row context menu of a text item is a one-way content
 operation, not a view toggle. It appears only for an entry that carries a text
-payload plus at least one formatting carrier (`public.html`, `public.rtf`,
-`public.rtfd`, `public.webarchive`), and it removes only those formatting
+payload plus at least one formatting carrier, which is the set the code already
+owns: `PasteboardTypes.htmlTypes` and `PasteboardTypes.rtfTypes`
+(`core/ClipboardModel.swift:348-349`), plus the RTFD and webarchive spellings real
+captures carry (`public.rtfd`, `com.apple.flat-rtfd`, `public.webarchive`,
+`com.apple.webarchive`). That set covers an entry carrying `text/html` from an
+Electron app, not only Apple's `public.html`. It removes only those formatting
 carriers. It never removes a non-formatting payload: an image, a file URL, or
 anything else stays. It is applied per entry, so selection members without a
 formatting carrier are skipped rather than emptied, and an entry can never be
-left with zero payloads. The row then draws plain text, the editor opens plain,
-and paste-back writes plain text only. It asks for no confirmation because the
-formatting carriers are deliberately discarded, not hidden, and it is not
-recoverable from the app. A styled entry whose tab has a sync folder has its
-group rewritten on the same path as an edit, so the other machine adopts the
-unstyled item instead of seeing a deletion and a new capture. The change is a
-content edit, so the fingerprint, the full-text index, and the row heights are
-recomputed exactly as they are after saving an edit.
+left with zero payloads. Every kept payload still renders and still pastes;
+"plain text only" holds only for entries whose remaining payloads are all
+text. It asks for no confirmation because the formatting carriers are
+deliberately discarded, not hidden, and it is not recoverable from the app. A
+styled entry whose tab has a sync folder has its group rewritten on the same
+path as an edit, so the other machine adopts the unstyled item instead of
+seeing a deletion and a new capture. The change is a content edit, so the
+fingerprint, the full-text index, and the row heights are recomputed exactly as
+they are after saving an edit.
 
 ## Fonts
 
@@ -783,6 +788,9 @@ figures, and the full twenty-palette table are in
 [Design](design.md#theme-colours).
 
 ### The pin and the scrollbar gutter
+
+Status: planned. Lands in batch 4 (PR5); until then the pin has no reserved
+trailing slot and the overlay scrollbar can cover it.
 
 The pin's trailing slot, the row's trailing padding, the overlay-scroller inset,
 and the resulting clearance are in
@@ -1109,11 +1117,11 @@ never carried over.
   `app/PreferencesView.swift:142` still renders the Top tabs / Sidebar +
   inspector picker. The target is one arrangement: the top-tabs arrangement
   ("Layout A") is removed with its code, not kept behind a flag, so there is no
-  `WindowLayout` enum and no layout picker left. A stored `windowLayout` field
-  from a build that had the control is written back unchanged and never read, so
-  an upgrade loses no preference data while the app always opens the one layout.
-  The `windowLayoutChoice` key that recorded the picker's selection is discarded
-  and is no longer written.
+  `WindowLayout` enum and no layout picker left. `windowLayout` is the
+  pre-picker legacy string: it is carried through unchanged and never read, so an
+  upgrade loses no preference data while the app always opens the one layout.
+  The picker's own key, `windowLayoutChoice`, is the one that is dropped and is
+  no longer written.
 - The settings window is a preference-toolbar window with four panes, in this
   order: General (`gearshape`), Tabs (`square.on.square`), Ignored Apps
   (`hand.raised`), and Shortcuts (`keyboard`). Status: planned. The first pane

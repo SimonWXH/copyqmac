@@ -123,7 +123,8 @@ the app; the system appearance still decides light or dark.
   with a semantic colour.
 
   An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
-  drawn in an accent colour uses the palette's darkest stop instead.
+  drawn in an accent colour uses the palette's darkest stop instead, or `label`
+  when even that stop is under 4.5:1.
 - **Selection fill and border.** The list selection is the accent at 14% over
   the window background in light appearance and 20% in dark, with a 1 pt border
   at 45% when a surface needs an explicit boundary (drop targets). Text stays
@@ -324,5 +325,7 @@ and Persimmon haze's light `#D45530` measures 4.08, the nearest below it. Kyoto
 dusk's light accent is the collision replacement above, not a fallback.
 
 Accents below 4.5:1 (03 and 17 in light at 4.41 and 4.08, 20 in light at 3.86
-and in dark at 4.32) are tints only; text in those palettes uses the palette's
-darkest stop.
+and in dark at 4.32) are tints only. Text in a tint-only palette uses the
+palette's darkest stop when that stop clears 4.5:1; where it does not (17's
+darkest stop measures 4.08:1), text uses `label`, the same rule the selection
+fill already follows.

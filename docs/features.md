@@ -12,16 +12,17 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
 - **One window layout.** (planned, batch 2, PR2) The app keeps a single
-  arrangement
-  instead of the two it ships today: a native collapsible tab sidebar with each
+  arrangement instead of the two it ships today: a native collapsible tab
+  sidebar with each
   tab's name and per-tab count, a native toolbar holding the New Tab button,
   search field, scope picker, and inspector toggle alongside the system sidebar
   toggle, the item list in the centre with responsive primary text wrapping up to
   a 6-line cap, and a trailing native inspector with entry metadata above a
   resizable preview and note; the window title displays the active tab name. The
   older top-tabs arrangement and its picker are gone, and an install whose
-  preferences still carry the old layout field keeps that field untouched while
-  the app always opens this one layout. The exact geometry is in
+  preferences still carry the pre-picker `windowLayout` string keeps it
+  untouched while the picker's own `windowLayoutChoice` key is dropped and the
+  app always opens this one layout. The exact geometry is in
   [Architecture](architecture.md).
 - **Sidebar.** (planned, batch 3, PR3) The tab list is a flat list in the system
   sidebar style: no groups and no section headers, because the only meaningful
@@ -37,7 +38,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   seventeen live in the
   [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming selectable
   by adding them to the palette list. A palette is a five-stop gradient with its
-  own texture and period, but the app never draws the gradient or the texture as
+  own texture and that texture's parameter - a pixel period where the texture is
+  periodic - but the app never draws the gradient or the texture as
   surface decoration: the swatch in Settings is the only place the texture
   appears, and the interface uses one flat accent per appearance, derived from
   the palette's stops. Light and dark each get their own accent, so a palette is
@@ -144,18 +146,19 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   and via an empty-tab affordance) adds typed text to the current tab. Both
   Edit Item and New Item write to the tab's sync folder when it has one.
 - **Remove item style.** (planned, batch 6, PR8) A rich-text entry's row context
-  menu offers "Remove Item Style", which drops the entry's formatting and keeps
-  its plain text: the row draws default styling, the editor opens plain, and
-  pasting writes plain text only. It appears only for an entry that carries a
-  text payload plus at least one formatting carrier (`public.html`,
-  `public.rtf`, `public.rtfd`, `public.webarchive`); it removes only those
-  formatting carriers and never a non-formatting payload such as an image or a
-  file URL, so no entry is left empty. It is applied per entry, so a selected
-  entry without a formatting carrier is skipped rather than emptied, and no
-  confirmation is asked because the formatted payload is deliberately
-  discarded, not hidden. In a tab with a sync folder the entry's files are
-  rewritten under the same stem, so the other machine adopts the unstyled item
-  instead of seeing a new one.
+  menu offers "Remove Item Style", which drops the entry's formatting: it
+  appears only for an entry that carries a text payload plus at least one
+  formatting carrier, the set the code already owns as `PasteboardTypes.htmlTypes`
+  and `PasteboardTypes.rtfTypes` plus the RTFD and webarchive spellings real
+  captures carry; it removes only those formatting carriers and never a
+  non-formatting payload such as an image or a file URL, so no entry is left
+  empty. It is applied per entry, so a selected entry without a formatting
+  carrier is skipped rather than emptied, and no confirmation is asked because
+  the formatting carriers are deliberately discarded, not hidden. Every kept
+  payload still renders and still pastes, so the row and paste-back show plain
+  text only when the remaining payloads are all text. In a tab with a sync
+  folder the entry's files are rewritten under the same stem, so the other
+  machine adopts the unstyled item instead of seeing a new one.
 - **Files.** A file copied in Finder shows its file name as the entry text, the
   way CopyQ shows it (not as the icon image Finder also puts on the pasteboard),
   while paste-back still pastes the real file.
