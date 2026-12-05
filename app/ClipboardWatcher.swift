@@ -166,16 +166,30 @@ final class ClipboardWatcher {
         if let live {
             observe(live)
         }
-        guard !ignoredChangeCounts.contains(pasteboard.changeCount) else {
+        // Reset on every path, including the paused one below: while capture is
+        // paused the window must not keep collecting apps that would then judge
+        // the first change after resuming.
+        defer {
             window.reset(to: live)
+        }
+        guard !ignoredChangeCounts.contains(pasteboard.changeCount) else {
             return
         }
 
         let preferences = (try? history.preferences()) ?? .defaultValue
-        let decision = CaptureExclusionPolicy(preferences: preferences).decide(window: window)
-        defer {
-            window.reset(to: live)
+        let policy = CaptureExclusionPolicy(preferences: preferences)
+
+        // Pause outranks every rule below it. Returning here means the
+        // pasteboard is never read: no exclusion rule is consulted, no
+        // confidentiality marker is looked at, the API-key guard cannot fire,
+        // and nothing reaches the history or a sync folder. The change count was
+        // already consumed by `poll()`, so resuming cannot backfill this change.
+        if policy.isCapturePaused {
+            skip(reason: "clipboard capture is paused")
+            return
         }
+
+        let decision = policy.decide(window: window)
 
         if let rule = decision.excludedRule {
             // Stop before snapshot(): the payload is never read.

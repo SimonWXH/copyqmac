@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// window. It is attached only for the duration of a right click.
     private var statusMenu: NSMenu!
     private var statusShowItem: NSMenuItem!
+    private var statusCapturePauseItem: NSMenuItem!
     private var statusPauseSyncItem: NSMenuItem!
     private var lastAttemptedShortcut: HotKeyShortcut?
     private var lastAttemptedPlainTextShortcut: HotKeyShortcut?
@@ -195,13 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
-        if let image = NSImage(
-            systemSymbolName: "clipboard",
-            accessibilityDescription: Localization.string(.statusItemAccessibilityDescription, language: model.preferences.language)
-        ) {
-            image.isTemplate = true
-            button.image = image
-        }
+        applyStatusItemIcon(isCapturePaused: model.preferences.capturePaused)
         applyStatusItemAppearance()
         // The supported way to tell left from right on a status item button:
         // ask the button to send its action on both mouse-up events and look at
@@ -218,10 +213,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if statusItem?.menu != nil {
             statusItem.menu = nil
         }
-        (statusMenu, statusShowItem, statusPauseSyncItem) = StatusMenuBuilder.build(
-            actions: actions,
-            language: language
-        )
+        let built = StatusMenuBuilder.build(actions: actions, language: language)
+        statusMenu = built.menu
+        statusShowItem = built.showItem
+        statusCapturePauseItem = built.capturePauseItem
+        statusPauseSyncItem = built.pauseSyncItem
         statusMenu.delegate = self
     }
 
@@ -258,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ? Localization.string(.menuFileResumeSync, language: lang)
             : Localization.string(.menuFilePauseSync, language: lang)
         statusPauseSyncItem.state = model.preferences.syncPaused ? .on : .off
+        statusCapturePauseItem.state = model.preferences.capturePaused ? .on : .off
     }
 
     func menuDidClose(_ menu: NSMenu) {
@@ -293,6 +290,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.toolTip = appearance.toolTip
     }
 
+    /// Draws the resting menu-bar symbol for the current capture state. Pausing
+    /// capture swaps the outline clipboard for the filled one, and the VoiceOver
+    /// label says so too, so the menu bar does not change shape silently.
+    private func applyStatusItemIcon(isCapturePaused: Bool) {
+        guard let button = statusItem?.button else { return }
+        let language = model.preferences.language
+        let description = StatusItemNotice.restingSymbolAccessibilityDescription(
+            isCapturePaused: isCapturePaused,
+            language: language
+        )
+        guard let image = NSImage(
+            systemSymbolName: StatusItemNotice.restingSymbolName(isCapturePaused: isCapturePaused),
+            accessibilityDescription: description
+        ) else { return }
+        image.isTemplate = true
+        button.image = image
+    }
+
     // MARK: - Preferences
 
     private func apply(preferences: Preferences) {
@@ -301,16 +316,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             language: preferences.language,
             hotKeyDisplayLabel: preferences.hotKeyDisplayLabel
         )
+        applyStatusItemIcon(isCapturePaused: preferences.capturePaused)
         applyStatusItemAppearance()
 
         if preferences.language != lastAppliedLanguage {
             lastAppliedLanguage = preferences.language
             setupMainMenu()
             installStatusMenu(language: preferences.language)
-            statusItem?.button?.image?.accessibilityDescription = Localization.string(
-                .statusItemAccessibilityDescription,
-                language: preferences.language
-            )
             preferencesController?.updateTitle(for: preferences.language)
         }
 

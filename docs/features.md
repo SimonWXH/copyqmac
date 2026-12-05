@@ -316,7 +316,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   that the source marks as concealed, transient, or auto-generated is skipped
   too. These rules apply to what this machine captures; items arriving through a
   sync folder are not filtered.
-- **Pause clipboard capture.** (planned, batch 5, PR6) The status-bar menu offers
+- **Pause clipboard capture.** The status-bar menu offers
   "Pause Clipboard Capture", which stops capture entirely: the clipboard is not
   read, so no entry is stored, nothing is written to a sync folder, and no
   exclusion rule is consulted. It outranks the ignore list - while capture is

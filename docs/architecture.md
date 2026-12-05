@@ -319,6 +319,8 @@ NSPasteboard.general
    ▼
 ClipboardWatcher.poll
    │  skip if the changeCount is our own paste-back write
+   │  skip if capture is paused (`Preferences.capturePaused`), before the
+   │  pasteboard or any exclusion rule is consulted (see "Capture pause")
    │  judge the apps that were frontmost since the last check; skip if any
    │  is on the ignore list, if the window is empty or stale, or if the
    │  pasteboard carries a privacy marker (before any payload is read)
@@ -350,9 +352,6 @@ which is a single integer comparison. Two details make this reliable:
   and skipped, so paste-back never feeds the history.
 
 ### Capture pause
-
-Status: planned. Lands in batch 5 (PR6); until then the status-bar menu has no
-capture pause and every non-excluded change is captured.
 
 "Pause Clipboard Capture", in the status-bar menu, is a persisted
 `Preferences.capturePaused` flag that stops capture at the top of the path: while

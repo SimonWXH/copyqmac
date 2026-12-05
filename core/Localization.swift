@@ -117,6 +117,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case statusItemShowCopyQmac
     case statusItemHideCopyQmac
     case statusItemAccessibilityDescription
+    /// The menu-bar symbol's label while capture is paused.
+    case statusItemCapturePausedAccessibilityDescription
+    /// The status item's checkbox that stops capture entirely.
+    case statusItemPauseCapture
     /// The short menu-bar notice shown when the API-key guard dropped a capture.
     case statusItemAPIKeyNotSaved
 
@@ -797,6 +801,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Hide CopyQmac"
         case .statusItemAccessibilityDescription:
             return "Clipboard history"
+        case .statusItemCapturePausedAccessibilityDescription:
+            return "Clipboard history (capture paused)"
+        case .statusItemPauseCapture:
+            return "Pause Clipboard Capture"
         case .statusItemAPIKeyNotSaved:
             return "API key not saved"
 
@@ -1934,6 +1942,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "隐藏 CopyQmac"
         case .statusItemAccessibilityDescription:
             return "剪贴板历史"
+        case .statusItemCapturePausedAccessibilityDescription:
+            return "剪贴板历史（采集已暂停）"
+        case .statusItemPauseCapture:
+            return "暂停剪贴板采集"
         case .statusItemAPIKeyNotSaved:
             return "API 密钥未保存"
 

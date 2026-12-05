@@ -237,6 +237,13 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// immediately. It is the only off switch; a tab with a sync folder is
     /// otherwise always bidirectional.
     public var syncPaused: Bool
+    /// Capture pause toggle. While it is on nothing is captured at all: the
+    /// watcher consumes the observed `changeCount` and returns before it reads
+    /// the pasteboard, so no entry is stored, nothing reaches a sync folder, no
+    /// exclusion rule is consulted, and the API-key guard never runs. It
+    /// outranks the ignore list; turning it off restores that list unchanged and
+    /// does not backfill the change that happened while capture was paused.
+    public var capturePaused: Bool
     /// What activating an item does: single-click activation, and the paste,
     /// focus, close, and move-to-top steps that follow it.
     public var activation: ActivationOptions
@@ -282,6 +289,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case defaultMaxItems
         case searchAllTabs
         case syncPaused
+        case capturePaused
         case activation
         case captureExclusions
         case apiKeyGuardEnabled
@@ -307,6 +315,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         defaultMaxItems: defaultMaxItems,
         searchAllTabs: false,
         syncPaused: false,
+        capturePaused: false,
         activation: .defaultValue,
         captureExclusions: CaptureExclusionCatalog.builtInRules,
         apiKeyGuardEnabled: true,
@@ -329,6 +338,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         defaultMaxItems: Int,
         searchAllTabs: Bool,
         syncPaused: Bool = false,
+        capturePaused: Bool = false,
         activation: ActivationOptions = .defaultValue,
         captureExclusions: [CaptureExclusionRule] = CaptureExclusionCatalog.builtInRules,
         apiKeyGuardEnabled: Bool = true,
@@ -349,6 +359,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.defaultMaxItems = defaultMaxItems
         self.searchAllTabs = searchAllTabs
         self.syncPaused = syncPaused
+        self.capturePaused = capturePaused
         self.activation = activation
         self.captureExclusions = captureExclusions
         self.apiKeyGuardEnabled = apiKeyGuardEnabled
@@ -378,6 +389,10 @@ public struct Preferences: Codable, Equatable, Sendable {
         defaultMaxItems = try container.decodeIfPresent(Int.self, forKey: .defaultMaxItems) ?? fallback.defaultMaxItems
         searchAllTabs = try container.decodeIfPresent(Bool.self, forKey: .searchAllTabs) ?? fallback.searchAllTabs
         syncPaused = try container.decodeIfPresent(Bool.self, forKey: .syncPaused) ?? fallback.syncPaused
+        // A blob written before this switch existed decodes to off, so an
+        // upgraded install captures exactly as it did before.
+        capturePaused = try container.decodeIfPresent(Bool.self, forKey: .capturePaused)
+            ?? fallback.capturePaused
         activation = try container.decodeIfPresent(ActivationOptions.self, forKey: .activation)
             ?? fallback.activation
         captureExclusions = try container.decodeIfPresent([CaptureExclusionRule].self, forKey: .captureExclusions)

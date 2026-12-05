@@ -214,7 +214,7 @@ func registerEntryContextMenuTests() {
                 let model = AppModel(history: history)
                 model.bootstrap()
                 let actions = AppActions(model: model, windowController: nil, presentPreferences: {})
-                let (statusMenu, _, _) = StatusMenuBuilder.build(actions: actions)
+                let statusMenu = StatusMenuBuilder.build(actions: actions).menu
                 expectEqual(
                     duplicateMenuShortcuts(in: statusMenu),
                     [],

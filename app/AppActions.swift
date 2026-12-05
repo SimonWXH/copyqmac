@@ -538,6 +538,12 @@ final class AppActions: NSObject, NSMenuItemValidation {
         model.toggleSyncPause()
     }
 
+    /// The status-bar menu's checkbox. The item keeps its title and carries a
+    /// checkmark while capture is paused, so the same command resumes capture.
+    @objc func toggleCapturePauseAction(_ sender: Any?) {
+        model.toggleCapturePause()
+    }
+
     // MARK: - Edit
 
     @objc func find(_ sender: Any?) { model.focusSearch() }
@@ -760,6 +766,10 @@ final class AppActions: NSObject, NSMenuItemValidation {
                 ? Localization.string(.menuFileResumeSync, language: lang)
                 : Localization.string(.menuFilePauseSync, language: lang)
             menuItem.state = model.preferences.syncPaused ? .on : .off
+            return true
+
+        case #selector(toggleCapturePauseAction(_:)):
+            menuItem.state = model.preferences.capturePaused ? .on : .off
             return true
 
         case #selector(copySelected(_:)):
