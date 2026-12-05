@@ -772,8 +772,9 @@ item list and the editor text are the only user-configurable fonts.
 
 ### Theme colour
 
-Status: planned. Lands in batch 4 (PR4); until then `Colors.selection` is
-`Color.accentColor` and there is no palette setting.
+Status: shipped in batch 4 (PR4); Settings exposes the palette picker and
+`Colors.selection` resolves to the active palette's derived accent (or
+`Color.accentColor` while following the system).
 
 `Preferences.theme` chooses the appearance policy (system, light, dark); a
 separate palette setting chooses the accent inside the app, defaulting to the
@@ -781,11 +782,11 @@ system accent so the app follows System Settings until the user picks one. A
 palette is a five-stop textured gradient, but the interface never draws the
 gradient or its texture: the texture appears only in the settings swatch that
 identifies the palette, and the interface takes two derived flat colours, one per
-appearance. `Colors.selection` and the pin resolve to that accent; `notice` and
-`destructive` keep their semantic colours. The tokens, the derivation rule, the
-sites the accent has to reach, the three shipped palettes with their contrast
-figures, and the full twenty-palette table are in
-[Design](design.md#theme-colours).
+appearance. `Colors.selection` resolves to that accent, and the pin joins it in
+the pin batch (PR5); `notice` and `destructive` keep their semantic colours. The
+tokens, the derivation rule, the sites the accent has to reach, the three
+shipped palettes with their contrast figures, and the full twenty-palette table
+are in [Design](design.md#theme-colours).
 
 ### The pin and the scrollbar gutter
 

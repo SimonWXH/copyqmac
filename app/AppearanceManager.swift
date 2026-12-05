@@ -27,7 +27,8 @@ public final class AppearanceManager {
     public func apply(palette: ThemePaletteID) {
         self.palette = palette
         DesignTokens.Colors.activePaletteID = palette
-        for window in NSApp.windows {
+        guard let app = NSApp else { return }
+        for window in app.windows {
             window.contentView?.needsDisplay = true
             window.viewsNeedDisplay = true
         }
@@ -41,7 +42,7 @@ public final class AppearanceManager {
             DesignTokens.Colors.activePaletteID = palette
         }
         let appearance = resolvedAppearance(for: theme)
-        NSApp.appearance = appearance
+        NSApp?.appearance = appearance
         if let window {
             window.appearance = appearance
             window.viewsNeedDisplay = true
@@ -56,8 +57,9 @@ public final class AppearanceManager {
             DesignTokens.Colors.activePaletteID = palette
         }
         let appearance = resolvedAppearance(for: theme)
-        NSApp.appearance = appearance
-        for window in NSApp.windows {
+        guard let app = NSApp else { return }
+        app.appearance = appearance
+        for window in app.windows {
             window.appearance = appearance
             window.viewsNeedDisplay = true
         }
