@@ -165,6 +165,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsThemeLight
     case settingsThemeDark
     case settingsThemeDetail
+    case settingsAccentPaletteLabel
+    case settingsAccentPaletteFollowSystem
+    case settingsAccentPaletteDetail
 
     // Settings Window: Language Section
     case settingsSectionLanguage
@@ -879,6 +882,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Dark"
         case .settingsThemeDetail:
             return "Choose whether CopyQmac follows the system appearance or stays light or dark."
+        case .settingsAccentPaletteLabel:
+            return "Accent palette"
+        case .settingsAccentPaletteFollowSystem:
+            return "Follow system"
+        case .settingsAccentPaletteDetail:
+            return "Tints selection and accent controls only; follows the system accent by default."
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:
@@ -2020,6 +2029,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "深色"
         case .settingsThemeDetail:
             return "选择 CopyQmac 跟随系统外观，或固定为浅色或深色外观。"
+        case .settingsAccentPaletteLabel:
+            return "强调色板"
+        case .settingsAccentPaletteFollowSystem:
+            return "跟随系统"
+        case .settingsAccentPaletteDetail:
+            return "只影响选中、图标等强调层；默认跟随系统强调色。"
 
         // Settings Window: Language Section
         case .settingsSectionLanguage:

@@ -147,10 +147,10 @@ private struct GeneralPreferences: View {
 
                 HStack(spacing: DesignTokens.Spacing.medium) {
                     Picker(
-                        lang == .simplifiedChinese ? "强调色板" : "Accent palette",
+                        Localization.string(.settingsAccentPaletteLabel, language: lang),
                         selection: themePaletteBinding
                     ) {
-                        Text(lang == .simplifiedChinese ? "跟随系统" : "Follow system")
+                        Text(Localization.string(.settingsAccentPaletteFollowSystem, language: lang))
                             .tag(ThemePaletteID.system)
                         ForEach(ThemePalettes.selectable) { palette in
                             Text(palette.name(language: lang)).tag(palette.id)
@@ -159,13 +159,9 @@ private struct GeneralPreferences: View {
                     .pickerStyle(.menu)
                     PaletteSwatchView(palette: ThemePalettes.palette(for: model.preferences.themePalette))
                 }
-                Text(
-                    lang == .simplifiedChinese
-                        ? "只影响选中、图标等强调层；默认跟随系统强调色。"
-                        : "Tints selection and accent controls only; follows the system accent by default."
-                )
-                .font(DesignTokens.Typography.callout)
-                .foregroundStyle(.secondary)
+                Text(Localization.string(.settingsAccentPaletteDetail, language: lang))
+                    .font(DesignTokens.Typography.callout)
+                    .foregroundStyle(.secondary)
             }
 
             Section(Localization.string(.settingsSectionLanguage, language: lang)) {
@@ -338,7 +334,6 @@ private struct GeneralPreferences: View {
         Binding(
             get: { model.preferences.themePalette },
             set: { value in
-                AppearanceManager.shared.apply(palette: value)
                 model.updatePreferences { $0.themePalette = value }
             }
         )

@@ -1904,6 +1904,7 @@ final class AppModel: ObservableObject {
             return
         }
         preferences = updated
+        AppearanceManager.shared.apply(palette: updated.themePalette)
         onPreferencesChanged?(updated)
         if languageChanged {
             presentationCache.setLanguage(updated.language)

@@ -218,7 +218,7 @@ final class NoticeBannerView: NSView {
             string: title,
             attributes: [
                 .font: NSFont.preferredFont(forTextStyle: .callout),
-                .foregroundColor: NSColor.controlAccentColor,
+                .foregroundColor: DesignTokens.Colors.selectionNSColor,
             ]
         )
         actionButton.sizeToFit()

@@ -132,7 +132,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             model: model,
             activationPolicy: activationPolicy
         )
-        AppearanceManager.shared.applyToAllWindows(theme: model.preferences.theme)
+        AppearanceManager.shared.applyToAllWindows(
+            theme: model.preferences.theme,
+            palette: model.preferences.themePalette
+        )
         actions = AppActions(
             model: model,
             windowController: windowController,
@@ -311,7 +314,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Preferences
 
     private func apply(preferences: Preferences) {
-        AppearanceManager.shared.applyToAllWindows(theme: preferences.theme)
+        AppearanceManager.shared.applyToAllWindows(
+            theme: preferences.theme,
+            palette: preferences.themePalette
+        )
         statusItemNotice.update(
             language: preferences.language,
             hotKeyDisplayLabel: preferences.hotKeyDisplayLabel

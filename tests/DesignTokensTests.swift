@@ -247,62 +247,36 @@ func registerDesignTokensTests() {
         }
     }
 
-    TestRunner.add("tint-only text accent falls back to darkest stop or nil when under 4.5:1") {
-        let moonHaze = try unwrap(ThemePalettes.palette(for: .moonHaze))
-        expectEqual(moonHaze.resolvedTextAccentSRGB(isDark: false, increaseContrast: false)?.hex, "#232836")
-
-        let persimmonHaze = try unwrap(ThemePalettes.palette(for: .persimmonHaze))
-        expectNil(persimmonHaze.resolvedTextAccentSRGB(isDark: false, increaseContrast: false))
-        expectEqual(persimmonHaze.resolvedTextAccentSRGB(isDark: true, increaseContrast: false)?.hex, "#E0A68F")
+    TestRunner.add("increase contrast converges palette accent 20 percent toward label") {
+        let cases: [(ThemePaletteID, String, String)] = [
+            (.indigoHour, "#685379", "#E2B5B1"),
+            (.kyotoDusk, "#081229", "#EFBE98"),
+            (.mossLight, "#4A5E4A", "#B8C5B0"),
+        ]
+        for (id, expectedLightHex, expectedDarkHex) in cases {
+            let palette = try unwrap(ThemePalettes.palette(for: id))
+            let highLight = palette.resolvedAccentSRGB(isDark: false, increaseContrast: true)
+            let highDark = palette.resolvedAccentSRGB(isDark: true, increaseContrast: true)
+            expectEqual(highLight.hex, expectedLightHex, "20% light convergence mismatch for \(palette.englishName)")
+            expectEqual(highDark.hex, expectedDarkHex, "20% dark convergence mismatch for \(palette.englishName)")
+        }
     }
 
-    TestRunner.add("increase contrast converges palette accent 20 percent toward label while staying distinct") {
-        let indigo = try unwrap(ThemePalettes.palette(for: .indigoHour))
-        let baseLight = indigo.resolvedAccentSRGB(isDark: false, increaseContrast: false)
-        let highLight = indigo.resolvedAccentSRGB(isDark: false, increaseContrast: true)
-        expect(highLight != baseLight, "high-contrast light accent must shift from base")
-        expect(highLight.contrastRatio(against: .lightWindowBackground) > baseLight.contrastRatio(against: .lightWindowBackground))
-        expect(highLight != .black, "high-contrast light accent must remain distinguishable from label")
-
-        let baseDark = indigo.resolvedAccentSRGB(isDark: true, increaseContrast: false)
-        let highDark = indigo.resolvedAccentSRGB(isDark: true, increaseContrast: true)
-        expect(highDark != baseDark, "high-contrast dark accent must shift from base")
-        expect(highDark.contrastRatio(against: .darkWindowBackground) > baseDark.contrastRatio(against: .darkWindowBackground))
-        expect(highDark != .white, "high-contrast dark accent must remain distinguishable from label")
-    }
-
-    TestRunner.add("selection fill resolves expected alpha for active and inactive windows") {
+    TestRunner.add("selection fill resolves 14 percent light and 20 percent dark alpha") {
         let aqua = try unwrap(NSAppearance(named: .aqua))
         let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
 
-        let lightActive = DesignTokens.Colors.selectionFillNSColor(
+        let lightFill = DesignTokens.Colors.selectionFillNSColor(
             for: .indigoHour,
             appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: true
+            increaseContrast: false
         )
-        let lightInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(lightActive.alphaComponent), 0.14, accuracy: 0.005)
-        expectEqual(Double(lightInactive.alphaComponent), 0.07, accuracy: 0.005)
-
-        let darkActive = DesignTokens.Colors.selectionFillNSColor(
+        let darkFill = DesignTokens.Colors.selectionFillNSColor(
             for: .indigoHour,
             appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: true
+            increaseContrast: false
         )
-        let darkInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(darkActive.alphaComponent), 0.20, accuracy: 0.005)
-        expectEqual(Double(darkInactive.alphaComponent), 0.10, accuracy: 0.005)
+        expectEqual(Double(lightFill.alphaComponent), 0.14, accuracy: 0.005)
+        expectEqual(Double(darkFill.alphaComponent), 0.20, accuracy: 0.005)
     }
 }

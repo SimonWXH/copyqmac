@@ -96,14 +96,6 @@ public enum ThemePaletteID: String, Codable, CaseIterable, Sendable {
     case plumEmber
     case shrineGate
     case redHorizon
-
-    /// Choices exposed in the v1 palette picker.
-    public static let selectableInV1: [ThemePaletteID] = [
-        .system,
-        .indigoHour,
-        .kyotoDusk,
-        .mossLight,
-    ]
 }
 
 /// Geometry and clamping logic for the inspector split divider.

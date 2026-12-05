@@ -30,40 +30,6 @@ public enum DesignTokens {
             return Color(nsColor: selectionNSColor)
         }
 
-        /// Selection fill colour (14% light / 20% dark over the window background).
-        public static let selectionFillNSColor = NSColor(name: nil) { appearance in
-            selectionFillNSColor(
-                for: activePaletteID,
-                appearance: appearance,
-                increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
-                isEmphasized: true
-            )
-        }
-
-        /// Selection fill colour for SwiftUI surfaces.
-        public static var selectionFill: Color {
-            Color(nsColor: selectionFillNSColor)
-        }
-
-        /// Selection border colour (accent at 45% opacity) for drop targets.
-        public static let selectionBorderNSColor = NSColor(name: nil) { appearance in
-            resolvedAccentNSColor(
-                for: activePaletteID,
-                appearance: appearance,
-                increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-            ).withAlphaComponent(0.45)
-        }
-
-        /// Selection border colour for SwiftUI drop targets.
-        public static var selectionBorder: Color {
-            Color(nsColor: selectionBorderNSColor)
-        }
-
-        /// Pin state marker colour (follows the resolved theme accent).
-        public static var pin: Color {
-            selection
-        }
-
         /// Resolves the flat accent `NSColor` for a palette, appearance, and Increase Contrast state.
         public static func resolvedAccentNSColor(
             for paletteID: ThemePaletteID,
@@ -81,21 +47,14 @@ public enum DesignTokens {
             return palette.resolvedAccentSRGB(isDark: isDark, increaseContrast: increaseContrast).nsColor
         }
 
-        /// Resolves the list-row selection fill `NSColor` (14% light / 20% dark when emphasized,
-        /// dimmed to 7% light / 10% dark when the window or list is inactive).
+        /// Resolves the list-row selection fill `NSColor` (14% light / 20% dark over window background).
         public static func selectionFillNSColor(
             for paletteID: ThemePaletteID,
             appearance: NSAppearance,
-            increaseContrast: Bool,
-            isEmphasized: Bool
+            increaseContrast: Bool
         ) -> NSColor {
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let alpha: CGFloat
-            if isEmphasized {
-                alpha = isDark ? 0.20 : 0.14
-            } else {
-                alpha = isDark ? 0.10 : 0.07
-            }
+            let alpha: CGFloat = isDark ? 0.20 : 0.14
             return resolvedAccentNSColor(
                 for: paletteID,
                 appearance: appearance,

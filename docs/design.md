@@ -76,8 +76,7 @@ Rules:
 
 ## Theme colours
 
-Status: planned. Lands in batch 4 (PR4); until then Settings has no palette
-picker and `Colors.selection` is `Color.accentColor`.
+Status: shipped in batch 4 (PR4); Settings exposes the palette picker and `Colors.selection` resolves to the active palette's derived accent (or `Color.accentColor` while following the system).
 
 `Preferences.theme` (the appearance policy: system, light, dark) and the theme
 palette are different settings. The palette chooses the **accent** colour inside

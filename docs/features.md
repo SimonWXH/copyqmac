@@ -32,8 +32,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   with its full text in a tooltip while the count keeps its place. Selection,
   keyboard navigation, and the reorder gap indicator come from the system list;
   dragging entries onto a tab shows a static accent outline.
-- **Theme colour.** (planned, batch 4, PR4) Settings gets twenty named textured
-  palettes and a default of following the system accent; the first version ships
+- **Theme colour.** Settings offers a palette picker defaulting to following the system accent; the first version ships
   three of them - Indigo hour, Kyoto dusk, and Moss light - and the other
   seventeen live in the
   [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming selectable

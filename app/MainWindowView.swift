@@ -39,11 +39,7 @@ struct MainWindowView: View {
         // preview pane, and the note editor do not fit in.
         .frame(minWidth: 640, minHeight: 460)
         .onAppear {
-            AppearanceManager.shared.apply(palette: model.preferences.themePalette)
             model.applyRichTextAppearance(RichTextAppearance(colorScheme: colorScheme))
-        }
-        .onChange(of: model.preferences.themePalette) { _, palette in
-            AppearanceManager.shared.apply(palette: palette)
         }
         .onChange(of: colorScheme) { _, scheme in
             model.applyRichTextAppearance(RichTextAppearance(colorScheme: scheme))

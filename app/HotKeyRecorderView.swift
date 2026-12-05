@@ -66,10 +66,10 @@ final class RecorderNSView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
         (isRecording
-            ? NSColor.controlAccentColor.withAlphaComponent(0.15)
+            ? DesignTokens.Colors.selectionNSColor.withAlphaComponent(0.15)
             : NSColor.controlBackgroundColor).setFill()
         path.fill()
-        (isRecording ? NSColor.controlAccentColor : NSColor.separatorColor).setStroke()
+        (isRecording ? DesignTokens.Colors.selectionNSColor : NSColor.separatorColor).setStroke()
         path.lineWidth = window?.firstResponder === self ? 2 : 1
         path.stroke()
 
