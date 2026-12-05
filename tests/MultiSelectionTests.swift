@@ -611,7 +611,7 @@ func registerMultiSelectionTests() {
         }
     }
 
-    TestRunner.add("a move into a nearly full destination evicts nothing it did not evict before") {
+    TestRunner.add("a pin-cleared move into a full destination evicts the oldest resident, not the moved row") {
         do {
             let store = try ClipboardStore(inMemory: true)
             var preferences = try store.preferences()
@@ -621,7 +621,7 @@ func registerMultiSelectionTests() {
             let source = try store.insertTab(ClipboardTab(name: "Source"))
 
             var residentIDs: [Int64] = []
-            for index in 0..<2 {
+            for index in 0..<3 {
                 let resident = try store.insert(ClipboardEntry(
                     createdAt: Date(timeIntervalSince1970: Double(100 + index)),
                     tabID: destination.id,
@@ -646,10 +646,15 @@ func registerMultiSelectionTests() {
                 dragged.id,
                 "the moved entry sits at the top of the destination"
             )
-            for id in residentIDs {
-                expectNotNil(try store.entry(id: id), "the destination keeps the rows it already had")
+            expectNil(try store.entry(id: residentIDs[0]), "the oldest resident is the row the limit evicts")
+            for id in residentIDs.dropFirst() {
+                expectNotNil(try store.entry(id: id), "the newer residents survive the trim")
             }
-            expectEqual(try store.count(tabID: destination.id), 3, "the destination stays within its limit")
+            expectEqual(
+                try store.count(tabID: destination.id),
+                preferences.defaultMaxItems,
+                "the destination ends at its limit"
+            )
         } catch {
             TestRunner.fail("threw \(error)")
         }

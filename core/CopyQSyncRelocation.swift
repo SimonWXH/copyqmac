@@ -100,8 +100,9 @@ public struct CopyQSyncRelocationReport: Equatable, Sendable {
     /// Entries whose owned stem changed (or was dropped).
     public var rewrittenEntryCount: Int = 0
     public var failures: [String] = []
-    /// Entries whose group already sat in the folder both tabs share, so the
-    /// row move is the only change and nothing was written.
+    /// Entries whose group needed no relocation, so this pass wrote nothing
+    /// for them; the caller still rewrites that group when the move changes
+    /// the row it describes.
     var inPlaceEntryIDs: [Int64] = []
     var transactions: [Transaction] = []
 
