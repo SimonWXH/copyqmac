@@ -89,6 +89,7 @@ struct ClipboardTab {
     var position: Int
     var isDefault: Bool             // captures land here
     var syncFolder: String?         // CopyQ-compatible sync directory
+    var icon: String?               // SF Symbol name; nil draws the default
 }
 ```
 
@@ -1104,8 +1105,7 @@ never switches tabs out from under text being edited.
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
   `.navigationSplitViewColumnWidth`) shows the tab list with each tab's icon and
-  count plus drag-and-drop tab reordering. The
-  native `.toolbar` hosts the
+  count plus drag-and-drop tab reordering. The native `.toolbar` hosts the
   `+` New Tab button, the `.searchable` filter field, the scope picker (Current
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the
