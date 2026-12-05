@@ -544,11 +544,11 @@ Tools. `tests/` contains a small assertion harness and the suites:
   row (the reorder recreates the moved row's cell view instead of reusing it),
   the selection following the moved tab, the row content filling whatever width
   it is offered, the row content height sitting in its 24-28pt band while the
-  list keeps its own row band, the row's metric figures (16pt icon slot, 12pt
-  symbol, 8pt gap, 13pt name, 11pt count, 4pt and 10pt padding, the 2pt drop
-  outline at radius 6pt), and the rendered geometry in points: the name at the
-  leading edge truncating at the minimum, default, and maximum sidebar widths
-  while the monospaced-digit count keeps its trailing position with no capsule
+  list keeps its own row band, the row's design-system spacing figures (8pt
+  gap, 4pt and 10pt padding, the 6pt drop outline radius), and the rendered
+  geometry in points: the name at the leading edge truncating at the minimum,
+  default, and maximum sidebar widths while the monospaced-digit count keeps
+  its trailing position with no capsule
 - sidebar tab icons, in `SidebarWidthTests.swift` as the `Sidebar Tab Icons`
   suite: the capture arrow and tray defaults, the 24-symbol 6-column picker
   library drawn by the system, a chosen icon stored on its own tab and surviving

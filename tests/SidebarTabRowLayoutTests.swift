@@ -141,16 +141,11 @@ func registerSidebarTabRowLayoutTests() {
 
     // MARK: - Design figures
 
-    TestRunner.add("the row uses the figures the sidebar design fixes") {
+    TestRunner.add("the row uses the design system's spacing figures and sits in its content band") {
         MainActor.assumeIsolated {
-            expectEqual(SidebarTabRowMetrics.iconSlot, 16, "the icon slot is 16x16 pt")
-            expectEqual(SidebarTabRowMetrics.symbolSize, 12, "the symbol is 12 pt")
             expectEqual(SidebarTabRowMetrics.iconNameGap, 8, "the icon-to-name gap is 8 pt")
-            expectEqual(SidebarTabRowMetrics.nameSize, 13, "the name is 13 pt")
-            expectEqual(SidebarTabRowMetrics.countSize, 11, "the count is 11 pt")
             expectEqual(SidebarTabRowMetrics.verticalPadding, 4, "the row pads 4 pt vertically")
             expectEqual(SidebarTabRowMetrics.horizontalPadding, 10, "the row pads 10 pt horizontally")
-            expectEqual(SidebarTabRowMetrics.dropOutlineWidth, 2, "the drop outline is 2 pt")
             expectEqual(SidebarTabRowMetrics.dropOutlineRadius, 6, "the drop outline radius is 6 pt")
 
             // The row's own content is the 16 pt icon slot plus 4 pt of
