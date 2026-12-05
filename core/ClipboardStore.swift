@@ -1327,6 +1327,17 @@ public final class ClipboardStore {
         }
     }
 
+    /// True when moving a row from `tabID` to `destinationTabID` clears its
+    /// pin. `moveEntries` applies the same rule in SQL, and the sync writers
+    /// use it to tell whether a same-folder move still needs a folder write.
+    public static func moveClearsPin(
+        _ pinned: Bool,
+        from tabID: Int64,
+        to destinationTabID: Int64
+    ) -> Bool {
+        pinned && tabID != destinationTabID
+    }
+
     /// Moves entries into another tab, placing them at the top of the
     /// destination in the order given.
     ///

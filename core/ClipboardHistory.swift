@@ -319,13 +319,16 @@ public final class ClipboardHistory {
             unpinned.pinned = false
             return unpinned
         }
-        let clearedPins = Set(entries.filter { $0.pinned && $0.tabID != toTabID }.map(\.id))
+        let clearedPins = Set(entries.filter {
+            ClipboardStore.moveClearsPin($0.pinned, from: $0.tabID, to: toTabID)
+        }.map(\.id))
 
         var report = try CopyQSyncRelocation.moveOwnedGroups(
             entries: moving,
             to: destination,
             in: store,
-            trashRoot: syncTrashRoot
+            trashRoot: syncTrashRoot,
+            pinClearingEntryIDs: clearedPins
         )
         do {
             try store.moveEntries(ids: moving.map(\.id), toTabID: toTabID)

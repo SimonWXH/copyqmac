@@ -968,6 +968,102 @@ func registerMultiSelectionTests() {
         }
     }
 
+    TestRunner.add("a paused move between tabs that share a folder blocks the pin-cleared rewrite") {
+        do {
+            let paths = try multiSelectionScratch()
+            defer { try? FileManager.default.removeItem(at: paths.root) }
+
+            let store = try ClipboardStore(inMemory: true)
+            let sourceTab = try store.insertTab(ClipboardTab(
+                name: "Source",
+                syncFolder: paths.syncA.path
+            ))
+            let destinationTab = try store.insertTab(ClipboardTab(
+                name: "Destination",
+                syncFolder: paths.syncA.path
+            ))
+            var preferences = try store.preferences()
+            preferences.syncPaused = true
+            try store.setPreferences(preferences)
+
+            let pinnedStem = "copyq_20261025137000123"
+            try writeSyncGroup("pinned shared", stem: pinnedStem, in: paths.syncA, pinned: true)
+            let pinned = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3700),
+                pinned: true,
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("pinned shared"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(pinnedStem.utf8)
+                    ),
+                ]
+            ))
+            let plainStem = "copyq_20261025137000124"
+            try writeSyncGroup("plain shared", stem: plainStem, in: paths.syncA)
+            let plain = try store.insert(ClipboardEntry(
+                createdAt: Date(timeIntervalSince1970: 3701),
+                tabID: sourceTab.id,
+                flavours: [
+                    Fixtures.text("plain shared"),
+                    Flavour(
+                        itemIndex: 0,
+                        type: Fingerprint.syncBaseNameFlavour,
+                        data: Data(plainStem.utf8)
+                    ),
+                ]
+            ))
+
+            let plan = CopyQSyncRelocation.plan(
+                entries: [pinned],
+                to: destinationTab,
+                in: store
+            )
+            expectEqual(plan.blockedGroupCount, 1, "the plan blocks the group the pin clear would rewrite")
+            expectEqual(
+                plan.blockingReason,
+                CopyQSyncRelocationError.syncUnavailable.errorDescription,
+                "the plan names the paused sync"
+            )
+
+            let history = ClipboardHistory(store: store)
+            history.syncTrashRoot = paths.trash
+            do {
+                _ = try history.move(ids: [pinned.id], toTabID: destinationTab.id)
+                TestRunner.fail("the paused pin-cleared move should be blocked")
+            } catch {
+                expectEqual(
+                    error as? CopyQSyncRelocationError,
+                    .syncUnavailable,
+                    "the move reports the paused sync"
+                )
+            }
+
+            let kept = try unwrap(try store.entry(id: pinned.id), "the blocked entry")
+            expectEqual(kept.tabID, sourceTab.id, "the blocked row stays in its tab")
+            expectEqual(kept.pinned, true, "the blocked row keeps its pin")
+            let keptGroup = try unwrap(
+                try CopyQSyncFolder.read(atPath: paths.syncA.path).items.first {
+                    $0.baseName == pinnedStem
+                },
+                "the untouched pinned group"
+            )
+            expectEqual(keptGroup.isPinned, true, "the blocked move leaves the folder group untouched")
+
+            let plainMoved = try history.move(ids: [plain.id], toTabID: destinationTab.id)
+            expect(plainMoved.failures.isEmpty, "a move that changes no row still needs no folder write")
+            expectEqual(
+                try store.entry(id: plain.id)?.tabID,
+                destinationTab.id,
+                "the unpinned row moves while sync is paused"
+            )
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
     TestRunner.add("a relocated group stays recorded for its destination tab after reopening") {
         do {
             let paths = try multiSelectionScratch()
