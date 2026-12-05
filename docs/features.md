@@ -45,8 +45,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   derived from the palette's stops. Light and dark each get their own accent,
   so a palette is legible in both appearances (Indigo hour uses `#826897` in
   light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
-  backgrounds). The accent colours the selection, the sidebar icons, and the
-  accent controls; the pin joins them in its own batch (PR5). Errors stay red
+  backgrounds). The accent colours the selection, the sidebar icons of
+  unselected rows, and the accent controls; a selected row draws its icon in the
+  label colour; the pin joins them in its own batch (PR5). Errors stay red
   and notices stay orange. Increase Contrast pulls the accent towards the label
   colour.
 - **Tab icons.** Each tab can carry its own icon, chosen in

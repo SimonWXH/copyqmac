@@ -36,6 +36,7 @@ struct SidebarTabRow: View {
 
     private var acceptsDrop: Bool { model.canMoveSelection(toTabID: tab.id) }
     private var count: Int { model.tabEntryCounts[tab.id] ?? 0 }
+    private var isSelected: Bool { model.selectedTabID == tab.id }
     private var showsDropOutline: Bool { isDropTarget && acceptsDrop }
 
     var body: some View {
@@ -43,7 +44,7 @@ struct SidebarTabRow: View {
         HStack(spacing: SidebarTabRowMetrics.iconNameGap) {
             Image(systemName: tab.resolvedIconName)
                 .font(.system(size: SidebarTabRowMetrics.symbolSize))
-                .foregroundStyle(DesignTokens.Colors.selection)
+                .foregroundStyle(Self.iconColor(isSelected: isSelected))
                 .frame(width: SidebarTabRowMetrics.iconSlot, height: SidebarTabRowMetrics.iconSlot)
 
             Text(tab.name)
@@ -129,6 +130,13 @@ struct SidebarTabRow: View {
             }
             .disabled(model.tabs.count <= 1)
         }
+    }
+
+    /// The icon's foreground: the accent at rest and the system's emphasized
+    /// label colour while the row is selected, so the glyph stays legible on
+    /// the selection fill.
+    static func iconColor(isSelected: Bool) -> Color {
+        isSelected ? DesignTokens.Colors.label : DesignTokens.Colors.selection
     }
 
     /// What VoiceOver reads for the row: the tab name and entry count, plus the

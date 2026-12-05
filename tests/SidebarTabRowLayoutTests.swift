@@ -149,9 +149,9 @@ func registerSidebarTabRowLayoutTests() {
             expectEqual(SidebarTabRowMetrics.dropOutlineRadius, 6, "the drop outline radius is 6 pt")
 
             // The row's own content is the 16 pt icon slot plus 4 pt of
-            // vertical padding, so it lands at 24 pt with no fixed height. The
-            // sidebar list draws that content in its own row band, which the
-            // system fixes per style and platform.
+            // vertical padding, so it measures 24 pt with no fixed height. The
+            // sidebar list draws that content in the 32 pt band the design
+            // record names, which the system fixes per style and platform.
             do {
                 let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
                 defer { harness.close() }
@@ -159,17 +159,21 @@ func registerSidebarTabRowLayoutTests() {
                     TestRunner.fail("the sidebar row must measure its own content height")
                     return
                 }
-                expect(
-                    contentHeight >= 24 && contentHeight <= 28,
-                    "the row content must sit in the 24-28 pt band (measured \(contentHeight))"
+                expectEqual(
+                    contentHeight,
+                    24,
+                    accuracy: 0.5,
+                    "the row content measures 24 pt (measured \(contentHeight))"
                 )
                 guard let band = harness.rowBandHeight() else {
                     TestRunner.fail("the sidebar list must render at least one row")
                     return
                 }
-                expect(
-                    band >= contentHeight,
-                    "the list's own row band (\(band)) must hold the row content (\(contentHeight))"
+                expectEqual(
+                    band,
+                    32,
+                    accuracy: 0.5,
+                    "the sidebar style draws the row content in a 32 pt band (measured \(band))"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
@@ -221,9 +225,11 @@ func registerSidebarTabRowLayoutTests() {
                         TestRunner.fail("the long-named row must render at width \(width)")
                         continue
                     }
-                    expect(
-                        contentHeight >= 24 && contentHeight <= 28,
-                        "a long name must not grow the row (measured \(contentHeight) at width \(width))"
+                    expectEqual(
+                        contentHeight,
+                        24,
+                        accuracy: 0.5,
+                        "a long name must not grow the row beyond its 24 pt content (measured \(contentHeight) at width \(width))"
                     )
                 }
                 if let first = margins.first {

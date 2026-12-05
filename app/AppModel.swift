@@ -887,8 +887,10 @@ final class AppModel: ObservableObject {
 
     func updateTab(_ tab: ClipboardTab) {
         do {
-            try history.updateTab(tab)
-            syncWatcher.updateConfiguration(store: history.store)
+            let folderChanged = try history.updateTab(tab)
+            if folderChanged {
+                syncWatcher.updateConfiguration(store: history.store)
+            }
             reload()
         } catch {
             reportFailure("Could not update the tab: \(error)")

@@ -216,6 +216,24 @@ func registerSidebarTabIconTests() {
         expectEqual(try store.tab(id: tab.id)?.icon, "heart", "the icon is still stored locally")
     }
 
+    TestRunner.add("a selected row's icon switches from the accent to the label colour") {
+        expectEqual(
+            SidebarTabRow.iconColor(isSelected: false),
+            DesignTokens.Colors.selection,
+            "an unselected row draws its icon in the accent"
+        )
+        expectEqual(
+            SidebarTabRow.iconColor(isSelected: true),
+            DesignTokens.Colors.label,
+            "a selected row draws its icon in the system's emphasized label colour"
+        )
+        expectNotEqual(
+            SidebarTabRow.iconColor(isSelected: true),
+            DesignTokens.Colors.selection,
+            "the icon must never sit on the accent selection fill in the accent colour"
+        )
+    }
+
     TestRunner.add("a version-9 database without the icon column still opens and reads as the default icon") {
         let directory = try Fixtures.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

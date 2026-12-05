@@ -89,10 +89,14 @@ extension ClipboardStore {
 
     /// Updates a tab's name, sync-folder mapping, position, and icon.
     ///
+    /// Returns whether the sync-folder mapping changed, so a caller keeping a
+    /// watcher configured only reconfigures it when the mapping actually moved.
+    ///
     /// When this leaves the previous folder unmapped by every tab, the written
     /// stems recorded for it are released with the mapping, so a later mapping
     /// of that folder imports those groups instead of suppressing them.
-    public func updateTab(_ tab: ClipboardTab) throws {
+    @discardableResult
+    public func updateTab(_ tab: ClipboardTab) throws -> Bool {
         func normalizedFolder(_ raw: String?) -> String? {
             guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !trimmed.isEmpty else { return nil }
@@ -149,6 +153,7 @@ extension ClipboardStore {
         if let newFolder, previousFolder != newFolder {
             _ = try? reclaimOrphanedWrittenSyncStems(folder: newFolder)
         }
+        return previousFolder != newFolder
     }
 
     /// Deletes a tab and its stored entries. The last remaining tab cannot be

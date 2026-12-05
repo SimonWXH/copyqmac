@@ -543,8 +543,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the content-hugging width a completed drag leaves replaced by a full-width
   row (the reorder recreates the moved row's cell view instead of reusing it),
   the selection following the moved tab, the row content filling whatever width
-  it is offered, the row content height sitting in its 24-28pt band while the
-  list keeps its own row band, the row's design-system spacing figures (8pt
+  it is offered, the row content measuring 24pt inside the 32pt band the
+  sidebar style draws on macOS 26, the row's design-system spacing figures (8pt
   gap, 4pt and 10pt padding, the 6pt drop outline radius), and the rendered
   geometry in points: the name at the leading edge truncating at the minimum,
   default, and maximum sidebar widths while the monospaced-digit count keeps

@@ -177,14 +177,14 @@ not change sync settings.
   system draws the selection highlight, keyboard navigation, scrolling, and the
   reorder gap indicator. Rows are custom `Label`-style content inside that list,
   not a custom list.
-- **Row metrics.** Row content 24 pt, with no fixed height: icon slot 16x16 pt
-  holding a 12 pt regular symbol in the accent colour; 8 pt between icon and
-  name; name at 13 pt in regular weight; trailing count at 11 pt with
-  `.monospacedDigit()` in `.secondary`, no capsule or badge background;
-  4 pt vertical and 10 pt horizontal padding. The row band itself belongs to
-  the list: on macOS 26 the sidebar style draws that content in a 32 pt band,
-  so `.controlSize(.regular)` is set and left in charge rather than overriding
-  it.
+- **Row metrics.** Row content measures 24 pt: icon slot 16x16 pt holding a
+  12 pt regular symbol in the accent colour, switching to the label colour
+  while its row is selected; 8 pt between icon and name; name at 13 pt in
+  regular weight; trailing count at 11 pt with `.monospacedDigit()` in
+  `.secondary`, no capsule or badge background; 4 pt vertical and 10 pt
+  horizontal padding. The app never fixes the row height: on macOS 26 the
+  `.sidebar` list draws that content in a 32 pt band at `.controlSize(.regular)`,
+  and that system band is the shipped row height.
 - **Selection.** The system's full-row rounded highlight (about 6 pt radius,
   4 pt inset). The selected row does not also bold its label.
 - **Long names.** `.lineLimit(1)` with `.truncationMode(.tail)` plus
