@@ -11,27 +11,32 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   onto an attached screen so it cannot reopen out of reach. The same window
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
-- **One window layout.** The window has a native collapsible tab sidebar with each
-  tab's icon and per-tab count, a native toolbar holding the New Tab button,
+- **One window layout.** (planned, batch 2) The app keeps a single arrangement
+  instead of the two it ships today: a native collapsible tab sidebar with each
+  tab's name and per-tab count, a native toolbar holding the New Tab button,
   search field, scope picker, and inspector toggle alongside the system sidebar
   toggle, the item list in the centre with responsive primary text wrapping up to
   a 6-line cap, and a trailing native inspector with entry metadata above a
   resizable preview and note; the window title displays the active tab name. The
-  older top-tabs arrangement is gone: there is no layout picker, and an install
-  whose preferences still carry the old layout field keeps that field untouched
-  while the app always opens this one layout. The exact geometry is in
+  older top-tabs arrangement and its picker are gone, and an install whose
+  preferences still carry the old layout field keeps that field untouched while
+  the app always opens this one layout. The exact geometry is in
   [Architecture](architecture.md).
-- **Sidebar.** The tab list is a flat list in the system sidebar style: no groups
-  and no section headers, because the only meaningful partition would be sync
-  state and reordering must not change a tab's sync settings. Each row shows the
-  tab's icon, its name, and its entry count at the trailing edge in a secondary
-  monospaced-digit label; a long name truncates with its full text in a tooltip
-  while the count keeps its place. Selection, keyboard navigation, and the
-  reorder gap indicator come from the system list; dragging entries onto a tab
-  shows a static accent outline.
-- **Theme colour.** Settings offers twenty named textured palettes and a default
-  of following the system accent. A palette is a five-stop gradient with its own
-  texture and period, but the app never draws the gradient or the texture as
+- **Sidebar.** (planned, batch 3) The tab list is a flat list in the system
+  sidebar style: no groups and no section headers, because the only meaningful
+  partition would be sync state and reordering must not change a tab's sync
+  settings. Each row shows the tab's icon, its name, and its entry count at the
+  trailing edge in a secondary monospaced-digit label; a long name truncates
+  with its full text in a tooltip while the count keeps its place. Selection,
+  keyboard navigation, and the reorder gap indicator come from the system list;
+  dragging entries onto a tab shows a static accent outline.
+- **Theme colour.** (planned, batch 4) Settings gets twenty named textured
+  palettes and a default of following the system accent; the first version ships
+  three of them - Indigo hour, Kyoto dusk, and Moss light - and the other
+  seventeen live in the
+  [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming selectable
+  by adding them to the palette list. A palette is a five-stop gradient with its
+  own texture and period, but the app never draws the gradient or the texture as
   surface decoration: the swatch in Settings is the only place the texture
   appears, and the interface uses one flat accent per appearance, derived from
   the palette's stops. Light and dark each get their own accent, so a palette is
@@ -39,26 +44,27 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   in dark, at 8.42:1 and 7.68:1 against the window backgrounds). The accent
   colours the selection, the sidebar icons, and the pin; errors stay red and
   notices stay orange. Increase Contrast pulls the accent towards the label
-  colour. The first version ships Indigo hour, Kyoto dusk, and Moss light; the
-  other seventeen are transcribed in [Design](design.md#appendix-a-the-twenty-palettes)
-  and become selectable by adding them to the palette list.
-- **Tab icons.** Each tab can carry its own icon, chosen in Settings ▸ Tabs from a
-  curated set of Apple's SF Symbols, with the default being a download arrow on
-  the capture tab and a tray on every other tab. Icons are local only: a sync
-  folder holds one tab's items and no tab metadata, so an icon never travels to
-  the other machine, and the capture tab shows its state through the menu
-  checkmark and an accessibility label rather than only through its icon.
-- **Pinned entries.** The pin sits at the trailing edge of the row, in a fixed
-  slot that every row reserves so the metadata never shifts when a row is
-  pinned. The list keeps the overlay scrollbar away from it: the row reserves a
-  gap wide enough for the scrollbar, so the scrollbar no longer covers the pin.
-- **Moving entries between tabs.** Dragging a selection onto a tab moves every
-  selected entry, including the row under the pointer even when it was not
-  clicked first: the drag moves the selection, so the entry being dragged is
-  selected before the move starts. A moved entry loses its pin, because the
-  destination orders rows with pinned entries first and a carried pin would
-  claim a state the user never set there and reorder that tab.
-- **Ctrl+Tab.** `⌃⇥` moves to the next tab and wraps from the last tab
+  colour.
+- **Tab icons.** (planned, batch 3) Each tab can carry its own icon, chosen in
+  Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
+  being a download arrow on the capture tab and a tray on every other tab. Icons
+  are local only: a sync folder holds one tab's items and no tab metadata, so an
+  icon never travels to the other machine, and the capture tab shows its state
+  through the menu checkmark and an accessibility label rather than only through
+  its icon.
+- **Pinned entries.** (planned, batch 4) The pin sits at the trailing edge of the
+  row, in a fixed slot that every row reserves so the metadata never shifts when
+  a row is pinned. The list keeps the overlay scrollbar away from it: the row
+  reserves a gap wide enough for the scrollbar, so the scrollbar no longer covers
+  the pin.
+- **Moving entries between tabs.** (planned, batch 1) Dragging a selection onto a
+  tab moves every selected entry, including the row under the pointer even when
+  it was not clicked first: the drag moves the selection, so the entry being
+  dragged is selected before the move starts. A moved entry loses its pin,
+  because the destination orders rows with pinned entries first and a carried pin
+  would claim a state the user never set there and reorder that tab.
+- **Ctrl+Tab.** (planned, batch 5) `⌃⇥` moves to the next tab and
+  wraps from the last tab
   back to the first. It is a menu key equivalent on View ▸ Next Tab, so it works
   while the app is frontmost and appears in the menu; there is no backward
   variant. Cycling keeps the filter and the item selection, like clicking a tab
@@ -82,9 +88,10 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   paste-back are unchanged.
 - **Tabs.** Create, rename, reorder, and remove tabs, and choose which
   tab captures made on this machine are written into. The tab context menu and
-  the Tabs menu name each move for the layout's axis - Move Left / Move Right
-  above the top tab strip and Move Up / Move Down in the sidebar - while both
-  shift the tab one slot toward the start or the end of the list. A tab's sync
+  the Tabs menu name each move for the window's single arrangement - Move Up /
+  Move Down in the sidebar - and both commands shift the tab one slot toward the
+  start or the end of the list; batch 2 (PR2) drops the `Move Left` / `Move
+  Right` wording along with the top-tabs arrangement that named it. A tab's sync
   folder is the only sync control: fill it in and the tab imports from it and
   writes captures, new items, and edits back to it; leave it empty and the tab
   stays local. The folder field saves what it holds after a short pause, as well
@@ -113,7 +120,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   its own font. The exception is an RTF family name with non-ASCII characters,
   which the app's RTF writer cannot record: that item keeps the plain editor
   instead of having its family silently renamed on save. The Editor font in
-  Preferences ▸ General ▸ Fonts is the base font new text is typed in, while a
+  Preferences ▸ History ▸ Fonts is the base font new text is typed in, while a
   payload's own runs keep their fonts; see Preferences for what it
   changes and what it leaves alone.
   For image and file entries the item reads
@@ -133,10 +140,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   New Item… (⌘N, also in the row context menu, empty list area, status menu,
   and via an empty-tab affordance) adds typed text to the current tab. Both
   Edit Item and New Item write to the tab's sync folder when it has one.
-- **Remove item style.** A rich-text entry's row context menu offers "Remove Item
-  Style", which drops the entry's formatting and keeps its plain text: the row
-  draws default styling, the editor opens plain, and pasting writes plain text
-  only. It appears only for text entries that carry formatting, applies to the
+- **Remove item style.** (planned, batch 6) A rich-text entry's row context menu
+  offers "Remove Item Style", which drops the entry's formatting and keeps its
+  plain text: the row draws default styling, the editor opens plain, and pasting
+  writes plain text only. It appears only for text entries that carry formatting,
+  applies to the
   whole selection, asks for no confirmation, and cannot be undone - the
   formatted payload is discarded, not hidden. In a tab with a sync folder the
   entry's files are rewritten under the same stem, so the other machine adopts
@@ -207,7 +215,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   relative order; each row moves within its own pin group, so an unpinned entry
   never rises above a pinned one, and with a filter active the commands are
   unavailable because the list no longer shows the tab's true order. Item ▸ Move
-  to Tab, or dragging the selection onto a tab chip, moves the entries to that
+  to Tab, or dragging the selection onto a sidebar tab row, moves the entries to
+  that
   tab, and the destination tab then enforces the history limit, evicting its
   oldest items through the same trash path as a delete. A source tab with a sync
   folder rewrites its file groups into a destination that has a folder, or moves
@@ -225,12 +234,12 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   nothing usable), an image arrives in the format it was copied in (`.png`,
   `.jpeg`, `.tiff`, `.heic`, `.gif`, `.bmp`) rather than a `.textClipping` or a
   refused drop, and a copied-file entry keeps copying the files themselves.
-  Dropping the row on a tab chip still moves
+  Dropping the row on a sidebar tab row still moves
   the selection because the internal entry id travels with the standard types. See
   [Architecture](architecture.md#paste-back-path) for the drag pasteboard path.
 - **Activation (CopyQ's History ▸ Activation).** Activating an item - a double
   click, Return, or Item ▸ Activate - always copies it to the clipboard and then
-  runs the switches from Preferences ▸ General ▸ Activation in one fixed order:
+  runs the switches from Preferences ▸ History ▸ Activation in one fixed order:
   copy → paste into the previous app → focus the previous app → close the main
   window → move the item to the top of its tab. A single click activates too once
   "Single click activates" is on; while it is off (the default) a click only
@@ -244,18 +253,19 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   window shows a hint instead, which is not kept as a failure. The defaults are:
   a click selects, and activating pastes, focuses, and closes the window. See
   [Activation](architecture.md#activation) for the exact order.
-- **Preferences.** Four panes in a preference-toolbar window: General, Tabs,
-  Ignored Apps, and Shortcuts. The first pane is General, and it holds the global
-  history limit, search scope, appearance, theme colour, language, the item list
-  and editor fonts, the Activation group, the AI-service API-key guard, launch at
-  login, and the summon and Paste as Plain Text shortcuts (presets or custom
-  combinations, with a conflict warning); Tabs holds the capture tab, each tab's
-  icon and sync folder, and the one Pause Sync switch. The Activation group holds
+- **Preferences.** Four panes in a preference-toolbar window: History (renamed
+  General in batch 2, PR2), Tabs, Ignored Apps, and Shortcuts. The first pane
+  holds the global history limit, search scope, appearance, language, the item
+  list and editor fonts, the Activation group, the AI-service API-key guard,
+  launch at login, and the summon and Paste as Plain Text shortcuts (presets or
+  custom combinations, with a conflict warning); the theme colour control joins
+  it in batch 4 (PR4), and Tabs holds the capture tab, each tab's icon (batch 3,
+  PR3) and sync folder, and the one Pause Sync switch. The Activation group holds
   the five switches above, each with a note on what it changes.
-  Appearance is chosen in Preferences ▸ General ▸ Appearance: follow the system
+  Appearance is chosen in Preferences ▸ History ▸ Appearance: follow the system
   appearance or keep the app Light or Dark, which keeps the system's Increase
   Contrast setting. Both fonts are set in the Fonts section of Preferences ▸
-  General. Both start as the font the surface already drew with, so nothing
+  History. Both start as the font the surface already drew with, so nothing
   changes until one is chosen. A chosen editor font styles the whole editor:
   the plain editor draws its text in it, and in the styled editor it is the
   base font new text is typed in - the first keystroke at the opening caret and
@@ -270,7 +280,7 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   whose text carries no font of its own, so a rich row keeps the fonts it
   stores. The launch-at-login toggle reflects the real Login Items state and
   reports a registration failure instead of showing a stale state.
-- **Interface language.** Preferences ▸ General ▸ Language switches the interface
+- **Interface language.** Preferences ▸ History ▸ Language switches the interface
   between English and 简体中文, and the switch takes effect there and then: the
   menu bar, the status item, the in-window status bar, the preferences window,
   the dialogs and file panels the app presents, the Help dialog, the notice
@@ -296,7 +306,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   that the source marks as concealed, transient, or auto-generated is skipped
   too. These rules apply to what this machine captures; items arriving through a
   sync folder are not filtered.
-- **Pause clipboard capture.** The status-bar menu offers "Pause Clipboard
+- **Pause clipboard capture.** (planned, batch 5) The status-bar menu offers
+  "Pause Clipboard
   Capture", which stops capture entirely: the clipboard is not read, so no entry
   is stored, nothing is written to a sync folder, and no exclusion rule is
   consulted. It outranks the ignore list - while capture is paused, even apps

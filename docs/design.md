@@ -9,6 +9,27 @@ implementation facts around them.
 
 Language: English, like the rest of `docs/`.
 
+## Status of planned work
+
+Not all of this is in the app yet. A section that describes behaviour still to
+be built carries one `Status: planned` line naming its batch, and everything
+else describes the code as it is. This is the plan of record, one PR per batch:
+
+- batch 1 (PR1): the dragged entry is selected before a cross-tab move, and a
+  cross-tab move drops the pin.
+- batch 2 (PR2): one window arrangement (the top-tabs layout and its picker are
+  removed, `windowLayout` becomes read-only compatibility, `windowLayoutChoice`
+  is dropped) and the settings first page is named General
+  (`settingsTabGeneral`, `gearshape`).
+- batch 3 (PR3): the sidebar rebuild and per-tab icons.
+- batch 4 (PR4): the theme palettes, the pin redesign with its scrollbar
+  gutter, and the `Colors.pin`, `selectionFill`, and `selectionBorder` tokens.
+- batch 5 (PR5): Capture pause and `⌃⇥` tab cycling.
+- batch 6 (PR6): Remove Item Style.
+
+`README.md` and `README_CN.md` describe the shipped top-tabs layout today and
+must be updated in batch 2, when that layout actually goes away.
+
 ## Token layers
 
 `app/DesignTokens.swift` lives in `app/`, not `core/`, because resolving a
@@ -44,6 +65,9 @@ Rules:
 
 ## Theme colours
 
+Status: planned. Lands in batch 4 (PR4); until then Settings has no palette
+picker and `Colors.selection` is `Color.accentColor`.
+
 `Preferences.theme` (the appearance policy: system, light, dark) and the theme
 palette are different settings. The palette chooses the **accent** colour inside
 the app; the system appearance still decides light or dark.
@@ -63,15 +87,20 @@ the app; the system appearance still decides light or dark.
   period reads as noise at 1 pt stroke and 11 pt icon sizes, and it would make
   one colour mean different things on different surfaces.
 - **Derivation, per palette, for both appearances.** The light accent is the stop
-  with the highest chroma whose contrast against the light window background
-  (`#ECECEC`) falls between 3.6:1 and 9:1, falling back to the 25% stop; the dark
-  accent is the same rule against the dark background (`#1E1E1E`) between 4:1 and
-  9:1, falling back to the 75% stop. The shipped values for the three palettes:
+  with the highest contrast against the light window background (`#ECECEC`) that
+  falls inside [4.5:1, 9:1]; the dark accent is the stop with the highest
+  contrast against the dark background (`#1E1E1E`) inside the same band. 4.5:1
+  is WCAG AA for normal text, and 9:1 is the ceiling that keeps an accent a
+  colour rather than near-black or near-white. When no stop lands in the band,
+  the fallback takes the stop whose contrast is closest to the band and prints
+  that stop's measured ratio, which then sits outside the band; two stops
+  equally close resolve to the higher-contrast one. The shipped values for the
+  three palettes:
 
   | Palette | Light accent | Contrast | Dark accent | Contrast |
   | --- | --- | --- | --- | --- |
   | Indigo hour | `#403D6E` | 8.42:1 | `#DBA29E` | 7.68:1 |
-  | Kyoto dusk | `#1E3D6E` | 9.13:1 | `#E66C27` | 5.19:1 |
+  | Kyoto dusk | `#1E3D6E` | 9.13:1 | `#EBAE7E` | 8.64:1 |
   | Moss light | `#5D765D` | 4.22:1 | `#A6B79C` | 7.84:1 |
 
   An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
@@ -83,17 +112,23 @@ the app; the system appearance still decides light or dark.
 - **Increase Contrast.** Resolve the accent towards `label` by 20% while the
   system's Increase Contrast setting is on.
 
-Token mapping:
+Tokens that exist today keep their meaning:
 
 | Token | Value |
 | --- | --- |
 | `Colors.selection` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
-| `Colors.pin` | the same accent (the pin is a state marker, not a warning) |
-| `Colors.selectionFill` | accent at 14% (light) / 20% (dark) |
-| `Colors.selectionBorder` | accent at 45% |
 | `Colors.notice` | unchanged orange |
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
+
+The design adds three tokens in batch 4 (PR4); `app/DesignTokens.swift` has
+none of them today:
+
+| Token | Value |
+| --- | --- |
+| `Colors.pin` | the same accent (the pin is a state marker, not a warning) |
+| `Colors.selectionFill` | accent at 14% (light) / 20% (dark) |
+| `Colors.selectionBorder` | accent at 45% |
 
 Where the accent has to reach: SwiftUI surfaces take it through `.tint` on the
 window root and the settings window; the item list draws its own row selection
@@ -105,6 +140,10 @@ The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.
 
 ## Sidebar
+
+Status: planned. Lands in batch 3 (PR3); until then a row draws the capture
+arrow or a tray icon, the tab name, and the entry count in a capsule at the
+trailing edge.
 
 The sidebar is one flat list of tabs: no groups and no section headers, because
 the only meaningful partition would be sync state and reordering must not change
@@ -137,6 +176,9 @@ sync settings.
 
 ## Pin and the scrollbar gutter
 
+Status: planned. Lands in batch 4 (PR4); until then the pin has no reserved
+trailing slot and the overlay scrollbar can cover it.
+
 The pin that marks a pinned entry sits at the trailing edge of the item row, and
 the overlay scrollbar floats over that edge. The row reserves room for both.
 
@@ -153,10 +195,11 @@ the overlay scrollbar floats over that edge. The row reserves room for both.
 
 ## Tab icons
 
-- Each tab has an optional icon stored as a namespaced string on the tab
-  (`sf:` for an SF Symbol, `copyq:` for a CopyQ concept mapped onto a symbol).
-  `nil` means the default: `arrow.down.to.line` for the capture tab, `tray` for
-  every other tab.
+Status: planned. Lands in batch 3 (PR3); until then every tab draws the fixed
+`tray` icon and the capture tab its download arrow.
+
+- Each tab stores an optional SF Symbol name on the tab; `nil` means the
+  default: `arrow.down.to.line` for the capture tab, `tray` for every other tab.
 - The picker offers a curated whitelist of 24 SF Symbols in a 6x4 grid plus a
   "Default" entry, opened from a 20 pt icon button in front of the tab name in
   Settings ▸ Tabs. An unknown or unavailable symbol falls back to `tray`.
@@ -165,8 +208,16 @@ the overlay scrollbar floats over that edge. The row reserves room for both.
   machines may show different icons for the same synced tab.
 - The capture tab may change its icon. See the capture-state rule in the sidebar
   section for how the state stays legible.
+- A planned extension for a later version, not part of this schema: fall back to
+  CopyQ's own icon library for a tab whose SF Symbol choice has no Apple
+  equivalent.
 
 ## Settings window
+
+Status: planned. The four panes, their order, and their symbols exist today,
+with the first pane named History (`clock`). The rename to General
+(`settingsTabGeneral`, `gearshape`) lands in batch 2 (PR2); the theme colour
+control in General lands in batch 4 (PR4).
 
 - Four panes in a preference-style toolbar: **General** (`gearshape`),
   **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**
@@ -205,6 +256,12 @@ the overlay scrollbar floats over that edge. The row reserves room for both.
 
 ## Appendix A: the twenty palettes
 
+The named ramps and their stop values were transcribed from Damir Sokolovsky's
+(@heydamir) published set, https://x.com/heydamir/status/2127852614994075657, on
+the captain's instruction, for design consistency. The accents and their ratios
+are computed from those stops by the derivation rule above, with sRGB relative
+luminance and the WCAG contrast formula; this appendix claims no original work.
+
 Stops are sRGB at 0/25/50/75/100%. `L` and `D` are the derived light and dark
 accents with their WCAG contrast against `#ECECEC` and `#1E1E1E`.
 
@@ -213,23 +270,28 @@ accents with their WCAG contrast against `#ECECEC` and `#1E1E1E`.
 | 01 | Indigo hour | hatching | 11 px | `#23284F` | `#403D6E` | `#826897` | `#DBA29E` | `#F4C99E` | `#403D6E` | 8.42 | `#DBA29E` | 7.68 |
 | 02 | Cedar smoke | flow lines | 12 px | `#1E1A17` | `#3A312A` | `#685B50` | `#A09487` | `#CFC6BA` | `#685B50` | 5.55 | `#A09487` | 5.62 |
 | 03 | Moon haze | film grain | 5% lightness | `#3A404E` | `#A19D98` | `#E2D8C7` | `#747883` | `#232836` | `#3A404E` | 8.79 | `#A19D98` | 6.19 |
-| 04 | Kyoto dusk | digits | 16 px | `#0A1633` | `#1E3D6E` | `#8294A8` | `#EBAE7E` | `#E66C27` | `#1E3D6E` | 9.13 | `#E66C27` | 5.19 |
+| 04 | Kyoto dusk | digits | 16 px | `#0A1633` | `#1E3D6E` | `#8294A8` | `#EBAE7E` | `#E66C27` | `#1E3D6E` | 9.13 | `#EBAE7E` | 8.64 |
 | 05 | Harbor dawn | ring halftone | 13 px | `#0F1A30` | `#263953` | `#62687C` | `#B28887` | `#D9AB9E` | `#62687C` | 4.69 | `#D9AB9E` | 8.15 |
 | 06 | Moss light | engraving | 3 layers at 9 px | `#DFE3D3` | `#A6B79C` | `#5D765D` | `#223225` | `#090D0A` | `#5D765D` | 4.22 | `#A6B79C` | 7.84 |
 | 07 | Yuzu grove | triangle dots | 18 px | `#F3EFD2` | `#E9DEA1` | `#CFC770` | `#99A454` | `#5B6E3B` | `#5B6E3B` | 4.76 | `#99A454` | 6.19 |
-| 08 | Aurora field | LED matrix | 13 px | `#8AAEDB` | `#9BC79F` | `#487F48` | `#0F271A` | `#050807` | `#487F48` | 4.04 | `#8AAEDB` | 7.27 |
-| 09 | Sage horizon | hex dots | 13 px | `#0E1A31` | `#2B4872` | `#7C9FC4` | `#9DBB87` | `#6F9658` | `#2B4872` | 7.82 | `#7C9FC4` | 6.04 |
+| 08 | Aurora field | LED matrix | 13 px | `#8AAEDB` | `#9BC79F` | `#487F48` | `#0F271A` | `#050807` | `#487F48` | 4.04 | `#9BC79F` | 8.78 |
+| 09 | Sage horizon | hex dots | 13 px | `#0E1A31` | `#2B4872` | `#7C9FC4` | `#9DBB87` | `#6F9658` | `#2B4872` | 7.82 | `#9DBB87` | 7.85 |
 | 10 | Kelp forest | fluted glass | 14 px | `#08130F` | `#15332F` | `#51664D` | `#A5A36E` | `#E3D7A4` | `#51664D` | 5.29 | `#A5A36E` | 6.40 |
 | 11 | Low tide | wave lines | 14 px | `#C8D5C7` | `#86B1AC` | `#3E767E` | `#173C4A` | `#0A1A24` | `#3E767E` | 4.34 | `#86B1AC` | 7.06 |
-| 12 | Fuji morning | contour bands | 5.5% lightness | `#F4EAE2` | `#ECC8B8` | `#C0B7BE` | `#7989A7` | `#3E5079` | `#3E5079` | 6.76 | `#7989A7` | 4.72 |
+| 12 | Fuji morning | contour bands | 5.5% lightness | `#F4EAE2` | `#ECC8B8` | `#C0B7BE` | `#7989A7` | `#3E5079` | `#3E5079` | 6.76 | `#C0B7BE` | 8.54 |
 | 13 | Snow country | ascii | ramp `.:-=+*#%@` | `#D6DADF` | `#C7CDD4` | `#9BA2AC` | `#59606B` | `#252A32` | `#59606B` | 5.37 | `#9BA2AC` | 6.48 |
 | 14 | Lantern dusk | braille | 7 px | `#28344F` | `#65637A` | `#C1AC9A` | `#BDA6A3` | `#8E939E` | `#65637A` | 4.91 | `#C1AC9A` | 7.65 |
-| 15 | Tottori dunes | mezzotint | 4 px | `#1A2B4A` | `#476285` | `#B2B4AF` | `#CCA371` | `#A9733F` | `#476285` | 5.30 | `#A9733F` | 4.14 |
+| 15 | Tottori dunes | mezzotint | 4 px | `#1A2B4A` | `#476285` | `#B2B4AF` | `#CCA371` | `#A9733F` | `#476285` | 5.30 | `#B2B4AF` | 7.97 |
 | 16 | Autumn ridge | diamond dots | 13 px | `#24160F` | `#5D2E1C` | `#A45631` | `#D38D5C` | `#EAC08C` | `#A45631` | 4.50 | `#D38D5C` | 6.14 |
-| 17 | Persimmon haze | Bayer dither | 8x8 at 5 px | `#C4CCD3` | `#D3BEB8` | `#E0A68F` | `#E28058` | `#D45530` | `#D45530` | 3.46 | `#E28058` | 5.92 |
-| 18 | Plum ember | pixel dither | 10 px | `#2A0E16` | `#8F302B` | `#BB866C` | `#8CBBC4` | `#D8D3DC` | `#8F302B` | 6.77 | `#BB866C` | 5.35 |
+| 17 | Persimmon haze | Bayer dither | 8x8 at 5 px | `#C4CCD3` | `#D3BEB8` | `#E0A68F` | `#E28058` | `#D45530` | `#D45530` | 3.46 | `#E0A68F` | 7.95 |
+| 18 | Plum ember | pixel dither | 10 px | `#2A0E16` | `#8F302B` | `#BB866C` | `#8CBBC4` | `#D8D3DC` | `#8F302B` | 6.77 | `#8CBBC4` | 7.95 |
 | 19 | Shrine gate | CRT scanlines | 18 px | `#10121E` | `#2D1827` | `#7C2D32` | `#C57B71` | `#E2D3CE` | `#7C2D32` | 7.80 | `#C57B71` | 5.12 |
 | 20 | Red horizon | halftone | 14 px at 45° | `#0C0B0C` | `#7A2621` | `#D7585E` | `#EEB0BD` | `#C2C6CD` | `#7A2621` | 8.36 | `#D7585E` | 4.32 |
 
-Accents below 4.5:1 (06, 08, 11, 17) are tints only; text in those palettes uses
-the palette's darkest stop.
+Where the fallback applied (04, 06, 08, 11, 16, 17 in light, 20 in dark) the
+printed ratio is the measured contrast of the chosen stop, so it can sit outside
+the band: Kyoto dusk's light `#1E3D6E` measures 9.13, the nearest stop above it,
+and Persimmon haze's light `#D45530` measures 3.46, the nearest below it.
+
+Accents below 4.5:1 (06, 08, 11, 16 at 4.4957, 17, and 20 in dark) are tints
+only; text in those palettes uses the palette's darkest stop.

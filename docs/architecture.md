@@ -351,17 +351,21 @@ which is a single integer comparison. Two details make this reliable:
 
 ### Capture pause
 
+Status: planned. Lands in batch 5 (PR5); until then the status-bar menu has no
+capture pause and every non-excluded change is captured.
+
 "Pause Clipboard Capture", in the status-bar menu, is a persisted
 `Preferences.capturePaused` flag that stops capture at the top of the path: while
 it is set, `ClipboardWatcher` records the observed `changeCount` and returns
 before any snapshot, so nothing is read, no exclusion rule is consulted, no
 API-key check runs, and no entry is stored. It therefore outranks every exclusion
 rule, including the built-in password-manager list: pausing means the clipboard
-is not read at all. The status item drops its `doc.on.clipboard` symbol for
-`pause.circle` while capture is paused, and its menu entry carries a checkmark.
-Resuming clears the flag; the clipboard change that happened during the pause is
-not backfilled, so resuming captures the next change, not the last one. The flag
-survives relaunch because it lives in `Preferences` rather than in the watcher.
+is not read at all. The status item draws `clipboard` and swaps to
+`clipboard.fill` while capture is paused, and its menu entry carries a
+checkmark. Resuming clears the flag; the clipboard change that happened during
+the pause is not backfilled, so resuming captures the next change, not the last
+one. The flag survives relaunch because it lives in `Preferences` rather than in
+the watcher.
 
 ### Capture exclusions
 
@@ -555,7 +559,7 @@ blocked capture can still be pasted straight away.
   cannot record: the RTF font table this app writes cannot carry a non-ASCII
   family name, so such an item keeps the plain editor instead of having its
   family silently renamed on save, while HTML keeps any name. The editor font
-  in Preferences ▸ General ▸ Fonts is the base font new text is typed in once
+  in Preferences ▸ History ▸ Fonts is the base font new text is typed in once
   it is chosen, and the list font is a base font for rows whose text carries no
   font of its own; see [Fonts](#fonts).
   A paste that carries only an image, or rich content whose attributes are not
@@ -629,6 +633,9 @@ blocked capture can still be pasted straight away.
   [Duplicate collapsing](#duplicate-collapsing) for the exact rule.
 
 ### Removing an item's styling
+
+Status: planned. Lands in batch 6 (PR6); until then the row context menu has no
+Remove Item Style.
 
 "Remove Item Style" in the row context menu of a text item is a one-way content
 operation, not a view toggle: it keeps `public.utf8-plain-text` and drops every
@@ -757,6 +764,9 @@ item list and the editor text are the only user-configurable fonts.
 
 ### Theme colour
 
+Status: planned. Lands in batch 4 (PR4); until then `Colors.selection` is
+`Color.accentColor` and there is no palette setting.
+
 `Preferences.theme` chooses the appearance policy (system, light, dark); a
 separate palette setting chooses the accent inside the app, defaulting to the
 system accent so the app follows System Settings until the user picks one. A
@@ -764,25 +774,16 @@ palette is a five-stop textured gradient, but the interface never draws the
 gradient or its texture: the texture appears only in the settings swatch that
 identifies the palette, and the interface takes two derived flat colours, one per
 appearance. `Colors.selection` and the pin resolve to that accent; `notice` and
-`destructive` keep their semantic colours. The accent has to reach three places
-that draw selection themselves - SwiftUI through `.tint`, the item list through
-its own row view, and the sidebar through the `List` selection - so a new surface
-that highlights a row takes it from the same token rather than the system
-highlight. The derivation rule, the three shipped palettes with their contrast
+`destructive` keep their semantic colours. The tokens, the derivation rule, the
+sites the accent has to reach, the three shipped palettes with their contrast
 figures, and the full twenty-palette table are in
 [Design](design.md#theme-colours).
 
 ### The pin and the scrollbar gutter
 
-The pin sits at the trailing edge of the row and the overlay scrollbar floats
-over that edge, so the row reserves room for both: a 16pt fixed trailing slot
-that exists on every row (pinned or not, so metadata never shifts), 10pt trailing
-padding, and a right content inset equal to the overlay scroller width
-(`NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)`, 17pt on
-macOS 26) applied only while `scrollerStyle == .overlay`, because the legacy
-style already reserves that column. That is 27pt of clearance from the row
-content to the column edge, leaving the drawn scrollbar knob clear of the pin.
-The pin draws `pin.fill` at 11pt semibold in the theme accent.
+The pin's trailing slot, the row's trailing padding, the overlay-scroller inset,
+and the resulting clearance are in
+[Design](design.md#pin-and-the-scrollbar-gutter), which owns those numbers.
 
 ## Activation
 
@@ -803,7 +804,7 @@ single-click activation is enabled, a single click activates immediately, while
 `ClickActivationPolicy` suppresses the trailing click and double-click events of
 a fast click sequence on the same row so it activates exactly once.
 
-`Preferences.activation` stores the five switches, which Preferences ▸ General ▸
+`Preferences.activation` stores the five switches, which Preferences ▸ History ▸
 Activation exposes. Their defaults are the behaviour from before the switches
 existed: a click only selects, and activating copies, pastes, focuses, and
 closes the window. Two coherence rules keep the other combinations honest:
@@ -837,9 +838,10 @@ the source group goes to the trash; when the destination has no folder, the
 source group still goes to the trash. A source tab with a folder always owns its
 files, so there is no release-in-place case. The row move is persisted last, and
 a failure restores the staged files, stems, and trash batches. A moved entry
-loses its pin: the destination orders rows by `pinned DESC, position DESC`, so a
-carried pin would both claim a state the user never set in that tab and reorder
-the destination. Moving within a tab keeps the pin.
+loses its pin (planned, batch 1 / PR1): the destination orders rows by
+`pinned DESC, position DESC`, so a carried pin would both claim a state the user
+never set in that tab and reorder the destination. Moving within a tab keeps the
+pin.
 
 ## Paste-back path
 
@@ -928,7 +930,7 @@ visible; a successful one leaves the window hidden.
 
 ## Launch at login
 
-Preferences ▸ General has a "Launch CopyQmac at login" toggle backed by
+Preferences ▸ History has a "Launch CopyQmac at login" toggle backed by
 `SMAppService.mainApp`. Nothing about the setting is stored in the preferences
 blob: the system is the source of truth, so the toggle is refreshed at launch,
 whenever the app becomes active, and after every change. This also means a
@@ -1029,6 +1031,9 @@ menu-bar item available.
 
 ## Tab cycling
 
+Status: planned. Lands in batch 5 (PR5); until then the View menu has no Next Tab
+and there is no `⌃⇥` shortcut.
+
 `⌃⇥` cycles to the next tab and wraps from the last tab to the first, which is
 what a user cycling repeatedly expects: holding the shortcut walks the whole tab
 list and returns to where it started instead of stopping at the end. It is a menu
@@ -1037,7 +1042,6 @@ while the app is frontmost, the menu shows it, and it never competes with the
 summon shortcut or with the system's window switching. There is no backward
 variant: the tab list is short, and one direction that wraps reaches every tab.
 Cycling keeps the item selection and the filter, like clicking a tab does.
-
 
 ## UI composition
 
@@ -1052,8 +1056,8 @@ Cycling keeps the item selection and the filter, like clicking a tab does.
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
   dictate the window's maximum size. The window's transient banner
-  (`NoticeBannerView`) floats over the top of the item list, below the tab strip
-  and the filter field: it never pushes the tabs down, never covers them, and
+  (`NoticeBannerView`) floats over the top of the item list, below the toolbar
+  and the filter field: it never pushes them down, never covers them, and
   never takes focus. Over the list it also never contributes height; the empty
   list has no scroll view to overlay, so there the banner sits above the
   empty-state content instead. It is built in AppKit for one reason:
@@ -1069,12 +1073,13 @@ Cycling keeps the item selection and the filter, like clicking a tab does.
   (`constrainFrameRect(_:to:)`) instead of reopening out of reach; a window that
   has never been placed is centred. Closing the window hides it and leaves the
   app running in the menu bar.
-- The window has one arrangement. `MainWindowView` builds it on `NavigationSplitView`, built on `NavigationSplitView`:
+- The window's sidebar arrangement is built on `NavigationSplitView`:
   the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
-  `.navigationSplitViewColumnWidth`) shows the tab list with each tab's icon, its
-  per-tab count, and drag-and-drop tab reordering. The native `.toolbar` hosts the
+  `.navigationSplitViewColumnWidth`) shows the tab list with its per-tab count
+  (per-tab icons land in batch 3, PR3) and drag-and-drop tab reordering. The
+  native `.toolbar` hosts the
   `+` New Tab button, the `.searchable` filter field, the scope picker (Current
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the
@@ -1094,21 +1099,24 @@ Cycling keeps the item selection and the filter, like clicking a tab does.
   the same key. Row structure and metrics are in
   [Design](design.md#sidebar); a tab's icon is
   [local only](design.md#tab-icons).
-- **No layout switch.** There is no `WindowLayout` enum, no layout picker in
-  Preferences, and no runtime switch between arrangements: the top-tabs
-  arrangement ("Layout A") is removed with its code, not kept behind a flag. A
-  stored `windowLayout` field from a build that had the control is written back
-  unchanged and never read, so an upgrade loses no preference data while the app
-  always opens the one layout. The `windowLayoutChoice` key that recorded the
-  picker's selection is discarded and is no longer written.
-- The settings window is a preference-toolbar window with four panes: General,
-  Tabs, Ignored Apps, and Shortcuts, in that order, each with its own symbol
-  (`gearshape`, `square.on.square`, `hand.raised`, `keyboard`). The first pane is
-  General rather than History, because it holds appearance, theme colour,
-  language, fonts, the history limit, cross-tab search, activation, launch at
-  login, and the API-key guard - only some of which are about history. Its
-  localization key is `settingsTabGeneral`; the window title and the toolbar
-  labels follow the selected pane, and the selection persists across launches.
+- **No layout switch.** Status: planned. Lands in batch 2 (PR2). Today
+  `core/Preferences.swift:75` still defines `WindowLayout` and
+  `app/PreferencesView.swift:142` still renders the Top tabs / Sidebar +
+  inspector picker. The target is one arrangement: the top-tabs arrangement
+  ("Layout A") is removed with its code, not kept behind a flag, so there is no
+  `WindowLayout` enum and no layout picker left. A stored `windowLayout` field
+  from a build that had the control is written back unchanged and never read, so
+  an upgrade loses no preference data while the app always opens the one layout.
+  The `windowLayoutChoice` key that recorded the picker's selection is discarded
+  and is no longer written.
+- The settings window is a preference-toolbar window with four panes: History
+  (`clock`), Tabs (`square.on.square`), Ignored Apps (`hand.raised`), and
+  Shortcuts (`keyboard`), in that order. Batch 2 (PR2) renames the first pane to
+  General with `gearshape` and the `settingsTabGeneral` key, because it holds
+  appearance, language, fonts, the history limit, cross-tab search, activation,
+  launch at login, and the API-key guard - only some of which are about history.
+  The window title and the toolbar labels follow the selected pane, and the
+  selection persists across launches.
 - The window follows the user across Spaces. Its collection behaviour includes
   `moveToActiveSpace`, so the hotkey and the menu-bar item bring it to the
   Space that is active right now instead of leaving it behind on the Space where
@@ -1166,9 +1174,9 @@ Cycling keeps the item selection and the filter, like clicking a tab does.
   last clicked focus, and `ItemSelection` owns the keyboard rules (plain arrows
   collapse to one row, Shift extends, Command-A selects all, Escape clears a
   multi-selection before the window would hide).
-  Rows drag with a private pasteboard type that the tab chips accept, which is
-  how a whole selection moves to another tab. The same writer feeds external
-  drags; their pasteboard contents are described in
+  Rows drag with a private pasteboard type that the sidebar's tab rows accept,
+  which is how a whole selection moves to another tab. The same writer feeds
+  external drags; their pasteboard contents are described in
   [Paste-back path](#paste-back-path).
 - The list scrolls only when the selected row is not fully inside the viewport
   (`SelectionRevealPolicy`). After a capture or tab change `AppModel` asks for a
@@ -1268,15 +1276,16 @@ binary can check the catalog without a GUI. `CatalogKey` is the one catalog:
 every key carries an English and a Simplified Chinese value, and
 `Localization.string`, `.format`, and `.formatCount` resolve a key for a
 language, and `.byteCount` formats a byte count in that language's own units
-rather than the system formatter's. The picker in Preferences ▸ General ▸
+rather than the system formatter's. The picker in Preferences ▸ History ▸
 Language names each language in its own script. Views and dialogs read
 `model.preferences.language` when they render and pass it into the lookup, so
 the picker's change repaints the open surfaces immediately instead of waiting
 for a relaunch. `AppDelegate` rebuilds the main menu when the stored language or
 the window layout changes, because the Tabs menu names each tab move for the
-layout's axis; a language change also rebuilds the status menu and updates the
-status item's tooltip and accessibility description and the preferences window
-title.
+layout's axis; batch 2 (PR2) removes the top-tabs arrangement, leaving the
+language as the only trigger. A language change also rebuilds the status menu
+and updates the status item's tooltip and accessibility description and the
+preferences window title.
 
 Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built
@@ -1317,7 +1326,7 @@ preview and note labels, and the text editor sheet with its styled toolbar),
 the in-window success notices with the report summaries they carry, and the
 item rows' relative timestamps, whose numeric values are left as they are. The
 language touches no other behaviour: capture, storage, sync, item rendering, and
-window layout are identical in both.
+the window arrangement are identical in both.
 
 ## The menu bar and the activation policy
 
