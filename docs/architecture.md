@@ -1306,10 +1306,10 @@ Language names each language in its own script. Views and dialogs read
 `model.preferences.language` when they render and pass it into the lookup, so
 the picker's change repaints the open surfaces immediately instead of waiting
 for a relaunch. `AppDelegate` rebuilds the main menu when the stored language
-changes, because the Tabs menu names each tab move and its next-tab item in
-that language. A language
-change also rebuilds the status menu and updates the status item's tooltip and
-accessibility description and the preferences window title.
+changes, because every menu, item, and key-equivalent title it builds is
+resolved in that language. A language change also rebuilds the status menu and
+updates the status item's tooltip and accessibility description and the
+preferences window title.
 
 Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built
