@@ -13,7 +13,10 @@ public enum DesignTokens {
         public static let label = Color.primary
         /// Window background surface colour.
         public static let windowBackground = Color(nsColor: .windowBackgroundColor)
-        /// Active accent palette ID. Updated by `AppearanceManager` when preferences change.
+        /// Active accent palette ID. `AppearanceManager` updates it when the
+        /// preference changes, and the AppKit draw sites that resolve the accent
+        /// themselves read it through `selectionNSColor`. SwiftUI views do not:
+        /// they read the published `ThemeAccent` instead.
         public static var activePaletteID: ThemePaletteID = .system
 
         /// Dynamic NSColor for the resolved theme accent (or system control accent).
@@ -339,10 +342,10 @@ extension ButtonStyle where Self == HoverButtonStyle {
 /// The accent the active palette resolves to for one appearance and Increase
 /// Contrast setting.
 ///
-/// This is how a palette change reaches SwiftUI. The accent used to be resolved
-/// from a mutable global, which no view can observe: the value was always right,
-/// but nothing invalidated the views that had already drawn with it, so a palette
-/// change only repainted a row once something else made it redraw.
+/// This is how a palette change reaches SwiftUI. SwiftUI used to resolve the
+/// accent from a mutable global, which no view can observe: the value was always
+/// right, but nothing invalidated the views that had already drawn with it, so a
+/// palette change only repainted a row once something else made it redraw.
 /// Publishing the accent as an environment value puts the palette change on the
 /// same invalidation path a light/dark switch already uses, and every view that
 /// reads it redraws immediately.

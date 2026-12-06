@@ -502,11 +502,11 @@ Tools. `tests/` contains a small assertion harness and the suites:
   and Moss light selectable in v1), every palette's light and dark accent derived
   against the Appendix A stops and ratios, the 20% Increase Contrast convergence,
   the tint-only text accent falling back to the darkest stop or to nil, the
-  palette preference's default, tolerant decode, and store round-trip, the
-  row selection fill at its active and inactive alpha in both appearances, and
-  a palette change repainting the sidebar rows and the item list's pin to the
-  new accent, measured from the already rendered pixels with no selection
-  change in between
+  palette preference's default, tolerant decode, and store round-trip, and the
+  row selection fill at its active and inactive alpha in both appearances
+- theme palette repaint, in `ThemePaletteRepaintTests.swift`: the shipped sidebar
+  rows and an item list's pin repainted to the new accent by a palette change,
+  measured from the already rendered pixels with no selection change in between
 - item row geometry: the pin's 16 pt slot reserved by a pinned and an unpinned
   row alike, the row's 10 pt trailing padding, the pin rendered in a row with
   and without it and measured pixel by pixel so its edge sits 27 pt from the

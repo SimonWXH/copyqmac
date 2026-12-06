@@ -155,20 +155,21 @@ Where the accent has to reach: the window roots publish a resolved `ThemeAccent`
 through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
 the tint, and every SwiftUI surface that draws the accent reads it from the
 environment (`@Environment(\.themeAccent)`) - the sidebar row's icon and drop
-outline, the inspector's tag and pin, the editor toolbar, the settings rows, the
-tab-icon picker, and the notice banner's informational tint. Reading it from the
-environment is what makes a palette change repaint a surface that is already on
-screen. Resolving the accent from a mutable global could not: the value was
-always right, but nothing invalidated the views that had already drawn with it.
-The item list draws its own row selection (an `NSTableRowView` subclass),
-because a themed fill is not expressible through `selectionHighlightStyle`, and
-hands its AppKit-hosted cells the same `ThemeAccent`; the sidebar takes its
-`List` selection from the same tint. AppKit draw sites that cannot take a
-`.tint` - the hot-key recorder's recording state - read
-`Colors.selectionNSColor`, and the item list's row fill reads
-`Colors.selectionFillNSColor`; both resolve the same accent per appearance. The
-notice banner's action title takes the same accent handed to the banner view.
-The menu bar item stays monochrome and template.
+outline, the inspector's tag and pin, the editor toolbar, the settings rows, and
+the tab-icon picker. Reading it from the environment is what makes a palette
+change repaint a surface that is already on screen. Resolving the accent from a
+mutable global could not: the value was always right, but nothing invalidated
+the views that had already drawn with it. The item list draws its own row
+selection (an `NSTableRowView` subclass), because a themed fill is not
+expressible through `selectionHighlightStyle`, and hands its AppKit-hosted cells
+the same `ThemeAccent`; the sidebar takes its `List` selection from the same
+tint. AppKit draw sites that cannot take a `.tint` - the hot-key recorder's
+recording state - read `Colors.selectionNSColor`, and the item list's row fill
+reads `Colors.selectionFillNSColor`; both resolve the same accent per
+appearance. The notice banner is an AppKit host as well, so its informational
+symbol tint and its action title take the accent the item list hands it, and
+permission and warning notices keep `notice`. The menu bar item stays
+monochrome and template.
 
 The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.

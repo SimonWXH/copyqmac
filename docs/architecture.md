@@ -768,11 +768,11 @@ the accent was read from, so a rendered row kept the accent it last drew with
 until something else redrew it. The window roots therefore publish the resolved
 accent as a `ThemeAccent` environment value
 (`.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets the
-tint), and the surfaces that draw the accent read it from there - the sidebar
-rows and their icons, the inspector's tag and pin, the editor toolbar, the
-settings rows, and the notice banner. The item list and the banner are AppKit
-hosts, so they are handed the same value explicitly and reconfigure their
-hosted content when it changes. [Design](design.md#theme-colours) owns the rules.
+tint), and the surfaces that draw the accent read it from there. The item list
+and the banner are AppKit hosts, so they are handed the same value explicitly
+and reconfigure their hosted content when it changes.
+[Design](design.md#theme-colours) owns the rules and lists the sites the accent
+has to reach.
 
 `app/DesignTokens.swift` holds the values the interface draws with: semantic
 colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
