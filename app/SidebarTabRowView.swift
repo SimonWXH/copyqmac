@@ -33,6 +33,10 @@ struct SidebarTabRow: View {
     @ObservedObject var model: AppModel
     let tab: ClipboardTab
     @State private var isDropTarget = false
+    /// The accent the row draws. Reading it from the environment is what makes
+    /// a palette change repaint the row: the value changes, and SwiftUI
+    /// invalidates every view that read it, without a selection change.
+    @Environment(\.themeAccent) private var themeAccent
 
     private var acceptsDrop: Bool { model.canMoveSelection(toTabID: tab.id) }
     private var count: Int { model.tabEntryCounts[tab.id] ?? 0 }
@@ -44,7 +48,7 @@ struct SidebarTabRow: View {
         HStack(spacing: SidebarTabRowMetrics.iconNameGap) {
             Image(systemName: tab.resolvedIconName)
                 .font(.system(size: SidebarTabRowMetrics.symbolSize))
-                .foregroundStyle(Self.iconColor(isSelected: isSelected))
+                .foregroundStyle(Self.iconColor(isSelected: isSelected, accent: themeAccent.color))
                 .frame(width: SidebarTabRowMetrics.iconSlot, height: SidebarTabRowMetrics.iconSlot)
 
             Text(tab.name)
@@ -75,7 +79,7 @@ struct SidebarTabRow: View {
                 style: .continuous
             )
             .strokeBorder(
-                showsDropOutline ? DesignTokens.Colors.selection : Color.clear,
+                showsDropOutline ? themeAccent.color : Color.clear,
                 lineWidth: SidebarTabRowMetrics.dropOutlineWidth
             )
             .allowsHitTesting(false)
@@ -135,8 +139,8 @@ struct SidebarTabRow: View {
     /// The icon's foreground: the accent at rest and the system's emphasized
     /// label colour while the row is selected, so the glyph stays legible on
     /// the selection fill.
-    static func iconColor(isSelected: Bool) -> Color {
-        isSelected ? DesignTokens.Colors.label : DesignTokens.Colors.selection
+    static func iconColor(isSelected: Bool, accent: Color) -> Color {
+        isSelected ? DesignTokens.Colors.label : accent
     }
 
     /// What VoiceOver reads for the row: the tab name and entry count, plus the

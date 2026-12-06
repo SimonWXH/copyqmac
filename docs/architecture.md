@@ -758,9 +758,21 @@ Contrast setting is on, so choosing Light or Dark never drops the contrast the
 user asked for. `AppearanceManager` is the only place that applies the result:
 it sets `NSApp.appearance` and, when handed one, that window's own appearance
 (a window created later inherits the app-level value), and it holds the active
-accent palette so a palette change repaints the windows that are already open.
+accent palette for the AppKit draw sites that resolve it at draw time.
 `AppDelegate` re-applies the theme on launch and after every preference save, so
 the picker's change reaches those windows.
+
+An appearance change invalidates SwiftUI by itself, because `colorScheme` is
+environment state, but a palette change does not: no view observes the global
+the accent was read from, so a rendered row kept the accent it last drew with
+until something else redrew it. The window roots therefore publish the resolved
+accent as a `ThemeAccent` environment value
+(`.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets the
+tint), and the surfaces that draw the accent read it from there. The item list
+and the banner are AppKit hosts, so they are handed the same value explicitly
+and reconfigure their hosted content when it changes.
+[Design](design.md#theme-colours) owns the rules and lists the sites the accent
+has to reach.
 
 `app/DesignTokens.swift` holds the values the interface draws with: semantic
 colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
@@ -778,8 +790,8 @@ item list and the editor text are the only user-configurable fonts.
 ### Theme colour
 
 Status: shipped in batch 4 (PR4); Settings exposes the palette picker and
-`Colors.selection` resolves to the active palette's derived accent (or
-`Color.accentColor` while following the system).
+`Colors.accentColor(for:colorScheme:increaseContrast:)` resolves to the active
+palette's derived accent (or `Color.accentColor` while following the system).
 
 `Preferences.theme` chooses the appearance policy (system, light, dark); a
 separate palette setting chooses the accent inside the app, defaulting to the
@@ -787,7 +799,7 @@ system accent so the app follows System Settings until the user picks one. A
 palette is a five-stop textured gradient, but the interface never draws the
 gradient or its texture: the texture appears only in the settings swatch that
 identifies the palette, and the interface takes two derived flat colours, one per
-appearance. `Colors.selection` resolves to that accent and `Colors.pin` follows it;
+appearance. `ThemeAccent` carries that accent and the pin follows it;
 `notice` and `destructive` keep their semantic colours. The
 tokens, the derivation rule, the sites the accent has to reach, the three
 shipped palettes with their contrast figures, and the full twenty-palette table

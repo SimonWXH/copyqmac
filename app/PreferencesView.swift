@@ -93,12 +93,10 @@ struct PreferencesView: View {
         }
         .id(lang)
         .frame(minWidth: 560, minHeight: 420)
-        .tint(
-            DesignTokens.Colors.accentColor(
-                for: model.preferences.themePalette,
-                colorScheme: colorScheme,
-                increaseContrast: colorSchemeContrast == .increased
-            )
+        .themeAccent(
+            paletteID: model.preferences.themePalette,
+            colorScheme: colorScheme,
+            increaseContrast: colorSchemeContrast == .increased
         )
         .alert(Localization.string(.alertRenameTabTitle, language: lang), isPresented: renameBinding) {
             TextField(Localization.string(.alertRenameTabPlaceholder, language: lang), text: $renameText)
@@ -734,6 +732,7 @@ struct TabSettingsRow: View {
     @ObservedObject var model: AppModel
     let tab: ClipboardTab
     let onRename: () -> Void
+    @Environment(\.themeAccent) private var themeAccent
 
     @State private var syncFolder: String = ""
     @State private var syncFolderDraft = SyncFolderDraft()
@@ -750,7 +749,7 @@ struct TabSettingsRow: View {
                 } label: {
                     Image(systemName: tab.resolvedIconName)
                         .font(.system(size: 12))
-                        .foregroundStyle(DesignTokens.Colors.selection)
+                        .foregroundStyle(themeAccent.color)
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
                 }
@@ -885,6 +884,7 @@ struct TabIconPicker: View {
     let selectedIcon: String?
     let language: AppLanguage
     let onPick: (String?) -> Void
+    @Environment(\.themeAccent) private var themeAccent
 
     private let columns = Array(
         repeating: GridItem(.fixed(24), spacing: DesignTokens.Spacing.xSmall),
@@ -903,7 +903,7 @@ struct TabIconPicker: View {
                     } label: {
                         Image(systemName: symbol)
                             .font(.system(size: 12))
-                            .foregroundStyle(symbol == selectedIcon ? DesignTokens.Colors.selection : .primary)
+                            .foregroundStyle(symbol == selectedIcon ? themeAccent.color : .primary)
                             .frame(width: 24, height: 24)
                             .background(
                                 RoundedRectangle(
@@ -912,7 +912,7 @@ struct TabIconPicker: View {
                                 )
                                 .fill(
                                     symbol == selectedIcon
-                                        ? DesignTokens.Colors.selection.opacity(0.18)
+                                        ? themeAccent.color.opacity(0.18)
                                         : Color.clear
                                 )
                             )
@@ -933,7 +933,7 @@ struct TabIconPicker: View {
                     Spacer(minLength: DesignTokens.Spacing.large)
                     if selectedIcon == nil {
                         Image(systemName: "checkmark")
-                            .foregroundStyle(DesignTokens.Colors.selection)
+                            .foregroundStyle(themeAccent.color)
                     }
                 }
                 .contentShape(Rectangle())

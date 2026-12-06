@@ -46,10 +46,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   so a palette is legible in both appearances (Indigo hour uses `#826897` in
   light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
   backgrounds). The accent colours the selection, the sidebar icons of
-  unselected rows, and the accent controls; a selected row draws its icon in the
-  label colour; the pin joins them in its own batch (PR5). Errors stay red
-  and notices stay orange. Increase Contrast pulls the accent towards the label
-  colour.
+  unselected rows, the accent controls, and the pin marker; a selected row draws
+  its icon in the label colour. Errors stay red and notices stay orange.
+  Increase Contrast pulls the accent towards the label colour.
 - **Tab icons.** Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons
@@ -57,9 +56,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   icon never travels to the other machine, and the capture tab shows its state
   through the menu checkmark and an accessibility label rather than only through
   its icon.
-- **Pinned entries.** (planned, batch 4, PR5) The pin sits at the trailing edge
-  of the row, in a fixed slot that every row reserves so the metadata never
-  shifts when a row is pinned. The list keeps the overlay scrollbar away from
+- **Pinned entries.** The pin sits at the trailing edge of the row, in a fixed
+  slot that every row reserves so the metadata never shifts when a row is
+  pinned. The list keeps the overlay scrollbar away from
   it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
   longer covers the pin.
 - **Moving entries between tabs.** Dragging a selection onto a tab moves every

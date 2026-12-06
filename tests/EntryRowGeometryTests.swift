@@ -47,18 +47,6 @@ func registerEntryRowGeometryTests() {
         )
     }
 
-    TestRunner.add("the pin token is the theme accent, not the notice colour") {
-        let previous = DesignTokens.Colors.activePaletteID
-        defer { DesignTokens.Colors.activePaletteID = previous }
-
-        DesignTokens.Colors.activePaletteID = .indigoHour
-        expectEqual(DesignTokens.Colors.pin, DesignTokens.Colors.selection)
-        expectNotEqual(DesignTokens.Colors.pin, DesignTokens.Colors.notice)
-
-        DesignTokens.Colors.activePaletteID = .system
-        expectEqual(DesignTokens.Colors.pin, DesignTokens.Colors.selection)
-    }
-
     // MARK: - The scroller gutter
 
     TestRunner.add("the list reserves the overlay scroller's width and nothing in the legacy style") {

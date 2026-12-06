@@ -367,13 +367,14 @@ struct EntryRowContent: View {
 struct EntryRowPinSlot: View {
     let pinned: Bool
     let language: AppLanguage
+    @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
         ZStack(alignment: .trailing) {
             if pinned {
                 Image(systemName: PinMarker.symbolName)
                     .font(PinMarker.font)
-                    .foregroundStyle(DesignTokens.Colors.pin)
+                    .foregroundStyle(themeAccent.color)
                     .help(Localization.string(.rowPinnedHelp, language: language))
             }
         }
@@ -401,6 +402,10 @@ struct EntryListView: NSViewRepresentable {
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
     /// Active theme palette for row selection fill.
     var paletteID: ThemePaletteID = .system
+    /// The accent the rows' own content draws (the pin marker). The cells are
+    /// hosted by AppKit, so they receive the value instead of inheriting the
+    /// window's environment.
+    var accent: ThemeAccent = .system
     let actions: EntryRowActions
     let contextActions: EntryContextActions
     /// Reports the complete selection the user made with the mouse. The focus
@@ -471,7 +476,7 @@ struct EntryListView: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.keepBannerOnTop()
-        scrollView.configureBanner(banner, onAction: onBannerAction, onDismiss: onBannerDismiss)
+        scrollView.configureBanner(banner, accent: accent, onAction: onBannerAction, onDismiss: onBannerDismiss)
 
         context.coordinator.attach(to: tableView)
         return scrollView
@@ -481,7 +486,7 @@ struct EntryListView: NSViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.applyRows()
         context.coordinator.applyPalette()
-        scrollView.configureBanner(banner, onAction: onBannerAction, onDismiss: onBannerDismiss)
+        scrollView.configureBanner(banner, accent: accent, onAction: onBannerAction, onDismiss: onBannerDismiss)
     }
 
     @MainActor
@@ -500,6 +505,8 @@ struct EntryListView: NSViewRepresentable {
         private var appliedFont: NSFont?
         private var appliedMaxTextLines: Int?
         private var appliedPaletteID: ThemePaletteID?
+        /// The accent the visible cells were configured with.
+        private var appliedAccent: ThemeAccent?
         private var cancellables: [Any] = []
         /// Set while a deferred re-measure of the visible rows is pending.
         private var isRemeasureScheduled = false
@@ -521,11 +528,17 @@ struct EntryListView: NSViewRepresentable {
         }
 
         func applyPalette() {
-            guard appliedPaletteID != parent.paletteID else { return }
+            guard appliedPaletteID != parent.paletteID || appliedAccent != parent.accent else { return }
             appliedPaletteID = parent.paletteID
-            tableView?.enumerateAvailableRowViews { rowView, _ in
+            appliedAccent = parent.accent
+            guard let tableView else { return }
+            tableView.enumerateAvailableRowViews { rowView, _ in
                 (rowView as? ThemeSelectionTableRowView)?.paletteID = parent.paletteID
             }
+            // The row view draws the selection fill from the palette, and the
+            // cell's own content draws the pin in the accent, so a palette
+            // change has to reach both without waiting for the next data change.
+            refreshVisibleRows(in: tableView)
         }
 
         func attach(to tableView: EntryTableView) {
@@ -643,7 +656,8 @@ struct EntryListView: NSViewRepresentable {
                     language: parent.language,
                     width: width,
                     font: parent.font,
-                    maxTextLines: parent.maxTextLines
+                    maxTextLines: parent.maxTextLines,
+                    accent: parent.accent
                 )
             }
         }
@@ -785,7 +799,8 @@ struct EntryListView: NSViewRepresentable {
                 language: parent.language,
                 width: Self.contentWidth(in: tableView),
                 font: parent.font,
-                maxTextLines: parent.maxTextLines
+                maxTextLines: parent.maxTextLines,
+                accent: parent.accent
             )
             return cell
         }
@@ -1121,18 +1136,35 @@ struct EntryListView: NSViewRepresentable {
 
 // MARK: - Cell
 
+/// One row's SwiftUI content with the accent its subtree draws.
+///
+/// The cell's hosting view is created by AppKit, so it does not inherit the
+/// window's SwiftUI environment; publishing the accent explicitly is what makes
+/// a palette change reach a row that is already on screen.
+private struct EntryRowHostedContent: View {
+    let content: EntryRowContent
+    let accent: ThemeAccent
+
+    var body: some View {
+        content.environment(\.themeAccent, accent)
+    }
+}
+
 /// A reused cell that hosts one SwiftUI row.
 private final class EntryCellView: NSTableCellView {
-    private let hosting: NSHostingView<EntryRowContent>
+    private let hosting: NSHostingView<EntryRowHostedContent>
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         hosting = NSHostingView(
-            rootView: EntryRowContent(
-                row: .placeholder,
-                actions: .none,
-                language: .english,
-                width: 0,
-                font: nil
+            rootView: EntryRowHostedContent(
+                content: EntryRowContent(
+                    row: .placeholder,
+                    actions: .none,
+                    language: .english,
+                    width: 0,
+                    font: nil
+                ),
+                accent: .system
             )
         )
         super.init(frame: .zero)
@@ -1157,15 +1189,19 @@ private final class EntryCellView: NSTableCellView {
         language: AppLanguage,
         width: CGFloat,
         font: NSFont?,
-        maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
+        maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines,
+        accent: ThemeAccent = .system
     ) {
-        hosting.rootView = EntryRowContent(
-            row: row,
-            actions: actions,
-            language: language,
-            width: width,
-            font: font,
-            maxTextLines: maxTextLines
+        hosting.rootView = EntryRowHostedContent(
+            content: EntryRowContent(
+                row: row,
+                actions: actions,
+                language: language,
+                width: width,
+                font: font,
+                maxTextLines: maxTextLines
+            ),
+            accent: accent
         )
     }
 
@@ -1244,10 +1280,11 @@ final class EntryListScrollView: NSScrollView {
 
     func configureBanner(
         _ content: NoticeBannerContent?,
+        accent: ThemeAccent = .system,
         onAction: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
-        banner.configure(content, onAction: onAction, onDismiss: onDismiss)
+        banner.configure(content, accent: accent, onAction: onAction, onDismiss: onDismiss)
         positionBanner()
     }
 

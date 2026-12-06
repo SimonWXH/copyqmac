@@ -27,8 +27,8 @@ worker:
   first settings page renamed General, both READMEs updated.
 - PR3, batch 3: the sidebar rebuild and per-tab icons.
 - PR4, batch 4: the theme palettes and the accent they resolve to.
-- PR5, batch 4: the pin redesign with its scrollbar gutter, `Colors.pin`,
-  `Colors.selectionFill`, and `Colors.selectionBorder`.
+- PR5, batch 4: the pin redesign with its scrollbar gutter, drawn in the
+  theme accent.
 - PR6, batch 5: Capture pause.
 - PR7, batch 5: `⌃⇥` cycling.
 - PR8, batch 6: Remove Item Style.
@@ -47,7 +47,7 @@ per value the interface draws, removed when nothing uses it.
 
 | Group | Members | Use |
 | --- | --- | --- |
-| `Colors` | `label`, `windowBackground`, `selection`, `destructive`, `notice`, `hover`, `hoverPressed`, `pin` (`hoverNSColor`, `hoverPressedNSColor` for AppKit call sites) | Foreground and emphasis colours |
+| `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, `selectionFillNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
@@ -75,8 +75,8 @@ Rules:
 ## Theme colours
 
 Status: shipped in batch 4 (PR4); Settings exposes the palette picker and
-`Colors.selection` resolves to the active palette's derived accent (or
-`Color.accentColor` while following the system).
+`Colors.accentColor(for:colorScheme:increaseContrast:)` resolves to the active
+palette's derived accent (or `Color.accentColor` while following the system).
 
 `Preferences.theme` (the appearance policy: system, light, dark) and the theme
 palette are different settings. The palette chooses the **accent** colour inside
@@ -136,31 +136,37 @@ Tokens that exist today keep their meaning:
 
 | Token | Value |
 | --- | --- |
-| `Colors.selection` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
+| `Colors.accentColor(for:colorScheme:increaseContrast:)` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
 | `Colors.notice` | unchanged orange |
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-The pin batch adds `Colors.pin`; `Colors.selectionFill` and
-`Colors.selectionBorder` arrive with their first SwiftUI consumer, and the item
-list applies the documented active and inactive strengths through
-`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`:
+The selection fill and border are not tokens yet: they are deferred until a
+SwiftUI surface actually draws them. The item list applies those strengths today
+through
+`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`, which
+carries the accent at 14% in light and 20% in dark for the active selection, and
+at 7% and 10% for an inactive window.
 
-| Token | Value |
-| --- | --- |
-| `Colors.pin` | the same accent (the pin is a state marker, not a warning) |
-| `Colors.selectionFill` | accent at 14% (light) / 20% (dark) |
-| `Colors.selectionBorder` | accent at 45% |
-
-Where the accent has to reach: SwiftUI surfaces take it through `.tint` on the
-window root and the settings window; the item list draws its own row selection
-(an `NSTableRowView` subclass), because a themed fill is not expressible through
-`selectionHighlightStyle`; the sidebar takes it through the `List` selection and
-`Label` tint; AppKit draw sites that cannot take a `.tint` - the notice banner's
-action title, the hot-key recorder's recording state, and the item-list row's
-fill - read `Colors.selectionNSColor`, except the row fill, which reads
-`Colors.selectionFillNSColor`; both resolve the same accent per appearance. The
-menu bar item stays monochrome and template.
+Where the accent has to reach: the window roots publish a resolved `ThemeAccent`
+through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
+the tint, and every SwiftUI surface that draws the accent reads it from the
+environment (`@Environment(\.themeAccent)`) - the sidebar row's icon and drop
+outline, the inspector's tag and pin, the editor toolbar, the settings rows, and
+the tab-icon picker. Reading it from the environment is what makes a palette
+change repaint a surface that is already on screen. Resolving the accent from a
+mutable global could not: the value was always right, but nothing invalidated
+the views that had already drawn with it. The item list draws its own row
+selection (an `NSTableRowView` subclass), because a themed fill is not
+expressible through `selectionHighlightStyle`, and hands its AppKit-hosted cells
+the same `ThemeAccent`; the sidebar takes its `List` selection from the same
+tint. AppKit draw sites that cannot take a `.tint` - the hot-key recorder's
+recording state - read `Colors.selectionNSColor`, and the item list's row fill
+reads `Colors.selectionFillNSColor`; both resolve the same accent per
+appearance. The notice banner is an AppKit host as well, so its informational
+symbol tint and its action title take the accent the item list hands it, and
+permission and warning notices keep `notice`. The menu bar item stays
+monochrome and template.
 
 The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.
@@ -234,7 +240,7 @@ not change sync settings.
 The pin that marks a pinned entry sits at the trailing edge of the item row, and
 the overlay scrollbar floats over that edge. The row reserves room for both.
 
-- Pin: SF Symbol `pin.fill`, 11 pt semibold, in `Colors.pin`.
+- Pin: SF Symbol `pin.fill`, 11 pt semibold, in the theme accent.
 - A 16 pt fixed trailing slot holds the pin on every row, so the metadata labels
   never shift when a row becomes pinned.
 - The row adds 10 pt trailing padding (`Spacing.card`).

@@ -27,10 +27,13 @@ enum NoticeKind: Equatable {
         }
     }
 
-    var tintColor: Color {
+    /// The symbol's colour. The informational tint is the active palette's
+    /// accent, which the banner is given rather than reading from the global, so
+    /// a palette change reaches a banner that is already on screen.
+    func tint(accent: Color) -> Color {
         switch self {
         case .permission, .warning: return DesignTokens.Colors.notice
-        case .info: return DesignTokens.Colors.selection
+        case .info: return accent
         }
     }
 }
@@ -87,10 +90,12 @@ private struct NoticePlate: View {
     /// Trailing room reserved for the banner's buttons, so the wrapped message
     /// never runs underneath them.
     let controlInset: CGFloat
+    /// The active palette's accent, for the informational tint.
+    let accent: Color
 
     var body: some View {
         HStack(alignment: .top, spacing: DesignTokens.Spacing.medium) {
-            Image(systemName: kind.symbolName).foregroundStyle(kind.tintColor)
+            Image(systemName: kind.symbolName).foregroundStyle(kind.tint(accent: accent))
             Text(message)
                 .font(DesignTokens.Typography.callout)
                 .foregroundStyle(DesignTokens.Colors.label)
@@ -120,6 +125,8 @@ final class NoticeBannerView: NSView {
     private let actionButton = NSButton()
     private let closeButton = NSButton()
     private var content: NoticeBannerContent?
+    /// The accent the plate was built with, so a palette change reinstalls it.
+    private var appliedAccent: ThemeAccent?
 
     /// Layout constants, matching the plate's own padding.
     private static let padding: CGFloat = DesignTokens.Spacing.card
@@ -174,6 +181,7 @@ final class NoticeBannerView: NSView {
     /// model that asked for them.
     func configure(
         _ content: NoticeBannerContent?,
+        accent: ThemeAccent = .system,
         onAction: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
@@ -184,15 +192,16 @@ final class NoticeBannerView: NSView {
             isHidden = true
             return
         }
-        if self.content != content {
+        if self.content != content || appliedAccent != accent {
             self.content = content
+            appliedAccent = accent
             let dismissTitle = Localization.string(.bannerDismiss, language: content.language)
             closeButton.toolTip = dismissTitle
             closeButton.setAccessibilityLabel(dismissTitle)
             closeButton.image?.accessibilityDescription = dismissTitle
             setAccessibilityLabel(Localization.string(.bannerMessage, language: content.language))
-            configureActionButton(title: content.actionTitle)
-            installPlate(for: content)
+            configureActionButton(title: content.actionTitle, accent: accent)
+            installPlate(for: content, accent: accent)
             setAccessibilityValue(content.displayText)
         }
         isHidden = false
@@ -207,7 +216,7 @@ final class NoticeBannerView: NSView {
         return inset
     }
 
-    private func configureActionButton(title: String?) {
+    private func configureActionButton(title: String?, accent: ThemeAccent) {
         guard let title else {
             actionButton.isHidden = true
             actionButton.title = ""
@@ -218,20 +227,21 @@ final class NoticeBannerView: NSView {
             string: title,
             attributes: [
                 .font: NSFont.preferredFont(forTextStyle: .callout),
-                .foregroundColor: DesignTokens.Colors.selectionNSColor,
+                .foregroundColor: NSColor(accent.color),
             ]
         )
         actionButton.sizeToFit()
     }
 
     /// Puts a freshly measured plate behind the buttons for `content`.
-    private func installPlate(for content: NoticeBannerContent) {
+    private func installPlate(for content: NoticeBannerContent, accent: ThemeAccent) {
         plate?.view.removeFromSuperview()
         let controller = NSHostingController(
             rootView: NoticePlate(
                 message: content.displayText,
                 kind: content.kind,
-                controlInset: controlInset
+                controlInset: controlInset,
+                accent: accent.color
             )
         )
         controller.view.translatesAutoresizingMaskIntoConstraints = true
@@ -308,17 +318,19 @@ final class NoticeBannerView: NSView {
 /// item list itself (the empty list has no scroll view to overlay).
 struct NoticeBannerHost: NSViewRepresentable {
     let content: NoticeBannerContent?
+    /// The active palette's accent, so a palette change reinstalls the plate.
+    var accent: ThemeAccent = .system
     let onAction: () -> Void
     let onDismiss: () -> Void
 
     func makeNSView(context: Context) -> NoticeBannerView {
         let view = NoticeBannerView()
-        view.configure(content, onAction: onAction, onDismiss: onDismiss)
+        view.configure(content, accent: accent, onAction: onAction, onDismiss: onDismiss)
         return view
     }
 
     func updateNSView(_ view: NoticeBannerView, context: Context) {
-        view.configure(content, onAction: onAction, onDismiss: onDismiss)
+        view.configure(content, accent: accent, onAction: onAction, onDismiss: onDismiss)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NoticeBannerView, context: Context) -> CGSize? {

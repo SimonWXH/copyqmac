@@ -7,6 +7,10 @@ struct ItemListView: View {
     @ObservedObject var model: AppModel
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
     let onDismiss: () -> Void
+    /// The active palette's accent. The list's rows and its banner are drawn by
+    /// AppKit, so the value is handed to them rather than inherited, and a
+    /// palette change repaints both without waiting for a selection.
+    @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
         let lang = model.preferences.language
@@ -18,6 +22,7 @@ struct ItemListView: View {
                     if let banner = banner {
                         NoticeBannerHost(
                             content: banner,
+                            accent: themeAccent,
                             onAction: { model.grantAccessibility() },
                             onDismiss: { model.dismissNotice() }
                         )
@@ -68,6 +73,7 @@ struct ItemListView: View {
                     language: lang,
                     maxTextLines: maxTextLines,
                     paletteID: model.preferences.themePalette,
+                    accent: themeAccent,
                     actions: EntryRowActions(
                         togglePin: { id in
                             guard let entry = model.entry(id: id) else { return }
