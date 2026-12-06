@@ -37,12 +37,10 @@ struct SidebarTabView: View {
             }
         }
         .listStyle(.sidebar)
-        .tint(
-            DesignTokens.Colors.accentColor(
-                for: model.preferences.themePalette,
-                colorScheme: colorScheme,
-                increaseContrast: colorSchemeContrast == .increased
-            )
+        .themeAccent(
+            paletteID: model.preferences.themePalette,
+            colorScheme: colorScheme,
+            increaseContrast: colorSchemeContrast == .increased
         )
         // The row has no fixed height: the row content is the icon slot plus its
         // own padding, and the list decides the band it draws that content in.

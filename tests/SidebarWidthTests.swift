@@ -218,17 +218,17 @@ func registerSidebarTabIconTests() {
 
     TestRunner.add("a selected row's icon switches from the accent to the label colour") {
         expectEqual(
-            SidebarTabRow.iconColor(isSelected: false),
+            SidebarTabRow.iconColor(isSelected: false, accent: DesignTokens.Colors.selection),
             DesignTokens.Colors.selection,
             "an unselected row draws its icon in the accent"
         )
         expectEqual(
-            SidebarTabRow.iconColor(isSelected: true),
+            SidebarTabRow.iconColor(isSelected: true, accent: DesignTokens.Colors.selection),
             DesignTokens.Colors.label,
             "a selected row draws its icon in the system's emphasized label colour"
         )
         expectNotEqual(
-            SidebarTabRow.iconColor(isSelected: true),
+            SidebarTabRow.iconColor(isSelected: true, accent: DesignTokens.Colors.selection),
             DesignTokens.Colors.selection,
             "the icon must never sit on the accent selection fill in the accent colour"
         )

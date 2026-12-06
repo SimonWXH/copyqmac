@@ -13,6 +13,7 @@ import SwiftUI
 struct RichTextToolbar: View {
     @ObservedObject var controller: RichTextEditingController
     let language: AppLanguage
+    @Environment(\.themeAccent) private var themeAccent
 
     private static let sizes: [Double] = [
         9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64,
@@ -101,13 +102,13 @@ struct RichTextToolbar: View {
                 .frame(width: 18, height: 18)
                 .background(
                     RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
-                        .fill(isOn ? DesignTokens.Colors.selection.opacity(0.16) : Color.clear)
+                        .fill(isOn ? themeAccent.color.opacity(0.16) : Color.clear)
                 )
         }
         .buttonStyle(.hover)
         // A tint keeps the glyph legible on the glass surface; a foreground
         // style lets SwiftUI draw a vibrant image that disappears there.
-        .tint(isOn ? DesignTokens.Colors.selection : DesignTokens.Colors.label)
+        .tint(isOn ? themeAccent.color : DesignTokens.Colors.label)
         .help(help)
     }
 

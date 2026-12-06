@@ -26,6 +26,11 @@ public enum DesignTokens {
         }
 
         /// System accent and selection colour, or the active palette's derived accent.
+        ///
+        /// This reads the mutable `activePaletteID`, so SwiftUI cannot know when it
+        /// changes and a rendered view keeps the accent it last drew with. SwiftUI
+        /// views read the accent from the environment (`ThemeAccent`) instead; this
+        /// stays for AppKit drawing, which resolves the colour at draw time.
         public static var selection: Color {
             guard activePaletteID != .system else { return Color.accentColor }
             return Color(nsColor: selectionNSColor)
@@ -341,5 +346,80 @@ extension ButtonStyle where Self == HoverButtonStyle {
     /// Unified hover button style using `DesignTokens.Radius.tag`.
     public static var hover: HoverButtonStyle {
         HoverButtonStyle()
+    }
+}
+
+// MARK: - Theme Accent Environment
+
+/// The accent the active palette resolves to for one appearance and Increase
+/// Contrast setting.
+///
+/// This is how a palette change reaches SwiftUI. `DesignTokens.Colors.selection`
+/// reads a mutable global, which no view can observe: the value was always
+/// right, but nothing invalidated the views that had already drawn with it, so
+/// a palette change only repainted a row once something else made it redraw.
+/// Publishing the accent as an environment value puts the palette change on the
+/// same invalidation path a light/dark switch already uses, and every view that
+/// reads it redraws immediately.
+public struct ThemeAccent: Equatable, Sendable {
+    /// The palette this accent was resolved from.
+    public let paletteID: ThemePaletteID
+    /// The accent, already resolved for the appearance it was published in.
+    public let color: Color
+
+    public init(paletteID: ThemePaletteID, colorScheme: ColorScheme, increaseContrast: Bool) {
+        self.init(
+            paletteID: paletteID,
+            color: DesignTokens.Colors.accentColor(
+                for: paletteID,
+                colorScheme: colorScheme,
+                increaseContrast: increaseContrast
+            )
+        )
+    }
+
+    public init(paletteID: ThemePaletteID, color: Color) {
+        self.paletteID = paletteID
+        self.color = color
+    }
+
+    /// The system accent, for a view that is not hosted under a window root that
+    /// publishes one.
+    public static var system: ThemeAccent {
+        ThemeAccent(paletteID: .system, color: Color.accentColor)
+    }
+}
+
+private struct ThemeAccentKey: EnvironmentKey {
+    static let defaultValue = ThemeAccent.system
+}
+
+public extension EnvironmentValues {
+    /// The active palette's accent, published by the window roots.
+    var themeAccent: ThemeAccent {
+        get { self[ThemeAccentKey.self] }
+        set { self[ThemeAccentKey.self] = newValue }
+    }
+}
+
+public extension View {
+    /// Publishes the active palette's accent, and the tint that follows it, to
+    /// this view and everything below it.
+    ///
+    /// The window roots apply this so one palette change reaches every surface
+    /// they host: the value changes, SwiftUI invalidates the readers, and the
+    /// rows, icons, and chrome redraw without waiting for a selection.
+    func themeAccent(
+        paletteID: ThemePaletteID,
+        colorScheme: ColorScheme,
+        increaseContrast: Bool
+    ) -> some View {
+        let accent = ThemeAccent(
+            paletteID: paletteID,
+            colorScheme: colorScheme,
+            increaseContrast: increaseContrast
+        )
+        return environment(\.themeAccent, accent)
+            .tint(accent.color)
     }
 }

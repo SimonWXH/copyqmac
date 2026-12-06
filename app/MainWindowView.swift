@@ -26,12 +26,10 @@ struct MainWindowView: View {
             onDismiss: onDismiss
         )
         .background(WindowBackground())
-        .tint(
-            DesignTokens.Colors.accentColor(
-                for: model.preferences.themePalette,
-                colorScheme: colorScheme,
-                increaseContrast: colorSchemeContrast == .increased
-            )
+        .themeAccent(
+            paletteID: model.preferences.themePalette,
+            colorScheme: colorScheme,
+            increaseContrast: colorSchemeContrast == .increased
         )
         .navigationTitle(model.selectedTab?.name ?? "CopyQmac")
         // The smallest size the layout can take. The window uses it as its

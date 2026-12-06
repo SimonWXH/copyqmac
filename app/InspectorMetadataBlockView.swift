@@ -7,6 +7,7 @@ struct InspectorMetadataBlock: View {
     let entry: ClipboardEntry?
     @ObservedObject var model: AppModel
     let language: AppLanguage
+    @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
         if let entry = entry {
@@ -20,12 +21,12 @@ struct InspectorMetadataBlock: View {
                         Text(Localization.contentKindLabel(kind, language: language))
                             .font(DesignTokens.Typography.caption)
                             .fontWeight(.medium)
-                            .foregroundStyle(DesignTokens.Colors.selection)
+                            .foregroundStyle(themeAccent.color)
                             .padding(.horizontal, DesignTokens.Spacing.compact)
                             .padding(.vertical, DesignTokens.Spacing.xxSmall)
                             .background(
                                 RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
-                                    .fill(DesignTokens.Colors.selection.opacity(0.12))
+                                    .fill(themeAccent.color.opacity(0.12))
                             )
                     }
 
@@ -37,7 +38,7 @@ struct InspectorMetadataBlock: View {
                         // notice colour.
                         Image(systemName: PinMarker.symbolName)
                             .font(PinMarker.font)
-                            .foregroundStyle(DesignTokens.Colors.pin)
+                            .foregroundStyle(themeAccent.color)
                     }
                 }
 
