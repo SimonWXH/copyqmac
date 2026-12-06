@@ -8,6 +8,7 @@
 
 import AppKit
 import Foundation
+import SwiftUI
 
 func registerSidebarWidthTests() {
     TestRunner.currentSuite = "SidebarWidth"
@@ -218,18 +219,18 @@ func registerSidebarTabIconTests() {
 
     TestRunner.add("a selected row's icon switches from the accent to the label colour") {
         expectEqual(
-            SidebarTabRow.iconColor(isSelected: false, accent: DesignTokens.Colors.selection),
-            DesignTokens.Colors.selection,
+            SidebarTabRow.iconColor(isSelected: false, accent: Color.accentColor),
+            Color.accentColor,
             "an unselected row draws its icon in the accent"
         )
         expectEqual(
-            SidebarTabRow.iconColor(isSelected: true, accent: DesignTokens.Colors.selection),
+            SidebarTabRow.iconColor(isSelected: true, accent: Color.accentColor),
             DesignTokens.Colors.label,
             "a selected row draws its icon in the system's emphasized label colour"
         )
         expectNotEqual(
-            SidebarTabRow.iconColor(isSelected: true, accent: DesignTokens.Colors.selection),
-            DesignTokens.Colors.selection,
+            SidebarTabRow.iconColor(isSelected: true, accent: Color.accentColor),
+            Color.accentColor,
             "the icon must never sit on the accent selection fill in the accent colour"
         )
     }

@@ -25,17 +25,6 @@ public enum DesignTokens {
             )
         }
 
-        /// System accent and selection colour, or the active palette's derived accent.
-        ///
-        /// This reads the mutable `activePaletteID`, so SwiftUI cannot know when it
-        /// changes and a rendered view keeps the accent it last drew with. SwiftUI
-        /// views read the accent from the environment (`ThemeAccent`) instead; this
-        /// stays for AppKit drawing, which resolves the colour at draw time.
-        public static var selection: Color {
-            guard activePaletteID != .system else { return Color.accentColor }
-            return Color(nsColor: selectionNSColor)
-        }
-
         /// Resolves the flat accent `NSColor` for a palette, appearance, and Increase Contrast state.
         public static func resolvedAccentNSColor(
             for paletteID: ThemePaletteID,
@@ -74,10 +63,6 @@ public enum DesignTokens {
                 increaseContrast: increaseContrast
             ).withAlphaComponent(alpha)
         }
-
-        /// The pin marker's colour: the same accent as `selection`, because a pin
-        /// is a state marker rather than a warning.
-        public static var pin: Color { selection }
 
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
@@ -354,10 +339,10 @@ extension ButtonStyle where Self == HoverButtonStyle {
 /// The accent the active palette resolves to for one appearance and Increase
 /// Contrast setting.
 ///
-/// This is how a palette change reaches SwiftUI. `DesignTokens.Colors.selection`
-/// reads a mutable global, which no view can observe: the value was always
-/// right, but nothing invalidated the views that had already drawn with it, so
-/// a palette change only repainted a row once something else made it redraw.
+/// This is how a palette change reaches SwiftUI. The accent used to be resolved
+/// from a mutable global, which no view can observe: the value was always right,
+/// but nothing invalidated the views that had already drawn with it, so a palette
+/// change only repainted a row once something else made it redraw.
 /// Publishing the accent as an environment value puts the palette change on the
 /// same invalidation path a light/dark switch already uses, and every view that
 /// reads it redraws immediately.

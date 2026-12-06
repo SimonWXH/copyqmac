@@ -254,9 +254,11 @@ private final class PaletteRepaintHarness {
     let model: AppModel
     let window: NSWindow
     private let hosting: NSHostingView<AnyView>
+    private let previousPalette: ThemePaletteID
 
     init() throws {
         _ = NSApplication.shared
+        previousPalette = DesignTokens.Colors.activePaletteID
         let store = try ClipboardStore(inMemory: true)
         let history = ClipboardHistory(store: store)
         _ = try history.defaultTab()
@@ -396,6 +398,7 @@ private final class PaletteRepaintHarness {
 
     func close() {
         window.contentView = nil
+        AppearanceManager.shared.apply(palette: previousPalette)
     }
 
     private static func firstTableView(in view: NSView) -> NSTableView? {
