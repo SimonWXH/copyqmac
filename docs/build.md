@@ -504,7 +504,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the tint-only text accent falling back to the darkest stop or to nil, the
   palette preference's default, tolerant decode, and store round-trip, the
   row selection fill at its active and inactive alpha in both appearances, and
-  the pin token resolving to that same accent
+  a palette change repainting the sidebar rows and the item list's pin to the
+  new accent, measured from the already rendered pixels with no selection
+  change in between
 - item row geometry: the pin's 16 pt slot reserved by a pinned and an unpinned
   row alike, the row's 10 pt trailing padding, the pin rendered in a row with
   and without it and measured pixel by pixel so its edge sits 27 pt from the
@@ -618,8 +620,8 @@ their batch, and nothing here is in `tests/` yet:
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font
 picker, sync folder field, divider drag, shipped-layout window render, sidebar
-tab row layout, and appearance tests create a window, so those need a window
-server. See [Architecture](architecture.md#layers) for
+tab row layout, theme palette repaint, and appearance tests create a window, so
+those need a window server. See [Architecture](architecture.md#layers) for
 the core/app boundary that keeps the rest of the suite independent of the app:
 
 ```sh
