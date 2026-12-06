@@ -701,10 +701,12 @@ from display".
 
 Automated UI verification without a screenshot uses the Accessibility API;
 `osascript` with System Events can read the window tree, trigger menu items, and
-type into the search and note field. Outline rows refuse `AXPress`, and the
-Settings popovers and `Picker` menus expose no usable subtree while they are
-open, so drive a row selection with a click from a computer-use tool that posts
-real events, and read a picker's choice back from the stored preference.
+type into the search and note field. A menu-style `Picker` exposes its items:
+`AXPress` on the `AXPopUpButton` opens the menu and `AXPress` on the matching
+`AXMenuItem` selects a value such as the accent palette. A SwiftUI `.popover`
+exposes no usable subtree while it is open, so the tab icon picker stays a
+manual check, and outline rows refuse `AXPress`, so row-level interaction is
+covered by the app's own tests and the captain's hand test instead.
 
 Automatic paste-back needs Accessibility permission for `CopyQmac.app`; the app
 asks for it on the first paste attempt and is listed in System Settings ▸ Privacy
@@ -715,57 +717,44 @@ which hides the prompt - see [Launching the app](#launching-the-app-and-why-it-m
 
 ## Verifying a delivered install
 
-A merged pull request is not delivery: the bundle in `/Applications` is. Run
-this against a build made from the default branch and record what is actually
-on screen for each surface the batch touched, not that it compiled.
+A merged pull request is not delivery: the bundle in `/Applications` is. Build
+from `main` and follow "Local delivery after a change lands" in
+`.agents/skills/copyqmac-build-and-run/SKILL.md` for the commands and the steps
+that decide it, including installed-binary verification ("Binary verification")
+and the automatic paste-back in a standard AppKit app that proves the
+Accessibility grant covers the installed binary ("Verifying the grant").
 
-```sh
-git rev-parse HEAD          # the commit the bundle came from
-make test && make build
-pgrep -fl CopyQmac.app   # quit every copy first: kill -TERM <pid>
-lsappinfo find bundleID=local.copyqmac.app   # prints nothing when none survives
-rm -rf /Applications/CopyQmac.app
-ditto build/CopyQmac.app /Applications/CopyQmac.app
-open /Applications/CopyQmac.app
-pgrep -fl /Applications/CopyQmac.app   # exactly one instance, from /Applications
-```
+The walkthrough checks each surface the batch touched and records what it shows:
 
-A stale copy launched from another path (`/tmp`, a worktree's `build/`) keeps
-running under the same bundle identifier, answers Accessibility queries instead
-of the delivered binary, and hides a broken build, so the two process checks
-belong to the delivery rather than to it being a formality.
+- **The launch.** Exactly one process, running from `/Applications`, so a stale
+  copy from another path cannot answer for the build under test.
+- **Layout numbers.** Sidebar rows in a 32 pt band around 24 pt of content,
+  item rows 40 pt, the sidebar toggle at the column's trailing edge, and every
+  other toolbar control in the detail column.
+- **The sidebar boundary.** One 1 pt line from the window's top edge to its
+  bottom edge, with no second line where the toolbar ends and no step into the
+  detail column.
+- **The pin gutter.** The pin 27 pt from the item column's trailing edge and
+  clear of the overlay scroller knob.
+- **A stored preference.** Select a value with `AXPress` on the `AXPopUpButton`
+  and on the matching `AXMenuItem`, then compare the `preferences.v1` row in the
+  `settings` table of `history.sqlite` under
+  `~/Library/Application Support/CopyQmac` and restore it afterwards;
+  trigger Tabs ▸ Next Tab as a menu item and check the `tabs` table the same
+  way.
+- **The launch console.** No SwiftUI "Publishing changes from within view
+  updates" warning and no AttributeGraph failure after launch and after each
+  interaction.
 
-The checks that repeat headlessly, and what each one proves:
+Two things stay manual because no automated step can drive them: the tab icon
+picker, a SwiftUI `.popover` that exposes no usable Accessibility subtree, and
+the captain's hand test - selecting a row, dragging an entry out of the list
+onto a tab row with an empty, a single, and a multi-selection, and the
+Accessibility re-grant after a reinstall that changes the code signature, which
+is in [Granting Accessibility](#granting-accessibility).
 
-- **Layout numbers.** The Accessibility tree carries `pos`/`size` for the
-  window, the split group, the sidebar scroll area, the toolbar, and every row.
-  Sidebar rows measure a 32 pt band around 24 pt of content, item rows 40 pt,
-  the sidebar toggle sits at the column's trailing edge, and every other
-  toolbar control lies in the detail column.
-- **The sidebar boundary.** Sample the captured pixels along the sidebar edge:
-  one 1 pt line from the window's top edge to its bottom edge, with no second
-  line where the toolbar ends and no step into the detail column.
-- **The pin gutter.** The pin's frame sits 27 pt from the item column's trailing
-  edge and clear of the overlay scroller knob.
-- **State that a preference carries.** Drive the settings pickers and
-  Tabs ▸ Next Tab through the Accessibility API, then read `preferences.v1` and
-  the `tabs` table back to confirm what was stored, and restore both after the
-  run. The status item is the exception: it answers `AXPress` only with a left
-  click, which toggles the window, and refuses `AXShowMenu`, so its right-click
-  menu stays a manual check.
-- **Evidence.** `CGWindowListCopyWindowInfo` gives the window id for
-  `screencapture -l <id>`; window-level captures only, never the whole display.
-- **The launch console.**
-  `log show --predicate 'process == "CopyQmac"' --info --debug --last 10m`
-  after launch and after each interaction: a SwiftUI "Publishing changes from
-  within view updates" warning or an AttributeGraph failure appears there, so
-  its absence is the evidence that the fix still holds.
-
-Two parts stay manual because they need real input into another application:
-the drag test (an entry dragged out of the list onto a tab row, with an empty
-selection, a single selection, and a multi-selection) and the Accessibility
-re-grant after any reinstall that changes the code signature, which is in
-[Granting Accessibility](#granting-accessibility).
+A delivery run records its per-surface observations and this captain handoff in
+the delivery write-up, the pull request body.
 
 ## Continuous integration
 
