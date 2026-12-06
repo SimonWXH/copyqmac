@@ -141,15 +141,12 @@ Tokens that exist today keep their meaning:
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-`Colors.selectionFill` and `Colors.selectionBorder` arrive with their first
-SwiftUI consumer, and the item list applies the documented active and inactive
-strengths through
-`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`:
-
-| Token | Value |
-| --- | --- |
-| `Colors.selectionFill` | accent at 14% (light) / 20% (dark) |
-| `Colors.selectionBorder` | accent at 45% |
+The selection fill and border are not tokens yet: they are deferred until a
+SwiftUI surface actually draws them. The item list applies those strengths today
+through
+`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`, which
+carries the accent at 14% in light and 20% in dark for the active selection, and
+at 7% and 10% for an inactive window.
 
 Where the accent has to reach: the window roots publish a resolved `ThemeAccent`
 through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
