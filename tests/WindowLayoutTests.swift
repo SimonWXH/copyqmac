@@ -906,16 +906,15 @@ func registerWindowLayoutTests() {
     TestRunner.add("the sidebar column runs from the window's top edge to its bottom edge") {
         MainActor.assumeIsolated {
             do {
-                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                let harness = try MainWindowChromeHarness()
                 defer { harness.close() }
-                harness.settle(0.3)
 
                 guard let content = harness.window.contentView,
                       let pane = harness.sidebarPane,
                       let column = harness.sidebarColumn,
                       harness.isSidebarFullHeight
                 else {
-                    TestRunner.fail("the window did not lay out a sidebar column")
+                    TestRunner.fail("the app's window did not install a full-height sidebar column")
                     return
                 }
 
@@ -934,7 +933,7 @@ func registerWindowLayoutTests() {
                 expectEqual(Double(column.frame.height), Double(pane.bounds.height), accuracy: 0.5)
                 expectEqual(Double(column.frame.minY), 0, accuracy: 0.5, "the column's content fills the split item")
                 expect(
-                    harness.sidebarGlassPanelIsHidden,
+                    harness.glassPanels.allSatisfy(\.isHidden),
                     "the floating panel AppKit wraps the sidebar in is out of the way"
                 )
             } catch {
@@ -946,15 +945,14 @@ func registerWindowLayoutTests() {
     TestRunner.add("one hairline marks the sidebar boundary over the window's full height") {
         MainActor.assumeIsolated {
             do {
-                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                let harness = try MainWindowChromeHarness()
                 defer { harness.close() }
-                harness.settle(0.3)
 
                 guard let pane = harness.sidebarPane,
                       let divider = harness.sidebarDivider,
                       let content = harness.window.contentView
                 else {
-                    TestRunner.fail("the window did not draw a boundary hairline")
+                    TestRunner.fail("the app's window did not draw a boundary hairline")
                     return
                 }
                 let frame = divider.convert(divider.bounds, to: nil)
@@ -1044,13 +1042,12 @@ func registerWindowLayoutTests() {
     TestRunner.add("collapsing the sidebar hands the whole window to the detail column and expanding it brings the column back") {
         MainActor.assumeIsolated {
             do {
-                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                let harness = try MainWindowChromeHarness()
                 defer { harness.close() }
-                harness.settle(0.3)
                 guard let splitController = harness.sidebarSplitViewController,
                       let column = harness.sidebarColumn
                 else {
-                    TestRunner.fail("the window did not lay out a sidebar column")
+                    TestRunner.fail("the app's window did not install a full-height sidebar column")
                     return
                 }
 
@@ -1071,6 +1068,34 @@ func registerWindowLayoutTests() {
                 expect(!harness.isSidebarCollapsed, "the sidebar is expanded again")
                 expect(harness.isSidebarFullHeight, "the expanded column runs the window's full height again")
                 expect(harness.sidebarDivider != nil, "the boundary hairline is back with the column")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the column is whole again when AppKit shows the floating panel after it was installed") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try MainWindowChromeHarness()
+                defer { harness.close() }
+                guard let panel = harness.glassPanels.first,
+                      let column = harness.sidebarColumn
+                else {
+                    TestRunner.fail("the app's window did not install a full-height sidebar column")
+                    return
+                }
+
+                // AppKit can present the panel again for a column SwiftUI
+                // rebuilds in place, and by then the panel no longer holds the
+                // column's content.
+                panel.isHidden = false
+                harness.resize(to: NSSize(width: 960, height: 720))
+
+                expect(panel.isHidden, "the panel is hidden again")
+                expect(harness.sidebarColumn === column, "the already adopted column is the one on screen")
+                expect(harness.isSidebarFullHeight, "the column still runs the window's full height")
+                expect(harness.sidebarDivider != nil, "the boundary hairline is still there")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1347,38 +1372,9 @@ private final class LayoutBWindowHarness {
         }
         window.layoutIfNeeded()
         hosting.layoutSubtreeIfNeeded()
-        // The app applies the sidebar's full-height chrome as the window lays
-        // out and resizes; the harness does the same so its geometry matches.
-        SidebarColumnChrome.install(in: window)
     }
 
     var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
-
-    var sidebarColumn: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.columnIdentifier }
-    }
-
-    var sidebarDivider: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.dividerIdentifier }
-    }
-
-    var sidebarGlassPanelIsHidden: Bool {
-        sidebarPane?.subviews
-            .compactMap { $0 as? NSGlassEffectView }
-            .allSatisfy(\.isHidden) ?? false
-    }
-
-    var isSidebarFullHeight: Bool {
-        guard let content = window.contentView,
-              let pane = sidebarPane,
-              !pane.isHidden,
-              let column = sidebarColumn
-        else { return false }
-        let paneFrame = pane.convert(pane.bounds, to: nil)
-        return abs(paneFrame.minY) < 0.5
-            && abs(paneFrame.maxY - content.bounds.height) < 0.5
-            && abs(column.frame.height - pane.bounds.height) < 0.5
-    }
 
     /// The system sidebar toggle and the tracking separator are the sidebar's
     /// own toolbar chrome; everything else belongs to the detail column.
@@ -1653,6 +1649,111 @@ private final class LayoutBWindowHarness {
         }
         for subview in view.subviews {
             if let found = firstEditableTextView(in: subview) { return found }
+        }
+        return nil
+    }
+}
+
+// MARK: - Main window chrome harness
+
+/// The shipped main window controller over an in-memory store, so a test sees
+/// the chrome the window installs itself instead of one the harness applies.
+@MainActor
+private final class MainWindowChromeHarness {
+    let model: AppModel
+    let controller: MainWindowController
+    let window: NSWindow
+
+    init(size: NSSize = NSSize(width: 900, height: 700)) throws {
+        _ = NSApplication.shared
+        let store = try ClipboardStore(inMemory: true)
+        let history = ClipboardHistory(store: store)
+        _ = try history.record([Fixtures.text("main window chrome sample")])
+        model = AppModel(history: history)
+        model.bootstrap()
+        let controller = MainWindowController(
+            model: model,
+            tracker: FrontmostAppTracker(),
+            activationPolicy: ActivationPolicyController(applyPolicy: { _ in })
+        )
+        self.controller = controller
+        guard let window = NSApp.windows.first(where: { $0.delegate === controller }) else {
+            throw UnwrapFailure()
+        }
+        self.window = window
+        window.setContentSize(size)
+        window.makeKeyAndOrderFront(nil)
+        settle(0.6)
+    }
+
+    /// Runs the window's own update cycle, which is what installs the chrome.
+    func settle(_ seconds: TimeInterval) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
+        window.contentView?.layoutSubtreeIfNeeded()
+    }
+
+    func resize(to size: NSSize) {
+        window.setContentSize(size)
+        settle(0.4)
+    }
+
+    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
+
+    var sidebarColumn: NSView? {
+        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.columnIdentifier }
+    }
+
+    var sidebarDivider: NSView? {
+        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.dividerIdentifier }
+    }
+
+    var glassPanels: [NSGlassEffectView] {
+        sidebarPane?.subviews.compactMap { $0 as? NSGlassEffectView } ?? []
+    }
+
+    var isSidebarFullHeight: Bool {
+        guard let content = window.contentView,
+              let pane = sidebarPane,
+              !pane.isHidden,
+              let column = sidebarColumn
+        else { return false }
+        let paneFrame = pane.convert(pane.bounds, to: nil)
+        return abs(paneFrame.minY) < 0.5
+            && abs(paneFrame.maxY - content.bounds.height) < 0.5
+            && abs(column.frame.height - pane.bounds.height) < 0.5
+    }
+
+    var sidebarSplitViewController: NSSplitViewController? {
+        guard let contentView = window.contentView,
+              let splitView = Self.firstSplitView(in: contentView)
+        else { return nil }
+        return Self.splitViewController(for: splitView)
+    }
+
+    var isSidebarCollapsed: Bool {
+        sidebarSplitViewController?.splitViewItems.first?.isCollapsed ?? false
+    }
+
+    func close() {
+        window.contentView = nil
+    }
+
+    private static func splitViewController(for view: NSView) -> NSSplitViewController? {
+        var responder: NSResponder? = view
+        while let current = responder {
+            if let controller = current as? NSSplitViewController { return controller }
+            responder = current.nextResponder
+        }
+        return nil
+    }
+
+    private static func firstSplitView(in view: NSView) -> NSSplitView? {
+        if let splitView = view as? NSSplitView { return splitView }
+        for subview in view.subviews {
+            if let found = firstSplitView(in: subview) { return found }
         }
         return nil
     }

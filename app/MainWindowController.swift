@@ -242,10 +242,6 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         return false
     }
 
-    func windowDidResize(_ notification: Notification) {
-        SidebarColumnChrome.install(in: window)
-    }
-
     func windowDidUpdate(_ notification: Notification) {
         guard !SidebarColumnChrome.isInstalled(in: window) else { return }
         // SwiftUI builds the split view during the window's own update, so the
@@ -334,28 +330,31 @@ enum SidebarColumnChrome {
         let hasColumn = pane.subviews.contains { $0.identifier == columnIdentifier }
         let hasDivider = pane.subviews.contains { $0.identifier == dividerIdentifier }
         guard hasColumn, hasDivider else { return false }
-        return glassPanel(in: pane)?.isHidden ?? true
+        return glassPanels(in: pane).allSatisfy(\.isHidden)
     }
 
     /// Pins the sidebar column's content to the split item's full height.
     private static func fillColumn(in pane: NSView) {
-        if let glass = glassPanel(in: pane),
-           let content = glass.contentView,
-           content.superview !== pane {
+        let panels = glassPanels(in: pane)
+        for panel in panels {
+            // A panel AppKit shows again without content leaves the column that
+            // was already lifted out of it in place.
+            guard let content = panel.contentView else { continue }
             // A column left behind by an earlier split structure would double
             // the sidebar, so drop it before adopting the current one.
             for subview in pane.subviews
             where subview.identifier == columnIdentifier && subview !== content {
                 subview.removeFromSuperview()
             }
-            glass.isHidden = true
-            glass.contentView = nil
+            if content.superview !== pane {
+                panel.contentView = nil
+                pane.addSubview(content, positioned: .above, relativeTo: nil)
+            }
             content.identifier = columnIdentifier
             content.translatesAutoresizingMaskIntoConstraints = true
             content.autoresizingMask = [.width, .height]
-            content.frame = pane.bounds
-            pane.addSubview(content, positioned: .above, relativeTo: nil)
         }
+        for panel in panels { panel.isHidden = true }
         for subview in pane.subviews where subview.identifier == columnIdentifier {
             subview.frame = pane.bounds
         }
@@ -379,16 +378,18 @@ enum SidebarColumnChrome {
             height: pane.bounds.height
         )
         // Keep it above the column's content, which runs underneath it.
-        pane.addSubview(divider, positioned: .above, relativeTo: nil)
+        if pane.subviews.last !== divider {
+            pane.addSubview(divider, positioned: .above, relativeTo: nil)
+        }
     }
 
-    /// The glass panel AppKit wraps a sidebar column in, if it is there.
+    /// The glass panels AppKit wraps a sidebar column in, if they are there.
     ///
-    /// It is always a direct subview of the split item's view, so looking one
+    /// They are always direct subviews of the split item's view, so looking one
     /// level deep keeps a glass surface inside the sidebar's own content from
-    /// being mistaken for it.
-    private static func glassPanel(in pane: NSView) -> NSGlassEffectView? {
-        pane.subviews.compactMap { $0 as? NSGlassEffectView }.first
+    /// being mistaken for one.
+    private static func glassPanels(in pane: NSView) -> [NSGlassEffectView] {
+        pane.subviews.compactMap { $0 as? NSGlassEffectView }
     }
 }
 
@@ -428,4 +429,3 @@ final class SidebarBoundaryDivider: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
-
