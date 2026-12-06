@@ -901,7 +901,181 @@ func registerWindowLayoutTests() {
         }
     }
 
+    // MARK: - Window chrome: a full-height sidebar column
 
+    TestRunner.add("the sidebar column runs from the window's top edge to its bottom edge") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                defer { harness.close() }
+                harness.settle(0.3)
+
+                guard let content = harness.window.contentView,
+                      let pane = harness.sidebarPane,
+                      let column = harness.sidebarColumn,
+                      harness.isSidebarFullHeight
+                else {
+                    TestRunner.fail("the window did not lay out a sidebar column")
+                    return
+                }
+
+                expect(
+                    harness.window.styleMask.contains(.fullSizeContentView),
+                    "the window's content runs behind the title bar so the column can reach the top edge"
+                )
+                let paneFrame = pane.convert(pane.bounds, to: nil)
+                expectEqual(Double(paneFrame.minY), 0, accuracy: 0.5, "the sidebar column starts at the window's bottom edge")
+                expectEqual(
+                    Double(paneFrame.maxY),
+                    Double(content.bounds.height),
+                    accuracy: 0.5,
+                    "the sidebar column reaches the window's top edge"
+                )
+                expectEqual(Double(column.frame.height), Double(pane.bounds.height), accuracy: 0.5)
+                expectEqual(Double(column.frame.minY), 0, accuracy: 0.5, "the column's content fills the split item")
+                expect(
+                    harness.sidebarGlassPanelIsHidden,
+                    "the floating panel AppKit wraps the sidebar in is out of the way"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("one hairline marks the sidebar boundary over the window's full height") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                defer { harness.close() }
+                harness.settle(0.3)
+
+                guard let pane = harness.sidebarPane,
+                      let divider = harness.sidebarDivider,
+                      let content = harness.window.contentView
+                else {
+                    TestRunner.fail("the window did not draw a boundary hairline")
+                    return
+                }
+                let frame = divider.convert(divider.bounds, to: nil)
+                expectEqual(Double(frame.minY), 0, accuracy: 0.5, "the hairline starts at the window's bottom edge")
+                expectEqual(
+                    Double(frame.maxY),
+                    Double(content.bounds.height),
+                    accuracy: 0.5,
+                    "the hairline continues to the window's top edge, in line with the toolbar's bottom edge"
+                )
+                expectEqual(Double(frame.width), Double(SidebarColumnChrome.dividerWidth), accuracy: 0.5)
+                expectEqual(Double(frame.minX), Double(pane.convert(pane.bounds, to: nil).maxX) - 1, accuracy: 0.5)
+                expect(divider.hitTest(NSPoint(x: 0.5, y: 0.5)) == nil, "the hairline never takes a click")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the toolbar lays out over the detail column, not over the sidebar") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                defer { harness.close() }
+                harness.settle(0.3)
+
+                guard let pane = harness.sidebarPane else {
+                    TestRunner.fail("the window did not lay out a sidebar column")
+                    return
+                }
+                let boundary = pane.convert(pane.bounds, to: nil).maxX
+                var detailItems: [String] = []
+                for item in harness.toolbarItems where !harness.isSidebarChromeToolbarItem(item) {
+                    guard let view = harness.contentView(ofToolbarItem: item) else { continue }
+                    let frame = view.convert(view.bounds, to: nil)
+                    detailItems.append(item.itemIdentifier.rawValue)
+                    expect(
+                        frame.minX >= boundary - 0.5,
+                        "\(item.itemIdentifier.rawValue) starts at \(frame.minX), left of the sidebar boundary \(boundary)"
+                    )
+                }
+                expect(detailItems.count >= 3, "the toolbar's controls were measured, not skipped")
+                expect(
+                    detailItems.contains { $0.contains("search") },
+                    "the filter field belongs to the detail column"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the boundary hairline follows the window's appearance") {
+        MainActor.assumeIsolated {
+            let divider = SidebarBoundaryDivider(frame: NSRect(x: 0, y: 0, width: 1, height: 100))
+            let window = KeyableWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
+                styleMask: [.titled],
+                backing: .buffered,
+                defer: false
+            )
+            window.isReleasedWhenClosed = false
+            let container = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+            window.contentView = container
+            container.addSubview(divider)
+
+            divider.appearance = NSAppearance(named: .darkAqua)
+            divider.displayIfNeeded()
+            let dark = divider.layer?.backgroundColor?.components ?? []
+
+            divider.appearance = NSAppearance(named: .aqua)
+            divider.displayIfNeeded()
+            let light = divider.layer?.backgroundColor?.components ?? []
+
+            expectEqual(dark.count, 4, "the hairline is drawn as a resolved colour")
+            expectEqual(light.count, 4)
+            if dark.count == 4, light.count == 4 {
+                expect(dark[0] > 0.5, "the hairline is light in the dark appearance")
+                expect(light[0] < 0.5, "the hairline is dark in the light appearance")
+                expectEqual(Double(dark[3]), 0.098, accuracy: 0.01, "the hairline stays a subtle separator")
+                expectEqual(Double(light[3]), 0.098, accuracy: 0.01)
+            }
+            window.contentView = nil
+        }
+    }
+
+    TestRunner.add("collapsing the sidebar hands the whole window to the detail column and expanding it brings the column back") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
+                defer { harness.close() }
+                harness.settle(0.3)
+                guard let splitController = harness.sidebarSplitViewController,
+                      let column = harness.sidebarColumn
+                else {
+                    TestRunner.fail("the window did not lay out a sidebar column")
+                    return
+                }
+
+                expect(
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil)
+                )
+                harness.settle(0.4)
+                expect(harness.isSidebarCollapsed, "the sidebar is collapsed")
+                expect(
+                    column.isHiddenOrHasHiddenAncestor,
+                    "the collapsed column leaves nothing of the sidebar in the window"
+                )
+
+                expect(
+                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil)
+                )
+                harness.settle(0.4)
+                expect(!harness.isSidebarCollapsed, "the sidebar is expanded again")
+                expect(harness.isSidebarFullHeight, "the expanded column runs the window's full height again")
+                expect(harness.sidebarDivider != nil, "the boundary hairline is back with the column")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
 
     TestRunner.add("sidebar toggle button Control-Command-S shortcut toggles the sidebar") {
         MainActor.assumeIsolated {
@@ -1136,7 +1310,9 @@ private final class LayoutBWindowHarness {
         hosting.frame = NSRect(origin: .zero, size: size)
         window = KeyableWindow(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled],
+            // The app's window runs the content behind the title bar, which is
+            // what lets the sidebar column reach the window's top edge.
+            styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -1171,6 +1347,52 @@ private final class LayoutBWindowHarness {
         }
         window.layoutIfNeeded()
         hosting.layoutSubtreeIfNeeded()
+        // The app applies the sidebar's full-height chrome as the window lays
+        // out and resizes; the harness does the same so its geometry matches.
+        SidebarColumnChrome.install(in: window)
+    }
+
+    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
+
+    var sidebarColumn: NSView? {
+        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.columnIdentifier }
+    }
+
+    var sidebarDivider: NSView? {
+        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.dividerIdentifier }
+    }
+
+    var sidebarGlassPanelIsHidden: Bool {
+        sidebarPane?.subviews
+            .compactMap { $0 as? NSGlassEffectView }
+            .allSatisfy(\.isHidden) ?? false
+    }
+
+    var isSidebarFullHeight: Bool {
+        guard let content = window.contentView,
+              let pane = sidebarPane,
+              !pane.isHidden,
+              let column = sidebarColumn
+        else { return false }
+        let paneFrame = pane.convert(pane.bounds, to: nil)
+        return abs(paneFrame.minY) < 0.5
+            && abs(paneFrame.maxY - content.bounds.height) < 0.5
+            && abs(column.frame.height - pane.bounds.height) < 0.5
+    }
+
+    /// The system sidebar toggle and the tracking separator are the sidebar's
+    /// own toolbar chrome; everything else belongs to the detail column.
+    func isSidebarChromeToolbarItem(_ item: NSToolbarItem) -> Bool {
+        let identifier = item.itemIdentifier.rawValue
+        return identifier.range(of: "toggleSidebar", options: .caseInsensitive) != nil
+            || identifier.contains("splitViewSeparator")
+    }
+
+    /// The view a toolbar item lays its content out in, including a search
+    /// item, whose view is its search field.
+    func contentView(ofToolbarItem item: NSToolbarItem) -> NSView? {
+        if let view = item.view { return view }
+        return (item as? NSSearchToolbarItem)?.searchField
     }
 
     /// Every item in the window's toolbar, including the subitems of item
