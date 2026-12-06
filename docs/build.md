@@ -729,22 +729,32 @@ The walkthrough checks each surface the batch touched and records what it shows:
 - **The launch.** Exactly one process, running from `/Applications`, so a stale
   copy from another path cannot answer for the build under test.
 - **Layout numbers.** Sidebar rows in a 32 pt band around 24 pt of content,
-  item rows 40 pt, the sidebar toggle at the column's trailing edge, and every
-  other toolbar control in the detail column.
+  the sidebar toggle at the column's trailing edge, and every other toolbar
+  control in the detail column.
 - **The sidebar boundary.** One 1 pt line from the window's top edge to its
   bottom edge, with no second line where the toolbar ends and no step into the
   detail column.
 - **The pin gutter.** The pin 27 pt from the item column's trailing edge and
   clear of the overlay scroller knob.
+- **The status item.** Pause Clipboard Capture in its right-click menu swaps
+  the icon to the paused symbol and carries a checkmark; the menu itself stays
+  a manual check, and the stored `capturePaused` value lands in
+  `preferences.v1`.
+- **Item ▸ Remove Item Style.** Appears only when the selection holds an entry
+  with a formatting payload, and removes that style from the eligible entries.
 - **A stored preference.** Select a value with `AXPress` on the `AXPopUpButton`
-  and on the matching `AXMenuItem`, then compare the `preferences.v1` row in the
+  and on the matching `AXMenuItem`, then read the `preferences.v1` row in the
   `settings` table of `history.sqlite` under
-  `~/Library/Application Support/CopyQmac` and restore it afterwards;
-  trigger Tabs ▸ Next Tab as a menu item and check the `tabs` table the same
-  way.
-- **The launch console.** No SwiftUI "Publishing changes from within view
-  updates" warning and no AttributeGraph failure after launch and after each
-  interaction.
+  `~/Library/Application Support/CopyQmac` without writing it;
+  restore by selecting the previous value in the control, so the app's own write
+  path records it. The `tabs` table is the same kind of observable for the tab
+  icon field, while Tabs ▸ Next Tab persists nothing - check it through the
+  AX-selected sidebar row and the reloaded item list.
+- **The launch console.** `open` hands the verifier no stderr, so read
+  `log show --predicate 'process == "CopyQmac"' --info --debug --last 10m`
+  after launch and after each interaction: that graph is where a SwiftUI
+  "Publishing changes from within view updates" warning or an AttributeGraph
+  failure would appear, so its absence is the evidence.
 
 Two things stay manual because no automated step can drive them: the tab icon
 picker, a SwiftUI `.popover` that exposes no usable Accessibility subtree, and
