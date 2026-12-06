@@ -174,10 +174,11 @@ sidebar, and the toolbar belongs to the detail column.
 - **The sidebar is a column, not a floating panel.** macOS 26 presents a
   sidebar as a glass panel inset 8 pt inside the window, its rounded top corner
   sitting below the toolbar. This app's sidebar is the continuous kind: its
-  material reaches the window's edges in both the expanded and collapsed
-  states, and the traffic lights sit over it. `SidebarColumnChrome` in
-  `app/MainWindowController.swift` keeps that geometry while the split view
-  resizes.
+  material reaches the window's top, bottom, and leading edges, and the traffic
+  lights sit over it; collapsing the column leaves nothing of the sidebar in the
+  window and hands the whole width to the detail column. `SidebarColumnChrome`
+  in `app/MainWindowController.swift` applies that presentation; its mechanism
+  is in [Architecture](architecture.md#ui-composition).
 - **The toolbar lays out over the detail column only.** The window's content
   runs behind the title bar (`.fullSizeContentView`), and the toolbar's sidebar
   tracking separator splits the title bar at the column boundary, so the window
