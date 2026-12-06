@@ -700,8 +700,14 @@ terminal once; without it, `screencapture` fails with "could not create image
 from display".
 
 Automated UI verification without a screenshot uses the Accessibility API;
-`osascript` with System Events can read the window tree, click sidebar rows,
-trigger menu items, and type into the search and note field.
+`osascript` with System Events reads the window tree for structure and values
+and triggers menu items through their accessibility actions. A menu-style
+`Picker` exposes its items: `AXPress` on the `AXPopUpButton` opens the menu
+and `AXPress` on the matching `AXMenuItem` selects a value such as the accent
+palette. A SwiftUI `.popover` exposes no usable subtree while it is open, so
+the tab icon picker stays a manual check, and outline rows refuse `AXPress`,
+so row-level interaction is covered by the app's own tests and the captain's
+hand test instead.
 
 Automatic paste-back needs Accessibility permission for `CopyQmac.app`; the app
 asks for it on the first paste attempt and is listed in System Settings ▸ Privacy
@@ -709,6 +715,65 @@ asks for it on the first paste attempt and is listed in System Settings ▸ Priv
 entry to the clipboard and shows a notice. Running the binary from a terminal
 that already has Accessibility makes it inherit that trust for the session,
 which hides the prompt - see [Launching the app](#launching-the-app-and-why-it-matters).
+
+## Verifying a delivered install
+
+A merged pull request is not delivery: the bundle in `/Applications` is. Build
+from `main` and follow "Local delivery after a change lands" in
+`.agents/skills/copyqmac-build-and-run/SKILL.md` for the commands and the steps
+that decide it, including installed-binary verification ("Binary verification")
+and the automatic paste-back in a standard AppKit app that proves the
+Accessibility grant covers the installed binary ("Verifying the grant").
+
+The walkthrough checks each surface the batch touched and records what it shows:
+
+- **The launch.** Exactly one process, running from `/Applications`, so a stale
+  copy from another path cannot answer for the build under test.
+- **Layout numbers.** Sidebar rows in a 32 pt band around 24 pt of content,
+  the sidebar toggle at the column's trailing edge, and every other toolbar
+  control in the detail column.
+- **The sidebar boundary.** One 1 pt line from the window's top edge to its
+  bottom edge, with no second line where the toolbar ends and no step into the
+  detail column.
+- **The pin gutter.** The pin 27 pt from the item column's trailing edge and
+  clear of the overlay scroller knob.
+- **The status item.** Pausing capture through Pause Clipboard Capture turns
+  the outline clipboard into the filled `clipboard.fill` symbol, its menu item
+  carries a checkmark, and the stored `capturePaused` value lands in
+  `preferences.v1`. Opening that menu is in the manual list below.
+- **Item ▸ Remove Item Style.** Appears only when the selection holds an entry
+  with a formatting payload, and removes that style from the eligible entries.
+- **Settings.** The four panes open in their documented order with General
+  first, and no layout picker is left from the removed arrangement
+  ([Design](design.md#settings-window) owns the inventory).
+- **A stored preference.** Select a value with `AXPress` on the `AXPopUpButton`
+  and on the matching `AXMenuItem`, then read the `preferences.v1` row in the
+  `settings` table of `history.sqlite` under
+  `~/Library/Application Support/CopyQmac` without writing it;
+  restore by selecting the previous value in the control, so the app's own write
+  path records it. The `tabs` table is the same kind of observable for the tab
+  icon field, while Tabs ▸ Next Tab persists nothing - check it through the
+  AX-selected sidebar row and the reloaded item list.
+- **The launch console.** `open` hands the verifier no stderr, so read
+  `log show --predicate 'process == "CopyQmac"' --info --debug --last 10m`
+  after launch and after each interaction: that graph is where a SwiftUI
+  "Publishing changes from within view updates" warning or an AttributeGraph
+  failure would appear, so its absence is the evidence.
+
+These steps stay manual because no automated step can drive them:
+
+- The tab icon picker, a SwiftUI `.popover`.
+- The status item's right-click menu: `AXPress` on the menu-bar item is a left
+  click, which toggles the window, and only a right mouse-up opens the menu.
+- Selecting a row.
+- Dragging an entry out of the list onto a tab row, with an empty, a single, and
+  a multi-selection.
+- Typing into the filter and note fields.
+- The Accessibility re-grant after a reinstall that changes the code signature,
+  in [Granting Accessibility](#granting-accessibility).
+
+A delivery run records its per-surface observations and this captain handoff in
+the delivery write-up (the pull request body).
 
 ## Continuous integration
 

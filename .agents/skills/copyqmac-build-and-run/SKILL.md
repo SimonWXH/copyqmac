@@ -5,7 +5,7 @@ description: Build, run, sign, and re-authorize CopyQmac, deliver a landed chang
 
 # CopyQmac build, run, sign, and Accessibility
 
-`docs/build.md` is authoritative for procedure and rationale. `Makefile` is authoritative for commands, `app/Info.plist` for bundle identity, and `.github/release-notes.md` for user-facing first-launch wording. This skill is a checklist, not a second source of truth. Release, dmg, and CI procedures are out of scope here.
+`docs/build.md` is authoritative for procedure and rationale; it points here for the local delivery, binary verification, and grant-check steps, so this skill is a checklist, not a second source of truth. `Makefile` is authoritative for commands, `app/Info.plist` for bundle identity, and `.github/release-notes.md` for user-facing first-launch wording. Release, dmg, and CI procedures are out of scope here.
 
 ## Build
 
