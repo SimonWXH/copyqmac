@@ -737,10 +737,10 @@ The walkthrough checks each surface the batch touched and records what it shows:
   detail column.
 - **The pin gutter.** The pin 27 pt from the item column's trailing edge and
   clear of the overlay scroller knob.
-- **The status item.** Pause Clipboard Capture in its right-click menu swaps
-  the icon to the paused symbol and carries a checkmark; the menu itself stays
-  a manual check, and the stored `capturePaused` value lands in
-  `preferences.v1`.
+- **The status item.** Pause Clipboard Capture in its right-click menu turns
+  the outline clipboard into the filled `clipboard.fill` symbol and carries a
+  checkmark; the menu itself stays a manual check, and the stored
+  `capturePaused` value lands in `preferences.v1`.
 - **Item ▸ Remove Item Style.** Appears only when the selection holds an entry
   with a formatting payload, and removes that style from the eligible entries.
 - **A stored preference.** Select a value with `AXPress` on the `AXPopUpButton`
@@ -757,13 +757,15 @@ The walkthrough checks each surface the batch touched and records what it shows:
   "Publishing changes from within view updates" warning or an AttributeGraph
   failure would appear, so its absence is the evidence.
 
-Two things stay manual because no automated step can drive them: the tab icon
-picker, a SwiftUI `.popover` that exposes no usable Accessibility subtree, and
-the captain's hand test - selecting a row, dragging an entry out of the list
-onto a tab row with an empty, a single, and a multi-selection, typing into the
-filter and note fields, and the Accessibility re-grant after a reinstall that
-changes the code signature, which is in
-[Granting Accessibility](#granting-accessibility).
+These steps stay manual because no automated step can drive them:
+
+- The tab icon picker, a SwiftUI `.popover`.
+- Selecting a row.
+- Dragging an entry out of the list onto a tab row, with an empty, a single, and
+  a multi-selection.
+- Typing into the filter and note fields.
+- The Accessibility re-grant after a reinstall that changes the code signature,
+  in [Granting Accessibility](#granting-accessibility).
 
 A delivery run records its per-surface observations and this captain handoff in
 the delivery write-up, the pull request body.
