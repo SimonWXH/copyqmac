@@ -4,6 +4,11 @@
 // lights where they belong, an opaque content area that hides the desktop, and
 // a frame the user can drag to resize. The glass is an accent inside the
 // window, not the window itself.
+//
+// The sidebar is the exception: it reads as one continuous column from the
+// window's top edge to its bottom edge, the way Mail and NetNewsWire show a
+// sidebar, and the toolbar belongs to the detail column. `SidebarColumnChrome`
+// below keeps that geometry while the split view resizes.
 
 import AppKit
 import SwiftUI
@@ -16,6 +21,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
     private let activationPolicy: ActivationPolicyController
     private let keyMonitor = WindowKeyMonitor()
     private let noteFocusMonitor = NoteFocusMonitor()
+    private var splitResizeObserver: NSObjectProtocol?
 
     /// The name the window frame is remembered under between launches.
     private static let frameAutosaveName = "CopyQmacMainWindow"
@@ -34,7 +40,11 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         self.activationPolicy = activationPolicy
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 620),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            // The full-size content view is what lets the sidebar column reach
+            // the window's top edge: the split view then covers the title bar
+            // area and the toolbar lays out per column instead of crossing the
+            // whole width above the sidebar.
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -68,6 +78,28 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         window.contentView = hosting
         AppearanceManager.shared.apply(theme: model.preferences.theme, to: window)
         restoreFrame()
+        observeSplitResizes()
+    }
+
+    /// Rebuilds the sidebar column's chrome whenever SwiftUI resizes the split.
+    ///
+    /// The sidebar toggle animates the column away and back, and dragging its
+    /// edge changes its width; both end in a split view resize, which is the
+    /// moment the column can have been rebuilt.
+    private func observeSplitResizes() {
+        splitResizeObserver = NotificationCenter.default.addObserver(
+            forName: NSSplitView.didResizeSubviewsNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            MainActor.assumeIsolated {
+                guard let self,
+                      let splitView = notification.object as? NSSplitView,
+                      splitView.window === self.window
+                else { return }
+                SidebarColumnChrome.install(in: self.window)
+            }
+        }
     }
 
     /// Puts the window back where the user left it.
@@ -210,6 +242,16 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         return false
     }
 
+    func windowDidUpdate(_ notification: Notification) {
+        guard !SidebarColumnChrome.isInstalled(in: window) else { return }
+        // SwiftUI builds the split view during the window's own update, so the
+        // chrome is applied on the next turn rather than inside that update.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            SidebarColumnChrome.install(in: self.window)
+        }
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
         // The permission may have been granted in System Settings while the
         // window was in the background, so the notice and the status-bar
@@ -217,4 +259,173 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         // back to the front.
         model.refreshAccessibilityStatus()
     }
+}
+
+// MARK: - Sidebar column chrome
+
+/// Keeps the sidebar reading as one continuous column running the full height
+/// of the window.
+///
+/// macOS 26 presents a sidebar column as a glass panel floating 8pt inside the
+/// window, with its rounded top corner sitting below the toolbar, so the
+/// column's material never reaches the window's edges and the panel's edge is
+/// the only line marking the boundary. This app's sidebar is the continuous
+/// kind: its material runs from the top edge to the bottom edge and a hairline
+/// marks the boundary all the way down, in line with the toolbar's bottom edge.
+///
+/// AppKit puts the column's content inside an `NSGlassEffectView`, so the
+/// content is lifted out of that panel and pinned to the split item's view,
+/// which is already laid out edge to edge, and the hairline is drawn by
+/// `SidebarBoundaryDivider` because the panel used to draw the only boundary
+/// line. Both steps are idempotent and best effort: a future AppKit that stops
+/// presenting the column inside a glass panel leaves the system presentation
+/// untouched instead of breaking.
+@MainActor
+enum SidebarColumnChrome {
+    /// Marks the column view once it has been lifted out of the glass panel.
+    static let columnIdentifier = NSUserInterfaceItemIdentifier("CopyQmacSidebarColumn")
+    /// Marks the hairline drawn down the boundary between the columns.
+    static let dividerIdentifier = NSUserInterfaceItemIdentifier("CopyQmacSidebarBoundaryDivider")
+    /// The hairline's width, matching the separators the system draws.
+    static let dividerWidth: CGFloat = 1
+    /// The leading inset the sidebar list keeps once the column is edge to
+    /// edge; it is the margin the floating panel used to put in front of it.
+    static let rowInset: CGFloat = 8
+
+    /// The first split view in `view`, which is the one holding the sidebar.
+    static func splitView(in view: NSView?) -> NSSplitView? {
+        guard let view else { return nil }
+        if let splitView = view as? NSSplitView { return splitView }
+        for subview in view.subviews {
+            if let found = splitView(in: subview) { return found }
+        }
+        return nil
+    }
+
+    /// The split item view that holds the sidebar column.
+    static func sidebarPane(in window: NSWindow) -> NSView? {
+        splitView(in: window.contentView)?.arrangedSubviews.first
+    }
+
+    /// Applies the full-height column and its boundary hairline, if the
+    /// window's split view is laid out.
+    ///
+    /// Called as the window lays out and resizes, so it returns as soon as the
+    /// chrome is in place; a column SwiftUI has rebuilt arrives inside a fresh,
+    /// visible glass panel and is adopted again.
+    static func install(in window: NSWindow) {
+        guard let pane = sidebarPane(in: window), !isInstalled(in: pane) else { return }
+        fillColumn(in: pane)
+        installDivider(in: pane)
+    }
+
+    /// Whether the window's sidebar column already runs edge to edge.
+    static func isInstalled(in window: NSWindow) -> Bool {
+        guard let pane = sidebarPane(in: window) else { return false }
+        return isInstalled(in: pane)
+    }
+
+    /// Whether the column already runs edge to edge with its boundary hairline.
+    private static func isInstalled(in pane: NSView) -> Bool {
+        let hasColumn = pane.subviews.contains { $0.identifier == columnIdentifier }
+        let hasDivider = pane.subviews.contains { $0.identifier == dividerIdentifier }
+        guard hasColumn, hasDivider else { return false }
+        return glassPanels(in: pane).allSatisfy(\.isHidden)
+    }
+
+    /// Pins the sidebar column's content to the split item's full height.
+    private static func fillColumn(in pane: NSView) {
+        let panels = glassPanels(in: pane)
+        for panel in panels {
+            // A panel AppKit shows again without content leaves the column that
+            // was already lifted out of it in place.
+            guard let content = panel.contentView else { continue }
+            // A column left behind by an earlier split structure would double
+            // the sidebar, so drop it before adopting the current one.
+            for subview in pane.subviews
+            where subview.identifier == columnIdentifier && subview !== content {
+                subview.removeFromSuperview()
+            }
+            if content.superview !== pane {
+                panel.contentView = nil
+                pane.addSubview(content, positioned: .above, relativeTo: nil)
+            }
+            content.identifier = columnIdentifier
+            content.translatesAutoresizingMaskIntoConstraints = true
+            content.autoresizingMask = [.width, .height]
+        }
+        for panel in panels { panel.isHidden = true }
+        for subview in pane.subviews where subview.identifier == columnIdentifier {
+            subview.frame = pane.bounds
+        }
+    }
+
+    /// Draws the boundary hairline over the full height of the split item.
+    private static func installDivider(in pane: NSView) {
+        let divider: SidebarBoundaryDivider
+        if let existing = pane.subviews.compactMap({ $0 as? SidebarBoundaryDivider }).first {
+            divider = existing
+        } else {
+            divider = SidebarBoundaryDivider(frame: .zero)
+            divider.identifier = dividerIdentifier
+            divider.autoresizingMask = [.minXMargin, .height]
+            pane.addSubview(divider)
+        }
+        divider.frame = NSRect(
+            x: pane.bounds.maxX - dividerWidth,
+            y: pane.bounds.minY,
+            width: dividerWidth,
+            height: pane.bounds.height
+        )
+        // Keep it above the column's content, which runs underneath it.
+        if pane.subviews.last !== divider {
+            pane.addSubview(divider, positioned: .above, relativeTo: nil)
+        }
+    }
+
+    /// The glass panels AppKit wraps a sidebar column in, if they are there.
+    ///
+    /// They are always direct subviews of the split item's view, so looking one
+    /// level deep keeps a glass surface inside the sidebar's own content from
+    /// being mistaken for one.
+    private static func glassPanels(in pane: NSView) -> [NSGlassEffectView] {
+        pane.subviews.compactMap { $0 as? NSGlassEffectView }
+    }
+}
+
+/// The hairline down the boundary between the sidebar and the detail column.
+///
+/// It lives inside the sidebar's split item so it can run the full height of
+/// the window, including the bar the traffic lights sit in, and it never
+/// intercepts pointer events that belong to the split view or the sidebar.
+///
+/// It draws through a layer on purpose: the split item also holds the glass
+/// and backdrop views AppKit composites the window with, and a view that draws
+/// itself into that stack stops the window's content from being rendered.
+final class SidebarBoundaryDivider: NSView {
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("SidebarBoundaryDivider is created in code only")
+    }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        // `separatorColor` is the same hairline the system draws between split
+        // panes and under a title bar, and it resolves against the appearance
+        // current while the layer updates.
+        layer?.backgroundColor = NSColor.separatorColor.cgColor
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

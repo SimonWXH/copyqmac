@@ -537,6 +537,16 @@ Tools. `tests/` contains a small assertion harness and the suites:
   following tab switches; and a click on a sidebar row leaving the model on the
   tab it had until the next main-loop turn, when the clicked tab lands and the
   list keeps drawing the clicked row
+- window chrome, in `WindowLayoutTests.swift`: the shipped
+  `MainWindowController`'s window carrying `.fullSizeContentView` with the
+  sidebar split item spanning the window's full height and the glass panel
+  AppKit wraps it in hidden; the boundary hairline at its 1pt width, at the
+  column's trailing edge, spanning the window's height, and taking no click; the
+  toolbar's controls laid out right of the column boundary; the hairline
+  resolving the separator colour in both appearances; collapsing handing the
+  whole window to the detail column and expanding restoring the column with its
+  hairline; and a panel AppKit presents again after installation being hidden
+  again while the column already lifted out of it stays in place
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at
   the minimum, default, and maximum sidebar widths, a reorder through the
   shipped `.onMove` handler keeping every row full width, a moved row left at

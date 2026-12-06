@@ -1074,7 +1074,13 @@ never switches tabs out from under text being edited.
 
 - `MainWindowController` owns a standard titled `NSWindow`: a normal title bar
   with the traffic lights where macOS puts them, an opaque content area, and a
-  frame the user can drag to resize. The SwiftUI root draws the window body in
+  frame the user can drag to resize. The style mask also carries
+  `.fullSizeContentView`, because that is what lets the sidebar column's
+  material reach the window's top edge: the split view then covers the title bar
+  area, the toolbar lays out over the detail column instead of crossing the
+  window above the sidebar, and the traffic lights sit over the sidebar's
+  material. The visual contract for that column is in
+  [Design](design.md#window-chrome). The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
   status bar never show the desktop through them; the Liquid Glass surfaces are
   accents inside the window (the notice banner and the inspector note pane use
@@ -1105,7 +1111,16 @@ never switches tabs out from under text being edited.
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
   `.navigationSplitViewColumnWidth`) shows the tab list with each tab's icon and
-  count plus drag-and-drop tab reordering. The native `.toolbar` hosts the
+  count plus drag-and-drop tab reordering. `SidebarColumnChrome` keeps that
+  column reading as one continuous surface: AppKit presents a sidebar column as
+  an `NSGlassEffectView` inset inside the window, so the chrome lifts the
+  column's content out of the panel, hides the panel, and adds
+  `SidebarBoundaryDivider`, a `separatorColor` hairline that draws through its
+  layer and takes no clicks, down the split item's full height. It runs on every
+  split-view resize, which is where the toggle's animation and a dragged edge
+  land, and, while the chrome is not installed, on the window's own update; both
+  steps are idempotent and best effort, so a future AppKit that stops presenting
+  the column in a glass panel is left untouched. The native `.toolbar` hosts the
   `+` New Tab button, the `.searchable` filter field, the scope picker (Current
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the

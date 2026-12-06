@@ -165,6 +165,35 @@ menu bar item stays monochrome and template.
 The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.
 
+## Window chrome
+
+The window is one continuous canvas: the sidebar's column runs from the
+window's top edge to its bottom edge, the way Mail and NetNewsWire present a
+sidebar, and the toolbar belongs to the detail column.
+
+- **The sidebar is a column, not a floating panel.** macOS 26 presents a
+  sidebar as a glass panel inset 8 pt inside the window, its rounded top corner
+  sitting below the toolbar. This app's sidebar is the continuous kind: its
+  material reaches the window's top, bottom, and leading edges, and the traffic
+  lights sit over it; collapsing the column leaves nothing of the sidebar in the
+  window and hands the whole width to the detail column. `SidebarColumnChrome`
+  in `app/MainWindowController.swift` applies that presentation; its mechanism
+  is in [Architecture](architecture.md#ui-composition).
+- **The toolbar lays out over the detail column only.** The window's content
+  runs behind the title bar (`.fullSizeContentView`), and the toolbar's sidebar
+  tracking separator splits the title bar at the column boundary, so the window
+  title and the toolbar's controls never cross the sidebar. The system sidebar
+  toggle stays with the sidebar, at its trailing edge.
+- **One hairline marks the boundary.** It runs the window's full height at the
+  sidebar's trailing edge and meets the toolbar's bottom edge in line, with no
+  step, gap, or doubled line. It uses `separatorColor`, the hairline AppKit
+  draws between split panes and under a title bar, and it never takes a click.
+- **The status bar belongs to the detail column** and does not run under the
+  sidebar.
+- **Row geometry does not change.** The sidebar list keeps an 8 pt leading
+  inset, so rows and their 32 pt band sit where they did inside the old panel;
+  the material now fills the column behind them.
+
 ## Sidebar
 
 The style reference for this rebuild is NetNewsWire's sidebar (intent item 3).

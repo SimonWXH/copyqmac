@@ -22,6 +22,11 @@ struct LayoutBView: View {
         let lang = model.preferences.language
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarTabView(model: model)
+                // The sidebar's material runs edge to edge, so the list keeps
+                // the leading inset the floating panel used to give it: rows
+                // start where they always have and the material fills the
+                // column behind them.
+                .padding(.leading, SidebarColumnChrome.rowInset)
                 .navigationSplitViewColumnWidth(
                     min: CGFloat(SidebarLayout.minWidth),
                     ideal: CGFloat(model.preferences.sidebarWidth),
