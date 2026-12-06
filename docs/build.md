@@ -700,8 +700,9 @@ terminal once; without it, `screencapture` fails with "could not create image
 from display".
 
 Automated UI verification without a screenshot uses the Accessibility API;
-`osascript` with System Events can read the window tree, trigger menu items, and
-type into the search and note field. A menu-style `Picker` exposes its items:
+`osascript` with System Events reads the window tree for structure and values
+and triggers menu items through their accessibility actions. A menu-style
+`Picker` exposes its items:
 `AXPress` on the `AXPopUpButton` opens the menu and `AXPress` on the matching
 `AXMenuItem` selects a value such as the accent palette. A SwiftUI `.popover`
 exposes no usable subtree while it is open, so the tab icon picker stays a
@@ -759,9 +760,10 @@ The walkthrough checks each surface the batch touched and records what it shows:
 Two things stay manual because no automated step can drive them: the tab icon
 picker, a SwiftUI `.popover` that exposes no usable Accessibility subtree, and
 the captain's hand test - selecting a row, dragging an entry out of the list
-onto a tab row with an empty, a single, and a multi-selection, and the
-Accessibility re-grant after a reinstall that changes the code signature, which
-is in [Granting Accessibility](#granting-accessibility).
+onto a tab row with an empty, a single, and a multi-selection, typing into the
+filter and note fields, and the Accessibility re-grant after a reinstall that
+changes the code signature, which is in
+[Granting Accessibility](#granting-accessibility).
 
 A delivery run records its per-surface observations and this captain handoff in
 the delivery write-up, the pull request body.
