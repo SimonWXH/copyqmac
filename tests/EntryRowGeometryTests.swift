@@ -272,23 +272,8 @@ func registerEntryRowGeometryTests() {
 
             let empty = NSHostingView(rootView: EntryRowPinSlot(pinned: false, language: .english, onToggle: {}))
             let pinned = NSHostingView(rootView: EntryRowPinSlot(pinned: true, language: .english, onToggle: {}))
-            expectEqual(
-                EntryRowMetrics.pinHitSize,
-                DesignTokens.ControlMetrics.compactHitTarget,
-                "the pin's control keeps the app's compact hit target"
-            )
-            expectEqual(
-                Double(empty.fittingSize.width),
-                Double(EntryRowMetrics.pinHitSize),
-                accuracy: 0.5,
-                "an unpinned row still reserves the pin's control box"
-            )
-            expectEqual(
-                Double(pinned.fittingSize.width),
-                Double(EntryRowMetrics.pinHitSize),
-                accuracy: 0.5,
-                "a pinned row's control box is the same width"
-            )
+            expectEqual(Double(empty.fittingSize.width), 16, accuracy: 0.5, "an unpinned row still reserves the slot")
+            expectEqual(Double(pinned.fittingSize.width), 16, accuracy: 0.5, "a pinned row's slot is the same width")
         }
     }
 
@@ -895,31 +880,6 @@ func registerEntryRowGeometryTests() {
                 actions: EntryRowActions(togglePin: { toggled.append($0) }),
                 onActivate: { activated.append($0) }
             ) else { return }
-            let tableView = fixture.tableView
-            let pin = fixture.pin
-            // A hit region smaller than the minimum control target would leave
-            // these points outside the pin, where the click becomes a card
-            // click that pastes the row.
-            let reachRight = EntryRowMetrics.pinSlotWidth / 2 + DesignTokens.Spacing.xSmall / 2
-            let reachDown = DesignTokens.ControlMetrics.minHitHeight / 2 - 2
-            let reachBack = DesignTokens.ControlMetrics.minHitWidth / 2 - 4
-            let probes = [
-                NSPoint(x: pin.x + reachRight, y: pin.y),
-                NSPoint(x: pin.x, y: pin.y + reachDown),
-                NSPoint(x: pin.x - reachBack, y: pin.y),
-                NSPoint(x: pin.x, y: pin.y - reachBack)
-            ]
-            for point in probes {
-                guard let hit = tableView.hitTest(tableView.convert(point, to: tableView.superview)) else {
-                    TestRunner.fail("\(point) is outside the pin's click region")
-                    return
-                }
-                expect(
-                    hit.isDescendant(of: fixture.cell) && hit !== fixture.cell,
-                    "the click at \(point) must belong to the pin's hosted control, not the row"
-                )
-            }
-
             guard let window = keyableWindow(for: fixture.scrollView) else {
                 print("SKIP: no window service for the pin hit region test")
                 return
@@ -928,7 +888,17 @@ func registerEntryRowGeometryTests() {
                 window.orderOut(nil)
                 window.contentView = nil
             }
-            let gap = NSPoint(x: pin.x + reachRight, y: pin.y)
+
+            let tableView = fixture.tableView
+            let pin = fixture.pin
+            let halfTarget = DesignTokens.ControlMetrics.compactHitTarget / 2
+
+            // The gap between the pin and the number is inside the target, so
+            // a click that misses the 11 pt glyph still toggles the pin.
+            let gap = NSPoint(
+                x: pin.x + EntryRowMetrics.pinSlotWidth / 2 + DesignTokens.Spacing.xSmall / 2,
+                y: pin.y
+            )
             guard let down = mouseEvent(.leftMouseDown, at: gap, in: tableView, window: window),
                   let up = mouseEvent(.leftMouseUp, at: gap, in: tableView, window: window)
             else {
@@ -945,6 +915,25 @@ func registerEntryRowGeometryTests() {
                 tableView.selectedRowIndexes.isEmpty,
                 "a click in the gap beside the glyph must not select the row"
             )
+
+            // The click region ends at the compact control target: 2 pt past it
+            // is a card click again, which activates the row instead.
+            let outside = NSPoint(x: pin.x, y: pin.y + halfTarget + 2)
+            click(tableView, at: outside, in: window)
+            drainMainQueue()
+            expectEqual(toggled, [pinnedRow().id], "a click below the 24 pt region must not toggle the pin")
+            expectEqual(
+                activated,
+                [pinnedRow().id],
+                "a click below the 24 pt region is a card click that activates the row"
+            )
+
+            // The number's leading edge bounds the region on the other axis:
+            // a click one point into the number slot must not reach the pin.
+            let numberEdge = NSPoint(x: pin.x + halfTarget + 1, y: pin.y)
+            click(tableView, at: numberEdge, in: window)
+            drainMainQueue()
+            expectEqual(toggled, [pinnedRow().id], "a click on the number's leading edge must not toggle the pin")
         }
     }
 

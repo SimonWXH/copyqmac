@@ -129,6 +129,13 @@ struct ItemListView: View {
     }
 }
 
+/// Updates a hosted cell's selection display when its row's selection state
+/// changes.
+@MainActor
+protocol SelectionDisplayUpdating: AnyObject {
+    func updateSelectionDisplay(_ isSelected: Bool)
+}
+
 /// The table row view, drawn as one card in the list's canvas.
 ///
 /// The row view is still the full row AppKit lays out - the card is what it
@@ -144,11 +151,6 @@ struct ItemListView: View {
 /// through it, and the row keeps the normal label colours when selected: the
 /// selection is a translucent accent fill with a crisp 1 pt inner accent ring,
 /// not the solid highlight white text would need.
-@MainActor
-protocol SelectionDisplayUpdating: AnyObject {
-    func updateSelectionDisplay(_ isSelected: Bool)
-}
-
 final class ThemeSelectionTableRowView: NSTableRowView {
     var paletteID: ThemePaletteID = .system {
         didSet {

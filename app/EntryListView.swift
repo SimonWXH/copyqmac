@@ -306,7 +306,7 @@ struct EntryRowContent: View {
 
     /// The pin and the item's number, together in the card's top-right corner.
     private var cornerBlock: some View {
-        HStack(alignment: .top, spacing: DesignTokens.Spacing.xSmall) {
+        HStack(spacing: DesignTokens.Spacing.xSmall) {
             EntryRowPinSlot(
                 pinned: row.pinned,
                 language: language,
@@ -318,8 +318,6 @@ struct EntryRowContent: View {
                 .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .lineLimit(1)
                 .frame(width: EntryRowMetrics.numberSlotWidth, alignment: .trailing)
-                .frame(height: EntryRowMetrics.pinSlotWidth, alignment: .center)
-                .padding(.leading, EntryRowMetrics.pinSlotWidth - EntryRowMetrics.pinHitSize)
         }
         // A fixed width, pinned or not: the number is what sits at the block's
         // trailing edge, so pinning must not move it by even a fraction of a
@@ -445,7 +443,7 @@ struct EntryRowPinSlot: View {
     @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack {
             if pinned {
                 Button(action: onToggle) {
                     pinGlyph
@@ -455,12 +453,12 @@ struct EntryRowPinSlot: View {
                         )
                         .frame(
                             width: EntryRowMetrics.pinHitSize,
-                            height: EntryRowMetrics.pinHitSize,
-                            alignment: .topLeading
+                            height: EntryRowMetrics.pinHitSize
                         )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding((EntryRowMetrics.pinSlotWidth - EntryRowMetrics.pinHitSize) / 2)
                 .help(Localization.string(.menuItemUnpin, language: language))
                 .accessibilityLabel(Localization.string(.menuItemUnpin, language: language))
             }
@@ -469,9 +467,8 @@ struct EntryRowPinSlot: View {
         // to occupy identical space, or the number beside them shifts when the
         // row is pinned.
         .frame(
-            width: EntryRowMetrics.pinHitSize,
-            height: EntryRowMetrics.pinHitSize,
-            alignment: .topLeading
+            width: EntryRowMetrics.pinSlotWidth,
+            height: EntryRowMetrics.pinSlotWidth
         )
     }
 

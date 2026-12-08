@@ -299,9 +299,9 @@ the card is the plate the row view draws inside those bounds.
   margin or gap offers the empty-area menu and leaves the selection alone.
 - **Pin.** SF Symbol `pin.fill`, 11 pt semibold, in the theme accent, in a fixed
   16 pt slot to the left of the item's number. On a pinned row it is a button
-  that toggles the pin, and its 24 pt click region reaches the gap before the
-  number; the button consumes the click, so pressing it neither selects nor
-  activates the row.
+  that toggles the pin, with a 24 pt click region centered on the slot that covers
+  the gap and ends at the number's leading edge; the button consumes the click,
+  so pressing it neither selects nor activates the row.
 - **Drag.** The drag image is the whole plate with the cell's content in it,
   rendered from the row view's card rect, not just the text and icon.
 
