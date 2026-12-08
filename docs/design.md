@@ -252,7 +252,7 @@ the card is the plate the row view draws inside those bounds.
   canvas.
 - **Canvas.** The scroll view paints the surface the cards sit on so the
   window's glass still shows through. For `.system`, it draws a 180-degree
-  two-stop gradient — accent 5% to 4% over window surface 52% to 48% in light
+  two-stop gradient - accent 5% to 4% over window surface 52% to 48% in light
   mode, and accent 12% to 9% over window surface 48% to 44% in dark mode. For
   the twenty named palettes, it draws a 180-degree three-stop gradient from the
   palette's `grad-start` / `grad-mid` / `grad-end` stops: 7% / 7.5% / 13%

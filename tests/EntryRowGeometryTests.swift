@@ -218,33 +218,34 @@ func registerEntryRowGeometryTests() {
         }
     }
 
-    TestRunner.add("named palette selection uses its own gradient stops rather than system stops") {
+    TestRunner.add("each named palette draws its own gradient stops") {
         MainActor.assumeIsolated {
             do {
                 let indigoSelected = try renderRowView(paletteID: .indigoHour, selected: true)
-                let systemSelected = try renderRowView(paletteID: .system, selected: true)
+                let mossSelected = try renderRowView(paletteID: .mossLight, selected: true)
                 let midY = Int((30 * indigoSelected.scale).rounded())
                 let leftInteriorX = Int((24 * indigoSelected.scale).rounded())
                 let rightInteriorX = Int((296 * indigoSelected.scale).rounded())
 
                 guard let indigoLeft = indigoSelected.rep.colorAt(x: leftInteriorX, y: midY)?.usingColorSpace(.sRGB),
                       let indigoRight = indigoSelected.rep.colorAt(x: rightInteriorX, y: midY)?.usingColorSpace(.sRGB),
-                      let systemRight = systemSelected.rep.colorAt(x: rightInteriorX, y: midY)?.usingColorSpace(.sRGB)
+                      let mossRight = mossSelected.rep.colorAt(x: rightInteriorX, y: midY)?.usingColorSpace(.sRGB)
                 else {
                     TestRunner.fail("could not sample selected card interior pixels")
                     return
                 }
                 // Indigo Hour's light grad-start (#403D6E) is cool purple-blue and grad-end (#DBA29E) is warm rose;
-                // the 135-degree gradient must shift warmer (higher red relative to blue) toward the trailing edge,
-                // and must differ from the system palette's accent-derived trailing stop.
+                // the 135-degree gradient must shift warmer (higher red relative to blue) toward the trailing edge.
                 expect(
                     (indigoRight.redComponent - indigoRight.blueComponent)
                         > (indigoLeft.redComponent - indigoLeft.blueComponent) + 0.05,
                     "indigoHour selected fill must shift from cool grad-start (#403D6E) to warm grad-end (#DBA29E)"
                 )
+                // Moss Light's documented light grad-end (#5D765D) is dark green, so a row that ignored the
+                // palette's own stops would paint the same trailing edge for both palettes.
                 expect(
-                    abs(indigoRight.redComponent - systemRight.redComponent) > 0.05,
-                    "indigoHour selected fill must not use the system palette stops"
+                    abs(indigoRight.redComponent - mossRight.redComponent) > 0.1,
+                    "indigoHour's warm grad-end (#DBA29E) must not render like mossLight's dark grad-end (#5D765D)"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
