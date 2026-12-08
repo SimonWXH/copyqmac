@@ -520,8 +520,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   kept when `cardRect` is unchanged, the pin's 16 pt slot reserved by a pinned
   and an unpinned row alike, the pin rendered in a row with and without it and
   measured pixel by pixel so its edge stays inside the card's top-right corner
-  with the number beside it unmoved, the pin's 24 pt hit region toggling it in
-  the gap beside the glyph while a click 2 pt past the target activates the row
+  with the number beside it unmoved, the number redrawn in the primary colour
+  once its row is selected, the pin's 24 pt hit region toggling it in the gap
+  beside the glyph while a click 2 pt past the target activates the row
   instead, the pin's clearance of 69 pt from
   the viewport's trailing edge (the card's trailing padding, the number slot,
   the gap, and the scroller gutter), and the list's right content inset at the

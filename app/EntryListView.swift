@@ -208,8 +208,9 @@ enum EntryRowMetrics {
     /// the plate and - because the row height is measured from this content -
     /// `preferredHeight` still equals `rect(ofRow:).height`.
     static let cardVerticalPadding: CGFloat = DesignTokens.Spacing.xSmall + cardMarginY
-    /// The distance a row's content keeps from the column's trailing edge: the
-    /// canvas margin plus the plate's interior padding.
+    /// The row content's inset from each side edge of the column: the canvas
+    /// margin plus the plate's interior padding. The pin's clearance and the
+    /// scroller gutter are measured from its trailing side.
     static let trailingPadding: CGFloat = cardMarginX + cardPadding
 
     /// The distance from the pin's trailing edge to the trailing edge of the

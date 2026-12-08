@@ -253,6 +253,38 @@ func registerEntryRowGeometryTests() {
         }
     }
 
+    TestRunner.add("selecting a row redraws its number in the primary label colour") {
+        MainActor.assumeIsolated {
+            do {
+                let fixture = scrolledList(width: 320)
+                let tableView = fixture.tableView
+                guard let cell = tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) else {
+                    TestRunner.fail("the table has to realize the first row's cell")
+                    return
+                }
+                let unselected = try renderView(cell)
+                tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+                drainMainQueue()
+                let selected = try renderView(cell)
+
+                let unselectedInk = try unwrap(
+                    darkestCornerInk(unselected, in: cell.bounds),
+                    "the unselected number must draw its digits in the corner"
+                )
+                let selectedInk = try unwrap(
+                    darkestCornerInk(selected, in: cell.bounds),
+                    "the selected number must draw its digits in the corner"
+                )
+                expect(
+                    selectedInk < unselectedInk - 0.3,
+                    "a selected card's number must switch from tertiary to primary ink (got \(selectedInk) vs \(unselectedInk))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     // MARK: - The pin slot
 
     TestRunner.add("the pin slot is reserved on every row, pinned or not") {
@@ -1315,6 +1347,40 @@ func registerEntryRowGeometryTests() {
             }
             return true
         }
+    }
+
+    /// Renders a realized view into a bitmap at its own size.
+    @MainActor
+    func renderView(_ view: NSView) throws -> RowImage {
+        view.layoutSubtreeIfNeeded()
+        let rep = try unwrap(
+            view.bitmapImageRepForCachingDisplay(in: view.bounds),
+            "the view must render"
+        )
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let scale = view.bounds.width > 0 ? CGFloat(rep.pixelsWide) / view.bounds.width : 1
+        return RowImage(rep: rep, scale: scale)
+    }
+
+    /// The darkest composite-over-white ink drawn in the card's corner block,
+    /// in the view's own coordinates. The number is the only ink there.
+    func darkestCornerInk(_ image: RowImage, in bounds: NSRect) -> CGFloat? {
+        let scale = image.scale
+        let cornerStart = bounds.width - EntryRowMetrics.trailingPadding - EntryRowMetrics.cornerBlockWidth
+        let startX = max(0, Int((cornerStart * scale).rounded(.down)))
+        var lightest: CGFloat?
+        for x in startX..<image.pixelsWide {
+            for y in 0..<image.pixelsHigh {
+                guard let color = image.rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      color.alphaComponent > 0.01
+                else { continue }
+                let alpha = color.alphaComponent
+                let overWhite = alpha * (color.redComponent + color.greenComponent + color.blueComponent) / 3
+                    + (1 - alpha)
+                lightest = min(lightest ?? overWhite, overWhite)
+            }
+        }
+        return lightest
     }
 
     /// Renders one row's content at `width` and returns its pixels.

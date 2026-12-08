@@ -260,6 +260,14 @@ the card is the plate the row view draws inside those bounds.
   40% / 18% / 11% over window surface 46% / 44% / 44% at 0% / 55% / 100% in
   dark mode. The table's own background, grid, and alternating row colours are
   all off, so the margins and the gaps show that tint.
+- **Palette stops.** A named palette's `grad-start` / `grad-mid` / `grad-end`
+  are three of its five Appendix A stops, chosen per palette and appearance.
+  In light mode, Moon haze, Moss light, Aurora field, and Low tide use stops
+  0 / 1 / 2; Snow country and Persimmon haze use 0 / 2 / 3; every other palette
+  uses 1 / 2 / 3. In dark mode, Moon haze uses 4 / 0 / 1; Moss light and Low
+  tide use 3 / 2 / 1; Yuzu grove uses 4 / 3 / 2; Aurora field uses 3 / 2 / 0;
+  Fuji morning, Snow country, and Persimmon haze use 4 / 3 / 1; Lantern dusk
+  uses 0 / 1 / 2; every other palette uses 0 / 1 / 3.
 - **Spacing.** `intercellSpacing` stays zero: AppKit puts intercell spacing
   *inside* a row view, around the cell, which makes the measured content height
   disagree with the row height. The gap is part of the plate's own inset, and
