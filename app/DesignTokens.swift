@@ -78,6 +78,13 @@ public enum DesignTokens {
             return NSColor(srgbRed: r, green: g, blue: b, alpha: alpha)
         }
 
+        /// The two stops the `.system` selection gradient derives from a resolved
+        /// accent: the accent itself, and that accent lightened 30% toward white.
+        public static func systemSelectionAccentStops(for accent: NSColor) -> (start: NSColor, end: NSColor) {
+            let start = accent.usingColorSpace(.sRGB) ?? accent
+            return (start, colorMix(.white, fraction: 0.30, over: start))
+        }
+
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
             for paletteID: ThemePaletteID,

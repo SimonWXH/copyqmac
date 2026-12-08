@@ -151,7 +151,7 @@ func registerEntryRowGeometryTests() {
         }
     }
 
-    TestRunner.add("a selected card draws the rounded fill and the accent ring for every palette") {
+    TestRunner.add("a selected card draws the rounded fill and the accent ring for `.system` and a named palette") {
         MainActor.assumeIsolated {
             do {
                 for palette in [ThemePaletteID.system, .indigoHour] {
@@ -236,7 +236,7 @@ func registerEntryRowGeometryTests() {
                 }
                 // Indigo Hour's light grad-start (#403D6E) is cool purple-blue and grad-end (#DBA29E) is warm rose;
                 // the 135-degree gradient must shift warmer (higher red relative to blue) toward the trailing edge,
-                // and must differ from System's #5AC8FA trailing stop.
+                // and must differ from the system palette's accent-derived trailing stop.
                 expect(
                     (indigoRight.redComponent - indigoRight.blueComponent)
                         > (indigoLeft.redComponent - indigoLeft.blueComponent) + 0.05,
@@ -271,8 +271,23 @@ func registerEntryRowGeometryTests() {
 
             let empty = NSHostingView(rootView: EntryRowPinSlot(pinned: false, language: .english, onToggle: {}))
             let pinned = NSHostingView(rootView: EntryRowPinSlot(pinned: true, language: .english, onToggle: {}))
-            expectEqual(Double(empty.fittingSize.width), 16, accuracy: 0.5, "an unpinned row still reserves the slot")
-            expectEqual(Double(pinned.fittingSize.width), 16, accuracy: 0.5, "a pinned row's slot is the same width")
+            expectEqual(
+                EntryRowMetrics.pinHitSize,
+                DesignTokens.ControlMetrics.compactHitTarget,
+                "the pin's control keeps the app's compact hit target"
+            )
+            expectEqual(
+                Double(empty.fittingSize.width),
+                Double(EntryRowMetrics.pinHitSize),
+                accuracy: 0.5,
+                "an unpinned row still reserves the pin's control box"
+            )
+            expectEqual(
+                Double(pinned.fittingSize.width),
+                Double(EntryRowMetrics.pinHitSize),
+                accuracy: 0.5,
+                "a pinned row's control box is the same width"
+            )
         }
     }
 
@@ -669,6 +684,47 @@ func registerEntryRowGeometryTests() {
         }
     }
 
+    TestRunner.add("a right click in the canvas opens the empty-area menu without changing the selection") {
+        MainActor.assumeIsolated {
+            var changes: [ListSelectionChange] = []
+            let fixture = scrolledList(width: 400, onSelectionChange: { changes.append($0) })
+            let tableView = fixture.tableView
+            guard let window = testWindow(for: fixture.scrollView) else {
+                print("SKIP: no window service for the canvas context menu test")
+                return
+            }
+            tableView.selectRowIndexes(IndexSet([0, 1]), byExtendingSelection: false)
+            let selection = tableView.selectedRowIndexes
+            changes.removeAll()
+
+            let first = tableView.rect(ofRow: 0)
+            let second = tableView.rect(ofRow: 1)
+            let points = [
+                NSPoint(x: 4, y: first.midY),
+                NSPoint(x: second.midX, y: second.minY + 1)
+            ]
+            for point in points {
+                guard let event = mouseEvent(.rightMouseDown, at: point, in: tableView, window: window) else {
+                    TestRunner.fail("could not synthesize a right click in the canvas")
+                    return
+                }
+                let menu = tableView.menu(for: event)
+                expectNotNil(menu, "a right click on the canvas offers the empty-area menu")
+                expectEqual(
+                    menu?.items.first?.title,
+                    Localization.string(.menuItemNewItem, language: .english),
+                    "the canvas menu is the empty-area menu"
+                )
+                expectEqual(
+                    tableView.selectedRowIndexes,
+                    selection,
+                    "a right click on the canvas must keep the selection the menu acts on"
+                )
+            }
+            expect(changes.isEmpty, "a right click on the canvas reports no selection change at all")
+        }
+    }
+
     TestRunner.add("a click in the scroller gutter clears the selection and focuses the list") {
         MainActor.assumeIsolated {
             var changes: [ListSelectionChange] = []
@@ -825,6 +881,68 @@ func registerEntryRowGeometryTests() {
                 tableView.rowClickPassthroughs,
                 1,
                 "a click on the card takes the table's own row-click path"
+            )
+        }
+    }
+
+    TestRunner.add("the pin's click region meets the minimum control target around its glyph") {
+        MainActor.assumeIsolated {
+            var toggled: [Int64] = []
+            var activated: [Int64] = []
+            guard let fixture = pinFixture(
+                singleClickActivates: true,
+                actions: EntryRowActions(togglePin: { toggled.append($0) }),
+                onActivate: { activated.append($0) }
+            ) else { return }
+            let tableView = fixture.tableView
+            let pin = fixture.pin
+            // A hit region smaller than the minimum control target would leave
+            // these points outside the pin, where the click becomes a card
+            // click that pastes the row.
+            let reachRight = EntryRowMetrics.pinSlotWidth / 2 + DesignTokens.Spacing.xSmall / 2
+            let reachDown = DesignTokens.ControlMetrics.minHitHeight / 2 - 2
+            let reachBack = DesignTokens.ControlMetrics.minHitWidth / 2 - 4
+            let probes = [
+                NSPoint(x: pin.x + reachRight, y: pin.y),
+                NSPoint(x: pin.x, y: pin.y + reachDown),
+                NSPoint(x: pin.x - reachBack, y: pin.y),
+                NSPoint(x: pin.x, y: pin.y - reachBack)
+            ]
+            for point in probes {
+                guard let hit = tableView.hitTest(tableView.convert(point, to: tableView.superview)) else {
+                    TestRunner.fail("\(point) is outside the pin's click region")
+                    return
+                }
+                expect(
+                    hit.isDescendant(of: fixture.cell) && hit !== fixture.cell,
+                    "the click at \(point) must belong to the pin's hosted control, not the row"
+                )
+            }
+
+            guard let window = keyableWindow(for: fixture.scrollView) else {
+                print("SKIP: no window service for the pin hit region test")
+                return
+            }
+            defer {
+                window.orderOut(nil)
+                window.contentView = nil
+            }
+            let gap = NSPoint(x: pin.x + reachRight, y: pin.y)
+            guard let down = mouseEvent(.leftMouseDown, at: gap, in: tableView, window: window),
+                  let up = mouseEvent(.leftMouseUp, at: gap, in: tableView, window: window)
+            else {
+                TestRunner.fail("could not synthesize a click in the gap beside the pin")
+                return
+            }
+            window.sendEvent(down)
+            window.sendEvent(up)
+            drainMainQueue()
+
+            expectEqual(toggled, [pinnedRow().id], "a click in the gap beside the glyph must toggle the pin")
+            expect(activated.isEmpty, "a click in the gap beside the glyph must not paste the row")
+            expect(
+                tableView.selectedRowIndexes.isEmpty,
+                "a click in the gap beside the glyph must not select the row"
             )
         }
     }

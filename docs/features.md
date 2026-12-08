@@ -6,9 +6,10 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
   a numbered card list - borderless rounded plates on a tinted canvas, with a
-  two-tone rounded selection fill and 1 pt inner accent ring (using `.system`'s
-  blue stops or each named palette's own gradient stops) - and a
-  trailing inspector with its preview and note, above a status bar. The window
+  two-tone rounded selection fill and 1 pt inner accent ring (using the
+  resolved system accent's lightened pair or each named palette's own gradient
+  stops) - and a trailing inspector with its preview and note, above a status
+  bar. The window
   remembers its size and position between launches; a saved frame whose display
   is no longer attached is pulled back onto an attached screen so it cannot
   reopen out of reach. The same window

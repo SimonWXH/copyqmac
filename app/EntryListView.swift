@@ -179,6 +179,11 @@ enum EntryRowMetrics {
     /// Width of the trailing slot that holds the pin on every row, pinned or
     /// not, so the metadata beside it never moves when a row becomes pinned.
     static let pinSlotWidth: CGFloat = 16
+    /// The pin's clickable region, which is the compact icon-button target.
+    /// The slot keeps its 16 pt so the number never moves; the hit region is
+    /// larger than the slot so a click that misses the small glyph still
+    /// toggles the pin instead of pasting the row.
+    static let pinHitSize: CGFloat = DesignTokens.ControlMetrics.compactHitTarget
     /// Width of the monospaced number slot in the card's top-right corner.
     /// Verbatim: grouped digits ("1,000") need the room.
     static let numberSlotWidth: CGFloat = 28
@@ -301,7 +306,7 @@ struct EntryRowContent: View {
 
     /// The pin and the item's number, together in the card's top-right corner.
     private var cornerBlock: some View {
-        HStack(spacing: DesignTokens.Spacing.xSmall) {
+        HStack(alignment: .top, spacing: DesignTokens.Spacing.xSmall) {
             EntryRowPinSlot(
                 pinned: row.pinned,
                 language: language,
@@ -313,6 +318,8 @@ struct EntryRowContent: View {
                 .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .lineLimit(1)
                 .frame(width: EntryRowMetrics.numberSlotWidth, alignment: .trailing)
+                .frame(height: EntryRowMetrics.pinSlotWidth, alignment: .center)
+                .padding(.leading, EntryRowMetrics.pinSlotWidth - EntryRowMetrics.pinHitSize)
         }
         // A fixed width, pinned or not: the number is what sits at the block's
         // trailing edge, so pinning must not move it by even a fraction of a
@@ -438,14 +445,22 @@ struct EntryRowPinSlot: View {
     @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: .topLeading) {
             if pinned {
                 Button(action: onToggle) {
                     pinGlyph
+                        .frame(
+                            width: EntryRowMetrics.pinSlotWidth,
+                            height: EntryRowMetrics.pinSlotWidth
+                        )
+                        .frame(
+                            width: EntryRowMetrics.pinHitSize,
+                            height: EntryRowMetrics.pinHitSize,
+                            alignment: .topLeading
+                        )
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .frame(width: EntryRowMetrics.pinSlotWidth, height: EntryRowMetrics.pinSlotWidth)
-                .contentShape(Rectangle())
                 .help(Localization.string(.menuItemUnpin, language: language))
                 .accessibilityLabel(Localization.string(.menuItemUnpin, language: language))
             }
@@ -454,9 +469,9 @@ struct EntryRowPinSlot: View {
         // to occupy identical space, or the number beside them shifts when the
         // row is pinned.
         .frame(
-            width: EntryRowMetrics.pinSlotWidth,
-            height: EntryRowMetrics.pinSlotWidth,
-            alignment: .trailing
+            width: EntryRowMetrics.pinHitSize,
+            height: EntryRowMetrics.pinHitSize,
+            alignment: .topLeading
         )
     }
 
@@ -1717,8 +1732,9 @@ final class EntryTableView: NSTableView {
         guard cardRow(at: point) != nil else {
             // A right click beside a card is a right click on the canvas: it
             // never selects the row it is next to, and it offers the same menu
-            // the empty area below the rows does.
-            handleCanvasClick()
+            // the empty area below the rows does, without touching the
+            // selection the menu's commands act on.
+            mouseDownRow = -1
             return emptyAreaMenuProvider?()
         }
         // A right click can select the row it opened on. Record that row so

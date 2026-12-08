@@ -429,8 +429,7 @@ final class ThemeSelectionTableRowView: NSTableRowView {
                 )
             )
         }
-        let startAccent = NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1)
-        let endAccent = NSColor(srgbRed: 0x5A / 255.0, green: 0xC8 / 255.0, blue: 1, alpha: 1)
+        let (startAccent, endAccent) = DesignTokens.Colors.systemSelectionAccentStops(for: accentColor)
         return (
             DesignTokens.Colors.colorMix(
                 startAccent,

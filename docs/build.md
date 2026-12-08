@@ -504,7 +504,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   in both languages, every palette's light and dark accent derived against the
   Appendix A stops and ratios, the 20% Increase Contrast convergence, the
   tint-only text accent falling back to the darkest stop or to nil, the published
-  text-safe accent beside the tint accent, the palette preference's default,
+  text-safe accent beside the tint accent, the system selection's two stops
+  derived from a non-blue accent, the palette preference's default,
   tolerant decode, and store round-trip
 - theme palette repaint, in `ThemePaletteRepaintTests.swift`: the shipped sidebar
   rows and an item list's pin repainted to the new accent by a palette change,
@@ -519,7 +520,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   kept when `cardRect` is unchanged, the pin's 16 pt slot reserved by a pinned
   and an unpinned row alike, the pin rendered in a row with and without it and
   measured pixel by pixel so its edge stays inside the card's top-right corner
-  with the number beside it unmoved, the pin's clearance of 69 pt from
+  with the number beside it unmoved, the pin's 24 pt hit region still toggling
+  it at the edges of the minimum control target, the pin's clearance of 69 pt from
   the viewport's trailing edge (the card's trailing padding, the number slot,
   the gap, and the scroller gutter), and the list's right content inset at the
   overlay scroller's width and zero in the legacy style that already reserves
@@ -528,10 +530,11 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the row; a point in the margin, in the gap, or outside a rounded corner is
   not), a click on the canvas or in the scroller gutter clearing the selection
   and focusing the list without selecting the row and without reaching the
-  table's own row-click path, and a real click on the pin toggling it through
-  the hosted Button without selecting or activating the row (its click region
-  belongs to the cell's hosted content, not the table) while a click elsewhere
-  on the card still activates it
+  table's own row-click path, a right click in that canvas offering the
+  empty-area menu without changing the selection, and a real click on the pin
+  toggling it through the hosted Button without selecting or activating the row
+  (its click region belongs to the cell's hosted content, not the table) while
+  a click elsewhere on the card still activates it
 - the drag image: the cell view's `draggingImageComponents` covering the row
   view's card rect, so a dragged card floats with its plate
 - window arrangement: the inspector split ratio clamp, the pointer-to-ratio
