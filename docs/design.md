@@ -86,10 +86,11 @@ the app; the system appearance still decides light or dark.
   system accent (`Color.accentColor`, the user's System Settings choice). HIG
   expects sidebar icons and selection to follow that choice, so the app must not
   override it until the user picks a palette.
-- **First version ships three palettes**, out of the twenty transcribed from the
-  reference set: *Indigo hour*, *Kyoto dusk*, and *Moss light*. They were chosen
-  to cover a dark-to-light ramp, a mid-tone accent, and a light-to-dark ramp,
-  so the derivation rules below are exercised in both directions.
+- **All twenty palettes are selectable**, alongside following the system
+  accent: the twenty transcribed from the reference set, *Indigo hour* through
+  *Red horizon*. They cover a dark-to-light ramp, a mid-tone accent, and a
+  light-to-dark ramp, so the derivation rules below are exercised in both
+  directions.
 - **A palette is a 5-stop textured gradient; the interface uses flat colours.**
   Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
   texture's parameter (Appendix A): a pixel period where the texture is
@@ -107,8 +108,8 @@ the app; the system appearance still decides light or dark.
   colour rather than near-black or near-white. When no stop lands in the band,
   the fallback takes the stop whose contrast is closest to the band and prints
   that stop's measured ratio, which then sits outside the band; two stops
-  equally close resolve to the higher-contrast one. The shipped values for the
-  three palettes:
+  equally close resolve to the higher-contrast one. Worked examples from three
+  of them:
 
   | Palette | Light accent | Contrast | Dark accent | Contrast |
   | --- | --- | --- | --- | --- |
@@ -137,6 +138,7 @@ Tokens that exist today keep their meaning:
 | Token | Value |
 | --- | --- |
 | `Colors.accentColor(for:colorScheme:increaseContrast:)` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
+| `Colors.textAccentColor(for:colorScheme:increaseContrast:)` | the accent when it clears 4.5:1, else the palette's darkest stop, else `label`; published as `ThemeAccent.textColor` for text drawn in the accent |
 | `Colors.notice` | unchanged orange |
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |

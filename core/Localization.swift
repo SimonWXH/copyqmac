@@ -1027,7 +1027,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsIgnoredAppsExplanation:
             return "Captures are skipped when an app on this list was frontmost since the last clipboard check, and when no app was observed in that window. CopyQmac itself counts as an observed app. Captures that a source app marks as private are always skipped."
         case .settingsIgnoredAppsHeader:
-            return "Ignored Apps"
+            return "Capture Exclusions"
         case .settingsNoAppsIgnored:
             return "No apps are ignored."
         case .settingsIgnoreAppToggle:
@@ -1039,11 +1039,11 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsRemoveAppHelp:
             return "Remove %@ from the list"
         case .settingsAddAppHeader:
-            return "Add an App"
+            return "Add Application"
         case .settingsAddLastAppButton:
-            return "Add Last App"
+            return "Add Last Active App"
         case .settingsLastAppObserved:
-            return "Last app: %@ (%@)"
+            return "Last observed source app: %@ (%@)"
         case .settingsLastAppNone:
             return "Copy something in another app, then come back to add it."
         case .settingsSectionPrivacy:
@@ -2198,7 +2198,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsIgnoredAppsExplanation:
             return "如果自上次剪贴板检查以来此列表中的应用程序处于最前端，或者在时间窗口内未观察到任何应用程序，则会跳过捕获。CopyQmac 本身算作已观察到的应用程序。源应用程序标记为专用的捕获内容始终会被跳过。"
         case .settingsIgnoredAppsHeader:
-            return "已忽略的应用"
+            return "捕获排除"
         case .settingsNoAppsIgnored:
             return "未忽略任何应用程序。"
         case .settingsIgnoreAppToggle:
@@ -2212,9 +2212,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsAddAppHeader:
             return "添加应用"
         case .settingsAddLastAppButton:
-            return "添加上一个应用"
+            return "添加上一个活动应用"
         case .settingsLastAppObserved:
-            return "上一个应用：%@ (%@)"
+            return "最近观察到的来源应用：%@ (%@)"
         case .settingsLastAppNone:
             return "在其他应用程序中复制内容，然后返回此处进行添加。"
         case .settingsSectionPrivacy:

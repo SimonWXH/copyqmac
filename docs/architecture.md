@@ -396,9 +396,9 @@ empty window, or one whose newest observation is stale after a gap, skips and
 increments the unattributable-skip counter, so the payload is never read on that
 fail-safe path; otherwise any excluded app in the window skips the change, and a
 fresh excluded-free window captures it. The watcher keeps a separate
-last-observed frontmost app for the Preferences "Add Last App" hint; that field
-never takes part in the capture decision and never holds CopyQmac itself, so the
-hint still shows the last other app. `PasteboardPrivacy` is checked before
+last-observed frontmost app for the Preferences "Add Last Active App" hint; that
+field never takes part in the capture decision and never holds CopyQmac itself,
+so the hint still shows the last other app. `PasteboardPrivacy` is checked before
 `PasteboardBridge.snapshot` reads anything. An excluded app in the window or a
 pasteboard type such as `org.nspasteboard.ConcealedType` therefore creates no
 row and writes no sync file, and the skip log names only the rule or the

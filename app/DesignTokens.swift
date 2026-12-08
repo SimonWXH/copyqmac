@@ -81,6 +81,24 @@ public enum DesignTokens {
                 increaseContrast: increaseContrast
             ).color
         }
+
+        /// SwiftUI colour for accent text: the accent when it clears 4.5:1, the
+        /// palette's darkest stop when it does not, and `label` when even that
+        /// stop falls short.
+        public static func textAccentColor(
+            for paletteID: ThemePaletteID,
+            colorScheme: ColorScheme,
+            increaseContrast: Bool
+        ) -> Color {
+            guard let palette = ThemePalettes.palette(for: paletteID) else {
+                return Color.accentColor
+            }
+            return palette.resolvedTextAccentSRGB(
+                isDark: colorScheme == .dark,
+                increaseContrast: increaseContrast
+            )?.color ?? label
+        }
+
         /// Destructive actions and failure text.
         public static let destructive = Color.red
         /// Attention accent for notices and permission reminders.
@@ -354,6 +372,9 @@ public struct ThemeAccent: Equatable, Sendable {
     public let paletteID: ThemePaletteID
     /// The accent, already resolved for the appearance it was published in.
     public let color: Color
+    /// The accent for text: `color` when it clears 4.5:1, otherwise the
+    /// palette's darkest stop, or `label` when that stop also falls short.
+    public let textColor: Color
 
     public init(paletteID: ThemePaletteID, colorScheme: ColorScheme, increaseContrast: Bool) {
         self.init(
@@ -362,19 +383,25 @@ public struct ThemeAccent: Equatable, Sendable {
                 for: paletteID,
                 colorScheme: colorScheme,
                 increaseContrast: increaseContrast
+            ),
+            textColor: DesignTokens.Colors.textAccentColor(
+                for: paletteID,
+                colorScheme: colorScheme,
+                increaseContrast: increaseContrast
             )
         )
     }
 
-    public init(paletteID: ThemePaletteID, color: Color) {
+    public init(paletteID: ThemePaletteID, color: Color, textColor: Color) {
         self.paletteID = paletteID
         self.color = color
+        self.textColor = textColor
     }
 
     /// The system accent, for a view that is not hosted under a window root that
     /// publishes one.
     public static var system: ThemeAccent {
-        ThemeAccent(paletteID: .system, color: Color.accentColor)
+        ThemeAccent(paletteID: .system, color: Color.accentColor, textColor: Color.accentColor)
     }
 }
 

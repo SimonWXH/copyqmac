@@ -35,10 +35,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   keyboard navigation, and the reorder gap indicator come from the system list;
   dragging entries onto a tab shows a static accent outline.
 - **Theme colour.** Settings offers a palette picker, in the Appearance section,
-  defaulting to following the system accent; the first version ships three of
-  them - Indigo hour, Kyoto dusk, and Moss light - and the other seventeen live
-  in the [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming
-  selectable by flipping their record's `isSelectable` flag. A palette is a
+  defaulting to following the system accent and otherwise offering all twenty
+  palettes. Those are the twenty in the
+  [Design appendix](design.md#appendix-a-the-twenty-palettes). A palette is a
   five-stop gradient with its own texture and that texture's parameter - a pixel
   period where the texture is periodic - but the app never draws the gradient or
   the texture as surface decoration: the swatch in Settings is the only place

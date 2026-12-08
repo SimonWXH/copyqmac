@@ -3,6 +3,18 @@
 import AppKit
 import SwiftUI
 
+/// A settings row's supporting line: callout size in the secondary label
+/// colour, matching the prototype's `.form-row-detail`.
+private struct SettingsDetailText: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(DesignTokens.Typography.callout)
+            .foregroundStyle(.secondary)
+    }
+}
+
 enum PreferencesPane: String, CaseIterable, Hashable {
     case general
     case tabs
@@ -145,7 +157,7 @@ private struct GeneralPreferences: View {
                     .labelsHidden()
                 } label: {
                     Text(Localization.string(.settingsThemeLabel, language: lang))
-                    Text(Localization.string(.settingsThemeDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsThemeDetail, language: lang))
                 }
 
                 LabeledContent {
@@ -166,7 +178,7 @@ private struct GeneralPreferences: View {
                     }
                 } label: {
                     Text(Localization.string(.settingsAccentPaletteLabel, language: lang))
-                    Text(Localization.string(.settingsAccentPaletteDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsAccentPaletteDetail, language: lang))
                 }
             }
 
@@ -183,7 +195,7 @@ private struct GeneralPreferences: View {
                     .labelsHidden()
                 } label: {
                     Text(Localization.string(.settingsLanguageLabel, language: lang))
-                    Text(Localization.string(.settingsLanguageDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsLanguageDetail, language: lang))
                 }
             }
 
@@ -231,7 +243,7 @@ private struct GeneralPreferences: View {
                     }
                 } label: {
                     Text(Localization.string(.settingsMaxItemsLabel, language: lang))
-                    Text(Localization.string(.settingsMaxItemsDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsMaxItemsDetail, language: lang))
                 }
 
                 LabeledContent {
@@ -256,7 +268,7 @@ private struct GeneralPreferences: View {
                     }
                 } label: {
                     Text(Localization.string(.settingsMaxLinesLabel, language: lang))
-                    Text(Localization.string(.settingsMaxLinesDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsMaxLinesDetail, language: lang))
                 }
 
                 Toggle(
@@ -266,34 +278,34 @@ private struct GeneralPreferences: View {
                     )
                 ) {
                     Text(Localization.string(.settingsSearchAllTabsToggle, language: lang))
-                    Text(Localization.string(.settingsSearchAllTabsDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsSearchAllTabsDetail, language: lang))
                 }
             }
 
             Section(Localization.string(.settingsActivationSection, language: lang)) {
                 Toggle(isOn: activationBinding(\.singleClickActivates)) {
                     Text(Localization.string(.settingsActivationSingleClick, language: lang))
-                    Text(Localization.string(.settingsActivationSingleClickDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsActivationSingleClickDetail, language: lang))
                 }
 
                 Toggle(isOn: activationBinding(\.paste)) {
                     Text(Localization.string(.settingsActivationPaste, language: lang))
-                    Text(Localization.string(.settingsActivationPasteDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsActivationPasteDetail, language: lang))
                 }
 
                 Toggle(isOn: activationBinding(\.focusPreviousApp)) {
                     Text(Localization.string(.settingsActivationFocus, language: lang))
-                    Text(Localization.string(.settingsActivationFocusDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsActivationFocusDetail, language: lang))
                 }
 
                 Toggle(isOn: activationBinding(\.closeWindow)) {
                     Text(Localization.string(.settingsActivationCloseWindow, language: lang))
-                    Text(Localization.string(.settingsActivationCloseWindowDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsActivationCloseWindowDetail, language: lang))
                 }
 
                 Toggle(isOn: activationBinding(\.moveToTop)) {
                     Text(Localization.string(.settingsActivationMoveToTop, language: lang))
-                    Text(Localization.string(.settingsActivationMoveToTopDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsActivationMoveToTopDetail, language: lang))
                 }
             }
 
@@ -301,7 +313,7 @@ private struct GeneralPreferences: View {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.small) {
                     Toggle(isOn: launchAtLoginBinding) {
                         Text(Localization.string(.settingsLaunchAtLoginToggle, language: lang))
-                        Text(launchAtLoginDetail)
+                        SettingsDetailText(text: launchAtLoginDetail)
                     }
                     .disabled(model.launchAtLogin.isUnavailable)
 
@@ -533,9 +545,7 @@ struct FontPreferenceRow: View {
                 }
                 .frame(width: 78, alignment: .trailing)
             }
-            Text(detail)
-                .font(DesignTokens.Typography.callout)
-                .foregroundStyle(.secondary)
+            SettingsDetailText(text: detail)
         }
     }
 
@@ -585,9 +595,7 @@ private struct IgnoredAppsPreferences: View {
         let lang = model.preferences.language
         Form {
             Section {
-                Text(Localization.string(.settingsIgnoredAppsExplanation, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                SettingsDetailText(text: Localization.string(.settingsIgnoredAppsExplanation, language: lang))
             }
 
             Section(Localization.string(.settingsSectionPrivacy, language: lang)) {
@@ -598,7 +606,7 @@ private struct IgnoredAppsPreferences: View {
                     )
                 ) {
                     Text(Localization.string(.settingsAPIKeyGuardToggle, language: lang))
-                    Text(Localization.string(.settingsAPIKeyGuardDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsAPIKeyGuardDetail, language: lang))
                 }
             }
 
@@ -660,21 +668,17 @@ private struct IgnoredAppsPreferences: View {
                 }
 
                 if let app = model.observedSourceApplication {
-                    Text(
-                        Localization.format(
+                    SettingsDetailText(
+                        text: Localization.format(
                             .settingsLastAppObserved,
                             language: lang,
                             app.name,
                             app.bundleIdentifier
                         )
                     )
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                 } else {
-                    Text(Localization.string(.settingsLastAppNone, language: lang))
-                        .font(DesignTokens.Typography.callout)
-                        .foregroundStyle(.secondary)
+                    SettingsDetailText(text: Localization.string(.settingsLastAppNone, language: lang))
                 }
             } header: {
                 Text(Localization.string(.settingsAddAppHeader, language: lang))
@@ -715,9 +719,7 @@ private struct TabsPreferences: View {
             }
 
             Section(Localization.string(.settingsSectionFolderSync, language: lang)) {
-                Text(Localization.string(.settingsSyncFolderBehaviorDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                SettingsDetailText(text: Localization.string(.settingsSyncFolderBehaviorDetail, language: lang))
 
                 Toggle(
                     isOn: Binding(
@@ -726,7 +728,7 @@ private struct TabsPreferences: View {
                     )
                 ) {
                     Text(Localization.string(.settingsPauseSyncToggle, language: lang))
-                    Text(Localization.string(.settingsPauseSyncDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsPauseSyncDetail, language: lang))
                 }
             }
 
@@ -749,9 +751,7 @@ private struct TabsPreferences: View {
                         Label(Localization.string(.settingsAddTabButton, language: lang), systemImage: "plus")
                     }
                     Spacer()
-                    Text(Localization.string(.settingsTabReorderDetail, language: lang))
-                        .font(DesignTokens.Typography.callout)
-                        .foregroundStyle(.secondary)
+                    SettingsDetailText(text: Localization.string(.settingsTabReorderDetail, language: lang))
                 }
             }
         }
@@ -856,13 +856,11 @@ struct TabSettingsRow: View {
             }
             .padding(.leading, 28)
 
-            Text(
-                (tab.syncFolder ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            SettingsDetailText(
+                text: (tab.syncFolder ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? Localization.string(.settingsTabSyncFolderLocalDetail, language: lang)
                     : Localization.string(.settingsTabSyncFolderSyncingDetail, language: lang)
             )
-            .font(DesignTokens.Typography.callout)
-            .foregroundStyle(.secondary)
             .padding(.leading, 28)
         }
         .padding(.vertical, DesignTokens.Spacing.xSmall)
@@ -1030,7 +1028,7 @@ private struct ShortcutPreferences: View {
                     .frame(width: 200, height: 26)
                 } label: {
                     Text(Localization.string(.settingsRecordLabel, language: lang))
-                    Text(Localization.string(.settingsPlainTextShortcutDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsPlainTextShortcutDetail, language: lang))
                     if let problem = model.plainTextHotKeyProblem {
                         Text(problem.message(language: lang))
                             .font(DesignTokens.Typography.callout)
@@ -1068,7 +1066,7 @@ private struct ShortcutPreferences: View {
                     .frame(width: 200, height: 26)
                 } label: {
                     Text(Localization.string(.settingsRecordLabel, language: lang))
-                    Text(Localization.string(.settingsShortcutRecordDetail, language: lang))
+                    SettingsDetailText(text: Localization.string(.settingsShortcutRecordDetail, language: lang))
                 }
             }
         }

@@ -21,7 +21,7 @@ struct InspectorMetadataBlock: View {
                         Text(Localization.contentKindLabel(kind, language: language))
                             .font(DesignTokens.Typography.caption)
                             .fontWeight(.medium)
-                            .foregroundStyle(themeAccent.color)
+                            .foregroundStyle(themeAccent.textColor)
                             .padding(.horizontal, DesignTokens.Spacing.compact)
                             .padding(.vertical, DesignTokens.Spacing.xxSmall)
                             .background(

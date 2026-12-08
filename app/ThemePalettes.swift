@@ -151,8 +151,6 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
     public let texture: PaletteTexture
     /// Five sRGB stops at 0%, 25%, 50%, 75%, 100%.
     public let stops: [SRGBColor]
-    /// Whether the palette is selectable in v1.
-    public let isSelectable: Bool
     /// Optional explicit light-mode stop hex when the closest stop collides with a semantic colour.
     public let lightCollisionOverrideHex: String?
 
@@ -263,7 +261,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "靛蓝时刻",
             texture: PaletteTexture(kind: .hatching, parameter: .periodPx(11)),
             stops: ["#23284F", "#403D6E", "#826897", "#DBA29E", "#F4C99E"].map(SRGBColor.init),
-            isSelectable: true,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -273,7 +270,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "雪松烟岚",
             texture: PaletteTexture(kind: .flowLines, parameter: .periodPx(12)),
             stops: ["#1E1A17", "#3A312A", "#685B50", "#A09487", "#CFC6BA"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -283,7 +279,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "月色微霭",
             texture: PaletteTexture(kind: .filmGrain, parameter: .lightnessPercent(5)),
             stops: ["#3A404E", "#A19D98", "#E2D8C7", "#747883", "#232836"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -293,7 +288,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "京都暮色",
             texture: PaletteTexture(kind: .digits, parameter: .periodPx(16)),
             stops: ["#0A1633", "#1E3D6E", "#8294A8", "#EBAE7E", "#E66C27"].map(SRGBColor.init),
-            isSelectable: true,
             lightCollisionOverrideHex: "#0A1633"
         ),
         ThemePalette(
@@ -303,7 +297,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "港湾拂晓",
             texture: PaletteTexture(kind: .ringHalftone, parameter: .periodPx(13)),
             stops: ["#0F1A30", "#263953", "#62687C", "#B28887", "#D9AB9E"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -313,7 +306,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "苔藓微光",
             texture: PaletteTexture(kind: .engraving, parameter: .layeredPeriodPx(layers: 3, periodPx: 9)),
             stops: ["#DFE3D3", "#A6B79C", "#5D765D", "#223225", "#090D0A"].map(SRGBColor.init),
-            isSelectable: true,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -323,7 +315,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "柚林晴影",
             texture: PaletteTexture(kind: .triangleDots, parameter: .periodPx(18)),
             stops: ["#F3EFD2", "#E9DEA1", "#CFC770", "#99A454", "#5B6E3B"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -333,7 +324,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "极光原野",
             texture: PaletteTexture(kind: .ledMatrix, parameter: .periodPx(13)),
             stops: ["#8AAEDB", "#9BC79F", "#487F48", "#0F271A", "#050807"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -343,7 +333,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "鼠尾草天际",
             texture: PaletteTexture(kind: .hexDots, parameter: .periodPx(13)),
             stops: ["#0E1A31", "#2B4872", "#7C9FC4", "#9DBB87", "#6F9658"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -353,7 +342,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "海藻幽林",
             texture: PaletteTexture(kind: .flutedGlass, parameter: .periodPx(14)),
             stops: ["#08130F", "#15332F", "#51664D", "#A5A36E", "#E3D7A4"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -363,7 +351,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "退潮浅湾",
             texture: PaletteTexture(kind: .waveLines, parameter: .periodPx(14)),
             stops: ["#C8D5C7", "#86B1AC", "#3E767E", "#173C4A", "#0A1A24"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -373,7 +360,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "富士晨光",
             texture: PaletteTexture(kind: .contourBands, parameter: .lightnessPercent(5.5)),
             stops: ["#F4EAE2", "#ECC8B8", "#C0B7BE", "#7989A7", "#3E5079"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -383,7 +369,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "雪国晴岚",
             texture: PaletteTexture(kind: .ascii, parameter: .asciiRamp(".:-=+*#%@")),
             stops: ["#D6DADF", "#C7CDD4", "#9BA2AC", "#59606B", "#252A32"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -393,7 +378,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "灯影黄昏",
             texture: PaletteTexture(kind: .braille, parameter: .periodPx(7)),
             stops: ["#28344F", "#65637A", "#C1AC9A", "#BDA6A3", "#8E939E"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -403,7 +387,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "鸟取沙丘",
             texture: PaletteTexture(kind: .mezzotint, parameter: .periodPx(4)),
             stops: ["#1A2B4A", "#476285", "#B2B4AF", "#CCA371", "#A9733F"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -413,7 +396,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "秋岭枫烟",
             texture: PaletteTexture(kind: .diamondDots, parameter: .periodPx(13)),
             stops: ["#24160F", "#5D2E1C", "#A45631", "#D38D5C", "#EAC08C"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -423,7 +405,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "柿染薄雾",
             texture: PaletteTexture(kind: .bayerDither, parameter: .bayerMatrix(size: 8, periodPx: 5)),
             stops: ["#C4CCD3", "#D3BEB8", "#E0A68F", "#E28058", "#D45530"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -433,7 +414,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "梅烬余温",
             texture: PaletteTexture(kind: .pixelDither, parameter: .periodPx(10)),
             stops: ["#2A0E16", "#8F302B", "#BB866C", "#8CBBC4", "#D8D3DC"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -443,7 +423,6 @@ public enum ThemePalettes {
             simplifiedChineseName: "朱门神社",
             texture: PaletteTexture(kind: .crtScanlines, parameter: .periodPx(18)),
             stops: ["#10121E", "#2D1827", "#7C2D32", "#C57B71", "#E2D3CE"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
         ThemePalette(
@@ -453,12 +432,9 @@ public enum ThemePalettes {
             simplifiedChineseName: "赤霞天际",
             texture: PaletteTexture(kind: .halftone, parameter: .angledPeriodPx(periodPx: 14, angleDegrees: 45)),
             stops: ["#0C0B0C", "#7A2621", "#D7585E", "#EEB0BD", "#C2C6CD"].map(SRGBColor.init),
-            isSelectable: false,
             lightCollisionOverrideHex: nil
         ),
     ]
-
-    public static let selectable: [ThemePalette] = all.filter(\.isSelectable)
 
     public static func palette(for id: ThemePaletteID) -> ThemePalette? {
         guard id != .system else { return nil }

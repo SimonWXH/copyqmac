@@ -498,9 +498,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   system), JSON and store round-trips, the System/Light/Dark mapping to the
   standard or Increase Contrast `NSAppearance`, and `AppearanceManager` applying
   a theme to `NSApp` and a window and clearing it again for System; the
-  twenty-palette catalog (twenty complete records, only Indigo hour, Kyoto dusk,
-  and Moss light selectable in v1), every palette's light and dark accent derived
-  against the Appendix A stops and ratios, the 20% Increase Contrast convergence,
+  twenty-palette catalog (twenty complete records), every palette's light and
+  dark accent derived against the Appendix A stops and ratios, the 20% Increase
+  Contrast convergence,
   the tint-only text accent falling back to the darkest stop or to nil, the
   palette preference's default, tolerant decode, and store round-trip, and the
   row selection fill at its active and inactive alpha in both appearances
