@@ -134,6 +134,12 @@ func registerFlavourDecodingTests() {
         let tenLinePreview = FlavourDecoder.preview(for: [Fixtures.text(tenLines)])
         expectEqual(tenLinePreview.text, tenLines, "ten 220-character lines fill a tall row setting")
 
+        let twentyLines = (1...20)
+            .map { "line \($0) " + String(repeating: "b", count: 200) }
+            .joined(separator: "\n")
+        let twentyLinePreview = FlavourDecoder.preview(for: [Fixtures.text(twentyLines)])
+        expectEqual(twentyLinePreview.text, twentyLines, "twenty 200-character lines fill the maximum row setting")
+
         let long = String(repeating: "a", count: 50_000)
         let preview = FlavourDecoder.preview(for: [Fixtures.text(long)])
         expect((preview.text?.count ?? 0) < long.count, "a huge paste is shortened")
