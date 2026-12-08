@@ -125,6 +125,8 @@ private struct GeneralPreferences: View {
     @ObservedObject var fontFamilies: FontFamilyCatalog
     @State private var maxItemsText = ""
     @FocusState private var maxItemsFocused: Bool
+    @State private var maxLinesText = ""
+    @FocusState private var maxLinesFocused: Bool
 
     var body: some View {
         let lang = model.preferences.language
@@ -215,6 +217,26 @@ private struct GeneralPreferences: View {
                         .onSubmit { commitMaxItems(); maxItemsFocused = false }
                 }
                 Text(Localization.string(.settingsMaxItemsDetail, language: lang))
+                    .font(DesignTokens.Typography.callout)
+                    .foregroundStyle(.secondary)
+
+                HStack {
+                    Stepper(
+                        value: maxLinesBinding,
+                        in: Preferences.itemListMaxLinesRange,
+                        step: 1
+                    ) {
+                        Text(Localization.string(.settingsMaxLinesLabel, language: lang))
+                    }
+                    .help(Localization.string(.settingsMaxLinesHelp, language: lang))
+                    TextField("", text: $maxLinesText)
+                        .frame(width: 90)
+                        .multilineTextAlignment(.trailing)
+                        .focused($maxLinesFocused)
+                        .onSubmit { commitMaxLines(); maxLinesFocused = false }
+                        .help(Localization.string(.settingsMaxLinesHelp, language: lang))
+                }
+                Text(Localization.string(.settingsMaxLinesDetail, language: lang))
                     .font(DesignTokens.Typography.callout)
                     .foregroundStyle(.secondary)
             }
@@ -308,6 +330,7 @@ private struct GeneralPreferences: View {
         .formStyle(.grouped)
         .onAppear {
             syncMaxItemsText()
+            syncMaxLinesText()
             // The user may have changed Login Items in System Settings since
             // the app last looked, so the toggle always starts from the truth.
             model.refreshLaunchAtLoginState()
@@ -318,7 +341,16 @@ private struct GeneralPreferences: View {
         .onChange(of: maxItemsFocused) { wasFocused, isFocused in
             if wasFocused && !isFocused { commitMaxItems() }
         }
-        .onDisappear(perform: commitMaxItems)
+        .onChange(of: model.preferences.itemListMaxLines) { _, _ in
+            if !maxLinesFocused { syncMaxLinesText() }
+        }
+        .onChange(of: maxLinesFocused) { wasFocused, isFocused in
+            if wasFocused && !isFocused { commitMaxLines() }
+        }
+        .onDisappear {
+            commitMaxItems()
+            commitMaxLines()
+        }
     }
 
     private var themeBinding: Binding<AppTheme> {
@@ -348,6 +380,13 @@ private struct GeneralPreferences: View {
         Binding(
             get: { model.preferences.defaultMaxItems },
             set: { value in model.updatePreferences { $0.defaultMaxItems = value } }
+        )
+    }
+
+    private var maxLinesBinding: Binding<Int> {
+        Binding(
+            get: { model.preferences.itemListMaxLines },
+            set: { value in model.updatePreferences { $0.itemListMaxLines = value } }
         )
     }
 
@@ -396,6 +435,20 @@ private struct GeneralPreferences: View {
         guard value != model.preferences.defaultMaxItems else { return }
         model.updatePreferences { $0.defaultMaxItems = value }
         syncMaxItemsText()
+    }
+
+    private func syncMaxLinesText() {
+        maxLinesText = String(model.preferences.itemListMaxLines)
+    }
+
+    private func commitMaxLines() {
+        guard let value = Int(maxLinesText.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            syncMaxLinesText()
+            return
+        }
+        guard value != model.preferences.itemListMaxLines else { return }
+        model.updatePreferences { $0.itemListMaxLines = value }
+        syncMaxLinesText()
     }
 }
 

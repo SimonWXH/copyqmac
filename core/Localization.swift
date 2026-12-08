@@ -188,6 +188,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     // Settings Window: General Tab
     case settingsMaxItemsLabel
     case settingsMaxItemsDetail
+    case settingsMaxLinesLabel
+    case settingsMaxLinesDetail
+    case settingsMaxLinesHelp
     case settingsSearchAllTabsToggle
     case settingsSearchAllTabsDetail
     case settingsActivationSection
@@ -927,6 +930,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Maximum items in each tab"
         case .settingsMaxItemsDetail:
             return "This limit applies to every tab. Pinned items are never removed."
+        case .settingsMaxLinesLabel:
+            return "Maximum lines per item"
+        case .settingsMaxLinesDetail:
+            return "Each row wraps up to this many lines before truncating."
+        case .settingsMaxLinesHelp:
+            return "Choose how many lines of text each item displays in the list (1–20)."
         case .settingsSearchAllTabsToggle:
             return "Search all tabs"
         case .settingsSearchAllTabsDetail:
@@ -2084,6 +2093,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "每个标签页的最大条目数"
         case .settingsMaxItemsDetail:
             return "此限制适用于每个标签页。已固定的条目绝不会被移除。"
+        case .settingsMaxLinesLabel:
+            return "每个条目的最大显示行数"
+        case .settingsMaxLinesDetail:
+            return "每条记录最多显示指定行数，超出部分将截断。"
+        case .settingsMaxLinesHelp:
+            return "设置列表中每个条目最多显示的文本行数（1–20）。"
         case .settingsSearchAllTabsToggle:
             return "搜索所有标签页"
         case .settingsSearchAllTabsDetail:

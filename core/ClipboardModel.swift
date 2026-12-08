@@ -524,7 +524,12 @@ public enum FlavourDecoder {
         return String(text[..<end])
     }
 
-    public static func excerpt(_ text: String, limit: Int = 200) -> String {
+    /// Upper bound on the preview excerpt shown in the item list. Large enough
+    /// to fill up to the maximum 20-line row setting at wide window widths
+    /// while still bounding memory and layout work for huge pastes.
+    public static let maxExcerptLength = 2_000
+
+    public static func excerpt(_ text: String, limit: Int = maxExcerptLength) -> String {
         let collapsed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if collapsed.count <= limit { return collapsed }
         let end = collapsed.index(collapsed.startIndex, offsetBy: limit)

@@ -199,6 +199,28 @@ func registerLocalizationTests() {
         expectEqual(Localization.string(.alertRenameTabMessage, language: .simplifiedChinese), "为该标签页选取一个名称。")
     }
 
+    TestRunner.add("max-lines preference copy is localized in English and Simplified Chinese") {
+        expectEqual(Localization.string(.settingsMaxLinesLabel, language: .english), "Maximum lines per item")
+        expectEqual(
+            Localization.string(.settingsMaxLinesDetail, language: .english),
+            "Each row wraps up to this many lines before truncating."
+        )
+        expectEqual(
+            Localization.string(.settingsMaxLinesHelp, language: .english),
+            "Choose how many lines of text each item displays in the list (1–20)."
+        )
+
+        expectEqual(Localization.string(.settingsMaxLinesLabel, language: .simplifiedChinese), "每个条目的最大显示行数")
+        expectEqual(
+            Localization.string(.settingsMaxLinesDetail, language: .simplifiedChinese),
+            "每条记录最多显示指定行数，超出部分将截断。"
+        )
+        expectEqual(
+            Localization.string(.settingsMaxLinesHelp, language: .simplifiedChinese),
+            "设置列表中每个条目最多显示的文本行数（1–20）。"
+        )
+    }
+
     TestRunner.add("launch-at-login failure and unavailable reasons are localized") {
         let enableError = "Could not enable launch at login: Service disabled"
         let disableError = "Could not disable launch at login: Operation not permitted"
