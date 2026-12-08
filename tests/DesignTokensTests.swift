@@ -194,16 +194,12 @@ func registerDesignTokensTests() {
         expectEqual(try store.preferences().themePalette, .indigoHour)
     }
 
-    TestRunner.add("all twenty palettes are complete and only three are selectable in v1") {
+    TestRunner.add("all twenty palettes are complete") {
         expectEqual(ThemePalettes.all.count, 20)
         expectEqual(ThemePalettes.all.map(\.number), Array(1...20))
         for palette in ThemePalettes.all {
             expectEqual(palette.stops.count, 5, "palette \(palette.englishName) must have 5 stops")
         }
-        expectEqual(
-            ThemePalettes.selectable.map(\.id),
-            [.indigoHour, .kyotoDusk, .mossLight]
-        )
 
         let moonHaze = try unwrap(ThemePalettes.palette(for: .moonHaze))
         expectEqual(moonHaze.texture, PaletteTexture(kind: .filmGrain, parameter: .lightnessPercent(5)))
@@ -211,6 +207,43 @@ func registerDesignTokensTests() {
         expectEqual(fujiMorning.texture, PaletteTexture(kind: .contourBands, parameter: .lightnessPercent(5.5)))
         let snowCountry = try unwrap(ThemePalettes.palette(for: .snowCountry))
         expectEqual(snowCountry.texture, PaletteTexture(kind: .ascii, parameter: .asciiRamp(".:-=+*#%@")))
+    }
+
+    TestRunner.add("accent palette menu offers Follow system plus all twenty palettes in order") {
+        let expectedIDs: [ThemePaletteID] = [
+            .system, .indigoHour, .cedarSmoke, .moonHaze, .kyotoDusk, .harborDawn,
+            .mossLight, .yuzuGrove, .auroraField, .sageHorizon, .kelpForest, .lowTide,
+            .fujiMorning, .snowCountry, .lanternDusk, .tottoriDunes, .autumnRidge,
+            .persimmonHaze, .plumEmber, .shrineGate, .redHorizon,
+        ]
+        let expectedSystemTitle: [AppLanguage: String] = [
+            .english: "Follow system",
+            .simplifiedChinese: "跟随系统",
+        ]
+        let expectedFirstPaletteTitle: [AppLanguage: String] = [
+            .english: "Indigo hour",
+            .simplifiedChinese: "靛蓝时刻",
+        ]
+        let expectedLastPaletteTitle: [AppLanguage: String] = [
+            .english: "Red horizon",
+            .simplifiedChinese: "赤霞天际",
+        ]
+
+        for language in AppLanguage.allCases {
+            let options = accentPalettePickerOptions(language: language)
+            expectEqual(options.map(\.id), expectedIDs, "\(language) option order")
+            expectEqual(options.count, 21, "\(language) option count")
+
+            let titles = options.map(\.title)
+            expect(
+                titles.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
+                "\(language) every option needs a title"
+            )
+            expectEqual(Set(titles).count, titles.count, "\(language) titles must be distinct")
+            expectEqual(options.first?.title, expectedSystemTitle[language], "\(language) Follow system title")
+            expectEqual(options[1].title, expectedFirstPaletteTitle[language], "\(language) first palette title")
+            expectEqual(options.last?.title, expectedLastPaletteTitle[language], "\(language) last palette title")
+        }
     }
 
     TestRunner.add("twenty-palette derivation matches Appendix A stops and WCAG ratios") {
@@ -272,6 +305,20 @@ func registerDesignTokensTests() {
         expectEqual(persimmonHaze.resolvedTextAccentSRGB(isDark: true, increaseContrast: false)?.hex, "#E0A68F")
     }
 
+    TestRunner.add("theme accent publishes the text-safe accent beside the tint accent") {
+        let redHorizon = ThemeAccent(paletteID: .redHorizon, colorScheme: .light, increaseContrast: false)
+        expectEqual(resolvedHex(redHorizon.color), "#D7585E")
+        expectEqual(resolvedHex(redHorizon.textColor), "#0C0B0C")
+
+        let persimmonHaze = ThemeAccent(paletteID: .persimmonHaze, colorScheme: .light, increaseContrast: false)
+        expectEqual(resolvedHex(persimmonHaze.color), "#D45530")
+        expectEqual(
+            resolvedHex(persimmonHaze.textColor),
+            resolvedHex(DesignTokens.Colors.label),
+            "a palette whose darkest stop also falls short draws accent text in label"
+        )
+    }
+
     TestRunner.add("selection fill resolves expected alpha for active and inactive windows") {
         let aqua = try unwrap(NSAppearance(named: .aqua))
         let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
@@ -306,4 +353,17 @@ func registerDesignTokensTests() {
         expectEqual(Double(darkActive.alphaComponent), 0.20, accuracy: 0.005)
         expectEqual(Double(darkInactive.alphaComponent), 0.10, accuracy: 0.005)
     }
+}
+
+/// The sRGB hex a published SwiftUI colour resolves to, for comparing an accent
+/// against the Appendix A stops in docs/design.md.
+private func resolvedHex(_ color: Color) -> String {
+    let resolved = NSColor(color).usingColorSpace(.sRGB)
+    guard let resolved else { return "<unresolvable>" }
+    return String(
+        format: "#%02X%02X%02X",
+        Int((resolved.redComponent * 255).rounded()),
+        Int((resolved.greenComponent * 255).rounded()),
+        Int((resolved.blueComponent * 255).rounded())
+    )
 }

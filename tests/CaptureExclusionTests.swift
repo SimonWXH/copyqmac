@@ -527,7 +527,7 @@ func registerCaptureExclusionTests() {
         }
     }
 
-    TestRunner.add("CopyQmac itself frontmost still captures and keeps the Add Last App hint") {
+    TestRunner.add("CopyQmac itself frontmost still captures and keeps the Add Last Active App hint") {
         MainActor.assumeIsolated {
             do {
                 let payload = "copied while CopyQmac was frontmost 3b7c"
@@ -560,7 +560,7 @@ func registerCaptureExclusionTests() {
                 expectEqual(
                     model.observedSourceApplication?.bundleIdentifier,
                     "com.apple.TextEdit",
-                    "the Add Last App hint is still available"
+                    "the Add Last Active App hint is still available"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")

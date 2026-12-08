@@ -674,10 +674,19 @@ func registerWindowLayoutTests() {
 
     TestRunner.add("first settings pane is General with gearshape icon and stored history lands on general") {
         MainActor.assumeIsolated {
-            expectEqual(PreferencesPane.allCases.first, .general)
+            expectEqual(PreferencesPane.allCases, [.general, .tabs, .ignoredApps, .shortcut])
             expectEqual(PreferencesPane.general.symbolName, "gearshape")
             expectEqual(PreferencesPane.general.title(language: .english), "General")
             expectEqual(PreferencesPane.general.title(language: .simplifiedChinese), "通用")
+            expectEqual(PreferencesPane.tabs.symbolName, "square.on.square")
+            expectEqual(PreferencesPane.tabs.title(language: .english), "Tabs")
+            expectEqual(PreferencesPane.tabs.title(language: .simplifiedChinese), "标签页")
+            expectEqual(PreferencesPane.ignoredApps.symbolName, "hand.raised")
+            expectEqual(PreferencesPane.ignoredApps.title(language: .english), "Ignored Apps")
+            expectEqual(PreferencesPane.ignoredApps.title(language: .simplifiedChinese), "已忽略的应用")
+            expectEqual(PreferencesPane.shortcut.symbolName, "keyboard")
+            expectEqual(PreferencesPane.shortcut.title(language: .english), "Shortcuts")
+            expectEqual(PreferencesPane.shortcut.title(language: .simplifiedChinese), "快捷键")
 
             let suiteName = "CopyQmacTests.PreferencesPane.\(UUID().uuidString)"
             guard let defaults = UserDefaults(suiteName: suiteName) else {

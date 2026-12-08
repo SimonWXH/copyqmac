@@ -44,8 +44,8 @@ final class ClipboardWatcher {
     /// fact that a capture was skipped reaches the interface.
     var onAPIKeyCaptureBlocked: (() -> Void)?
 
-    /// The last app seen as frontmost, for the Preferences "Add Last App" hint
-    /// only. It never takes part in the capture decision.
+    /// The last app seen as frontmost, for the Preferences "Add Last Active
+    /// App" hint only. It never takes part in the capture decision.
     private(set) var lastObservedFrontmostApplication: SourceApplication?
     /// Captures skipped because the capture window was empty or stale.
     private(set) var unattributableSkipCount = 0

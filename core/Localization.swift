@@ -191,6 +191,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsMaxLinesLabel
     case settingsMaxLinesDetail
     case settingsMaxLinesHelp
+    case settingsSectionHistoryAndSearch
     case settingsSearchAllTabsToggle
     case settingsSearchAllTabsDetail
     case settingsActivationSection
@@ -204,6 +205,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsActivationCloseWindowDetail
     case settingsActivationMoveToTop
     case settingsActivationMoveToTopDetail
+    case settingsSectionStartupAndStorage
     case settingsLaunchAtLoginToggle
     case settingsLaunchAtLoginEnabledDetail
     case settingsLaunchAtLoginDisabledDetail
@@ -214,6 +216,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     // Settings Window: Tabs Tab
     case settingsCaptureTabHeader
     case settingsCaptureTabPickerLabel
+    case settingsSectionFolderSync
     case settingsSyncFolderBehaviorDetail
     case settingsPauseSyncToggle
     case settingsPauseSyncDetail
@@ -243,11 +246,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsAddLastAppButton
     case settingsLastAppObserved
     case settingsLastAppNone
+    case settingsSectionPrivacy
     /// The AI-service API-key guard on the ignore-rules tab.
     case settingsAPIKeyGuardToggle
     case settingsAPIKeyGuardDetail
 
-    // Settings Window: Shortcut Tab
+    // Settings Window: Shortcuts Tab
     case settingsPlainTextShortcutHeader
     case settingsRecordLabel
     case settingsPlainTextShortcutDetail
@@ -877,7 +881,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsTabIgnoredApps:
             return "Ignored Apps"
         case .settingsTabShortcut:
-            return "Shortcut"
+            return "Shortcuts"
 
         // Settings Window: Appearance Section
         case .settingsSectionAppearance:
@@ -936,6 +940,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Each row wraps up to this many lines before truncating."
         case .settingsMaxLinesHelp:
             return "Choose how many lines of text each item displays in the list (1–20)."
+        case .settingsSectionHistoryAndSearch:
+            return "History & Search"
         case .settingsSearchAllTabsToggle:
             return "Search all tabs"
         case .settingsSearchAllTabsDetail:
@@ -962,6 +968,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Move the item to the top"
         case .settingsActivationMoveToTopDetail:
             return "Moves the activated item to the top of its tab."
+        case .settingsSectionStartupAndStorage:
+            return "Startup & Storage"
         case .settingsLaunchAtLoginToggle:
             return "Launch CopyQmac at login"
         case .settingsLaunchAtLoginEnabledDetail:
@@ -980,6 +988,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Capture tab"
         case .settingsCaptureTabPickerLabel:
             return "Captures on this machine are written to:"
+        case .settingsSectionFolderSync:
+            return "Folder Sync"
         case .settingsSyncFolderBehaviorDetail:
             return "A tab with a sync folder always syncs both ways: captures and edits are written into the folder, and items arriving in it are imported."
         case .settingsPauseSyncToggle:
@@ -1017,7 +1027,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsIgnoredAppsExplanation:
             return "Captures are skipped when an app on this list was frontmost since the last clipboard check, and when no app was observed in that window. CopyQmac itself counts as an observed app. Captures that a source app marks as private are always skipped."
         case .settingsIgnoredAppsHeader:
-            return "Ignored Apps"
+            return "Capture Exclusions"
         case .settingsNoAppsIgnored:
             return "No apps are ignored."
         case .settingsIgnoreAppToggle:
@@ -1029,19 +1039,21 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsRemoveAppHelp:
             return "Remove %@ from the list"
         case .settingsAddAppHeader:
-            return "Add an App"
+            return "Add Application"
         case .settingsAddLastAppButton:
-            return "Add Last App"
+            return "Add Last Active App"
         case .settingsLastAppObserved:
-            return "Last app: %@ (%@)"
+            return "Last observed source app: %@ (%@)"
         case .settingsLastAppNone:
             return "Copy something in another app, then come back to add it."
+        case .settingsSectionPrivacy:
+            return "Privacy"
         case .settingsAPIKeyGuardToggle:
             return "Do not save AI service API keys copied on this Mac"
         case .settingsAPIKeyGuardDetail:
             return "Covers copies made here only: a key copied on this Mac is not saved, though it cannot promise that nothing ever does. Keys already in the history stay, copying and pasting still works, and items arriving through a sync folder are not filtered."
 
-        // Settings Window: Shortcut Tab
+        // Settings Window: Shortcuts Tab
         case .settingsPlainTextShortcutHeader:
             return "Paste as Plain Text shortcut: %@"
         case .settingsRecordLabel:
@@ -2099,6 +2111,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "每条记录最多显示指定行数，超出部分将截断。"
         case .settingsMaxLinesHelp:
             return "设置列表中每个条目最多显示的文本行数（1–20）。"
+        case .settingsSectionHistoryAndSearch:
+            return "历史与搜索"
         case .settingsSearchAllTabsToggle:
             return "搜索所有标签页"
         case .settingsSearchAllTabsDetail:
@@ -2125,6 +2139,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "将条目移至顶部"
         case .settingsActivationMoveToTopDetail:
             return "将已激活的条目移动到其标签页的顶部。"
+        case .settingsSectionStartupAndStorage:
+            return "启动与存储"
         case .settingsLaunchAtLoginToggle:
             return "登录时启动 CopyQmac"
         case .settingsLaunchAtLoginEnabledDetail:
@@ -2143,6 +2159,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "捕获标签页"
         case .settingsCaptureTabPickerLabel:
             return "此设备上的捕获内容写入至："
+        case .settingsSectionFolderSync:
+            return "文件夹同步"
         case .settingsSyncFolderBehaviorDetail:
             return "包含同步文件夹的标签页始终双向同步：捕获和编辑内容将写入文件夹，传入其中的条目也会被导入。"
         case .settingsPauseSyncToggle:
@@ -2180,7 +2198,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsIgnoredAppsExplanation:
             return "如果自上次剪贴板检查以来此列表中的应用程序处于最前端，或者在时间窗口内未观察到任何应用程序，则会跳过捕获。CopyQmac 本身算作已观察到的应用程序。源应用程序标记为专用的捕获内容始终会被跳过。"
         case .settingsIgnoredAppsHeader:
-            return "已忽略的应用"
+            return "捕获排除"
         case .settingsNoAppsIgnored:
             return "未忽略任何应用程序。"
         case .settingsIgnoreAppToggle:
@@ -2194,17 +2212,19 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsAddAppHeader:
             return "添加应用"
         case .settingsAddLastAppButton:
-            return "添加上一个应用"
+            return "添加上一个活动应用"
         case .settingsLastAppObserved:
-            return "上一个应用：%@ (%@)"
+            return "最近观察到的来源应用：%@ (%@)"
         case .settingsLastAppNone:
             return "在其他应用程序中复制内容，然后返回此处进行添加。"
+        case .settingsSectionPrivacy:
+            return "隐私"
         case .settingsAPIKeyGuardToggle:
             return "不保存在此 Mac 上复制的 AI 服务 API 密钥"
         case .settingsAPIKeyGuardDetail:
             return "仅适用于在此 Mac 上进行的复制：在此复制的密钥不会被保存，但无法保证绝不遗漏。历史记录中已有的密钥会保留，复制和粘贴仍然照常可用，来自同步文件夹的条目不会被过滤。"
 
-        // Settings Window: Shortcut Tab
+        // Settings Window: Shortcuts Tab
         case .settingsPlainTextShortcutHeader:
             return "粘贴为纯文本快捷键：%@"
         case .settingsRecordLabel:

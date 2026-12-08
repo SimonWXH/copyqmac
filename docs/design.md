@@ -86,10 +86,11 @@ the app; the system appearance still decides light or dark.
   system accent (`Color.accentColor`, the user's System Settings choice). HIG
   expects sidebar icons and selection to follow that choice, so the app must not
   override it until the user picks a palette.
-- **First version ships three palettes**, out of the twenty transcribed from the
-  reference set: *Indigo hour*, *Kyoto dusk*, and *Moss light*. They were chosen
-  to cover a dark-to-light ramp, a mid-tone accent, and a light-to-dark ramp,
-  so the derivation rules below are exercised in both directions.
+- **All twenty palettes are selectable**, alongside following the system
+  accent: the twenty transcribed from the reference set, *Indigo hour* through
+  *Red horizon*. They cover a dark-to-light ramp, a mid-tone accent, and a
+  light-to-dark ramp, so the derivation rules below are exercised in both
+  directions.
 - **A palette is a 5-stop textured gradient; the interface uses flat colours.**
   Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
   texture's parameter (Appendix A): a pixel period where the texture is
@@ -107,8 +108,8 @@ the app; the system appearance still decides light or dark.
   colour rather than near-black or near-white. When no stop lands in the band,
   the fallback takes the stop whose contrast is closest to the band and prints
   that stop's measured ratio, which then sits outside the band; two stops
-  equally close resolve to the higher-contrast one. The shipped values for the
-  three palettes:
+  equally close resolve to the higher-contrast one. Worked examples from three
+  of them:
 
   | Palette | Light accent | Contrast | Dark accent | Contrast |
   | --- | --- | --- | --- | --- |
@@ -137,6 +138,7 @@ Tokens that exist today keep their meaning:
 | Token | Value |
 | --- | --- |
 | `Colors.accentColor(for:colorScheme:increaseContrast:)` | the resolved theme accent, or `Color.accentColor` while the palette follows the system |
+| `Colors.textAccentColor(for:colorScheme:increaseContrast:)` | the accent when it clears 4.5:1, else the palette's darkest stop, else `label`; published as `ThemeAccent.textColor` for text drawn in the accent |
 | `Colors.notice` | unchanged orange |
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
@@ -153,20 +155,23 @@ through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
 the tint, and every SwiftUI surface that draws the accent reads it from the
 environment (`@Environment(\.themeAccent)`) - the sidebar row's icon and drop
 outline, the inspector's tag and pin, the editor toolbar, the settings rows, and
-the tab-icon picker. Reading it from the environment is what makes a palette
-change repaint a surface that is already on screen. Resolving the accent from a
-mutable global could not: the value was always right, but nothing invalidated
-the views that had already drawn with it. The item list draws its own row
-selection (an `NSTableRowView` subclass), because a themed fill is not
-expressible through `selectionHighlightStyle`, and hands its AppKit-hosted cells
-the same `ThemeAccent`; the sidebar takes its `List` selection from the same
-tint. AppKit draw sites that cannot take a `.tint` - the hot-key recorder's
-recording state - read `Colors.selectionNSColor`, and the item list's row fill
-reads `Colors.selectionFillNSColor`; both resolve the same accent per
-appearance. The notice banner is an AppKit host as well, so its informational
-symbol tint and its action title take the accent the item list hands it, and
-permission and warning notices keep `notice`. The menu bar item stays
-monochrome and template.
+the tab-icon picker. Surfaces that draw text in the accent read
+`ThemeAccent.textColor` instead - the inspector's content-kind tag and the
+banner's action title - so a tint-only accent never carries text. Reading it
+from the environment is what makes a palette change repaint a surface that is
+already on screen. Resolving the accent from a mutable global could not: the
+value was always right, but nothing invalidated the views that had already
+drawn with it. The item list draws its own row selection (an `NSTableRowView`
+subclass), because a themed fill is not expressible through
+`selectionHighlightStyle`, and hands its AppKit-hosted cells the same
+`ThemeAccent`; the sidebar takes its `List` selection from the same tint.
+AppKit draw sites that cannot take a `.tint` - the hot-key recorder's recording
+state - read `Colors.selectionNSColor`, and the item list's row fill reads
+`Colors.selectionFillNSColor`; both resolve the same accent per appearance.
+The notice banner is an AppKit host as well, so its informational symbol tint
+takes the accent and its action title takes the text-safe accent the
+item list hands it, and permission and warning notices keep `notice`. The menu
+bar item stays monochrome and template.
 
 The full twenty-palette table is Appendix A. Everything else in this document
 uses Indigo hour's accents as the example.

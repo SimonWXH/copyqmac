@@ -35,21 +35,21 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   keyboard navigation, and the reorder gap indicator come from the system list;
   dragging entries onto a tab shows a static accent outline.
 - **Theme colour.** Settings offers a palette picker, in the Appearance section,
-  defaulting to following the system accent; the first version ships three of
-  them - Indigo hour, Kyoto dusk, and Moss light - and the other seventeen live
-  in the [Design appendix](design.md#appendix-a-the-twenty-palettes), becoming
-  selectable by flipping their record's `isSelectable` flag. A palette is a
+  defaulting to following the system accent and otherwise offering all twenty
+  palettes. Those are the twenty in the
+  [Design appendix](design.md#appendix-a-the-twenty-palettes). A palette is a
   five-stop gradient with its own texture and that texture's parameter - a pixel
   period where the texture is periodic - but the app never draws the gradient or
   the texture as surface decoration: the swatch in Settings is the only place
   the texture appears, and the interface uses one flat accent per appearance,
-  derived from the palette's stops. Light and dark each get their own accent,
-  so a palette is legible in both appearances (Indigo hour uses `#826897` in
-  light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
-  backgrounds). The accent colours the selection, the sidebar icons of
-  unselected rows, the accent controls, and the pin marker; a selected row draws
-  its icon in the label colour. Errors stay red and notices stay orange.
-  Increase Contrast pulls the accent towards the label colour.
+  derived from the palette's stops, with a text-safe variant for text drawn in
+  the accent ([Design](design.md#theme-colours) owns that rule). Light and dark
+  each get their own accent, so a palette is legible in both appearances
+  (Indigo hour uses `#826897` in light and `#DBA29E` in dark, at 4.80:1 and
+  7.68:1 against the window backgrounds). The accent colours the selection, the
+  sidebar icons of unselected rows, the accent controls, and the pin marker; a
+  selected row draws its icon in the label colour. Errors stay red and notices
+  stay orange. Increase Contrast pulls the accent towards the label colour.
 - **Tab icons.** Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons

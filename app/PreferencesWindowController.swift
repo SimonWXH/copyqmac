@@ -49,11 +49,12 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDe
 
     private func makeWindow() -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 470),
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 520),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
         )
+        window.contentMinSize = NSSize(width: 560, height: 420)
         let toolbar = NSToolbar(identifier: Self.toolbarIdentifier)
         toolbar.delegate = self
         toolbar.allowsUserCustomization = false
