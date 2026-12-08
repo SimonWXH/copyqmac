@@ -166,6 +166,54 @@ func registerEntryRowGeometryTests() {
         }
     }
 
+    TestRunner.add("alternating row background does not paint below the last row") {
+        MainActor.assumeIsolated {
+            let (_, tableView) = scrolledList(width: 300)
+            expect(tableView.usesAlternatingRowBackgroundColors, "table uses alternating row backgrounds")
+            expectEqual(tableView.backgroundColor, .clear, "table background is clear")
+            expect(tableView.numberOfRows > 0, "fixture has rows")
+
+            let lastRowMaxY = tableView.rect(ofRow: tableView.numberOfRows - 1).maxY
+            expect(lastRowMaxY < tableView.bounds.height - 20, "table has empty space below the last row")
+
+            let width = Int(tableView.bounds.width)
+            let height = Int(tableView.bounds.height)
+            guard let rep = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: width,
+                pixelsHigh: height,
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ) else {
+                TestRunner.fail("failed to allocate bitmap")
+                return
+            }
+
+            NSGraphicsContext.saveGraphicsState()
+            if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
+                NSGraphicsContext.current = ctx
+                NSColor.clear.setFill()
+                NSRect(x: 0, y: 0, width: width, height: height).fill()
+                // Flip to match NSTableView's flipped coordinate system.
+                let transform = NSAffineTransform()
+                transform.translateX(by: 0, yBy: CGFloat(height))
+                transform.scaleX(by: 1, yBy: -1)
+                transform.concat()
+                tableView.drawBackground(inClipRect: tableView.bounds)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+
+            let sampleY = Int(lastRowMaxY) + 10
+            let belowColor = rep.colorAt(x: 50, y: sampleY)
+            expectEqual(belowColor?.alphaComponent ?? -1, 0, "region below the last row must remain transparent")
+        }
+    }
+
     // MARK: - Fixtures
 
     /// A laid-out instance of the shipped list: the real scroll view with the
