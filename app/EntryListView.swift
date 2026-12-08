@@ -1359,6 +1359,18 @@ final class EntryTableView: NSTableView {
         if widthChanged { widthChangeHandler?() }
     }
 
+    override func drawBackground(inClipRect clipRect: NSRect) {
+        guard numberOfRows > 0 else { return }
+        let lastRowMaxY = rect(ofRow: numberOfRows - 1).maxY
+        let occupiedRect = NSRect(x: bounds.minX, y: 0, width: bounds.width, height: max(0, lastRowMaxY))
+        let clipped = clipRect.intersection(occupiedRect)
+        guard !clipped.isEmpty else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath.clip(clipped)
+        super.drawBackground(inClipRect: clipped)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
     #if COPYQMAC_TESTING
     var invalidatedRowHeights = IndexSet()
 
