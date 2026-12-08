@@ -79,6 +79,67 @@ func registerEntryRowGeometryTests() {
         }
     }
 
+    TestRunner.add("hosted EntryListView lays out card row views on its first layout pass from zero frame") {
+        MainActor.assumeIsolated {
+            do {
+                let rows = [pinnedRow(), unpinnedRow()]
+                let listView = makeListView(rows: rows)
+                let hosting = NSHostingView(rootView: listView)
+                hosting.frame = .zero
+
+                guard let window = testWindow(for: hosting) else {
+                    print("SKIP: no window service for hosted first-paint test")
+                    return
+                }
+                hosting.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+                window.setContentSize(NSSize(width: 400, height: 300))
+                window.layoutIfNeeded()
+                drainMainQueue()
+                window.layoutIfNeeded()
+
+                func findTable(in view: NSView) -> EntryTableView? {
+                    if let table = view as? EntryTableView { return table }
+                    for subview in view.subviews {
+                        if let table = findTable(in: subview) { return table }
+                    }
+                    return nil
+                }
+                guard let tableView = findTable(in: hosting) else {
+                    TestRunner.fail("EntryListView must install EntryTableView")
+                    return
+                }
+                let expectedColWidth = 400 - EntryListScrollView.overlayScrollerInset(for: .overlay)
+                expectEqual(
+                    Double(tableView.tableColumns[0].width),
+                    Double(expectedColWidth),
+                    accuracy: 1.0,
+                    "table column must match real viewport width minus scroller gutter on first layout"
+                )
+                let rowRect = tableView.rect(ofRow: 0)
+                expect(rowRect.height >= 40 && rowRect.width >= expectedColWidth - 1, "row 0 must have non-empty height and width on first layout")
+                guard let rowView = tableView.rowView(atRow: 0, makeIfNecessary: false) as? ThemeSelectionTableRowView else {
+                    TestRunner.fail("row 0 must install ThemeSelectionTableRowView")
+                    return
+                }
+                expectEqual(
+                    rowView.cardRect,
+                    rowView.bounds.insetBy(dx: EntryRowMetrics.cardMarginX, dy: EntryRowMetrics.cardMarginY),
+                    "first-pass rowView must expose cardRect inset by card margins"
+                )
+                expect(rowView.cardRect.width > 300 && rowView.cardRect.height > 30, "first-pass cardRect must be non-empty")
+
+                let rep = try unwrap(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds), "must render hosted list")
+                hosting.cacheDisplay(in: hosting.bounds, to: rep)
+                let scale = CGFloat(rep.pixelsWide) / hosting.bounds.width
+                let marginColor = rep.colorAt(x: Int(4 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
+                let plateColor = rep.colorAt(x: Int(160 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
+                expect(marginColor != nil && plateColor != nil && marginColor != plateColor, "first-pass render must paint card plates over the canvas")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("the measured row height is the height the card's content asks for") {
         MainActor.assumeIsolated {
             var rows = [unpinnedRow(), pinnedRow()]

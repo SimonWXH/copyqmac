@@ -578,6 +578,7 @@ struct EntryListView: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.keepBannerOnTop()
+        scrollView.updateScrollerGutter()
         scrollView.configureCanvas(paletteID: paletteID)
         scrollView.configureBanner(banner, accent: accent, onAction: onBannerAction, onDismiss: onBannerDismiss)
 
@@ -724,6 +725,9 @@ struct EntryListView: NSViewRepresentable {
             rowIDs = newIDs
             lastRows = parent.rows
             appliedRowsRevision = parent.rowsRevision
+            if tableView.bounds.width > 0 && abs(tableView.rect(ofColumn: 0).width - tableView.bounds.width) >= 0.5 {
+                tableView.sizeLastColumnToFit()
+            }
             isApplyingSelection = true
             tableView.reloadData()
             isApplyingSelection = false
@@ -824,11 +828,14 @@ struct EntryListView: NSViewRepresentable {
                     guard let self else { return }
                     self.isWidthRefreshScheduled = false
                     guard let tableView = self.tableView else { return }
+                    tableView.sizeLastColumnToFit()
                     self.configureVisibleRows(in: tableView)
                     self.invalidateRowHeights(
                         IndexSet(integersIn: 0..<tableView.numberOfRows),
                         in: tableView
                     )
+                    tableView.needsLayout = true
+                    tableView.needsDisplay = true
                     self.scheduleRemeasure(ofVisibleRowsIn: tableView)
                 }
             }
