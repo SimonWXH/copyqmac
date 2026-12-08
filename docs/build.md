@@ -517,7 +517,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   for `.system` and a named palette, the pin's 16 pt slot reserved by a pinned
   and an unpinned row alike, the pin rendered in a row with and without it and
   measured pixel by pixel so its edge stays inside the card's top-right corner
-  with the number beside it unmoved, the number slot's clearance of 69 pt from
+  with the number beside it unmoved, the pin's clearance of 69 pt from
   the viewport's trailing edge (the card's trailing padding, the number slot,
   the gap, and the scroller gutter), and the list's right content inset at the
   overlay scroller's width and zero in the legacy style that already reserves
@@ -525,8 +525,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
 - card pointer behaviour: the card-only hit test (a point inside the plate is
   the row; a point in the margin, in the gap, or outside a rounded corner is
   not), a click on the canvas clearing the selection without selecting the row
-  and without reaching the table's own row-click path, and the pin's click
-  region belonging to the cell's hosted content rather than the table
+  and without reaching the table's own row-click path, and a real click on the
+  pin toggling it through the hosted Button without selecting or activating the
+  row (its click region belongs to the cell's hosted content, not the table)
+  while a click elsewhere on the card still activates it
 - the drag image: the cell view's `draggingImageComponents` covering the row
   view's card rect, so a dragged card floats with its plate
 - window arrangement: the inspector split ratio clamp, the pointer-to-ratio

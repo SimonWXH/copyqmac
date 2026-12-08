@@ -589,49 +589,99 @@ func registerEntryRowGeometryTests() {
 
     TestRunner.add("the pin's click region belongs to the cell's hosted content, not the row") {
         MainActor.assumeIsolated {
-            let row = pinnedRow()
-            let listView = makeListView(rows: [row], singleClickActivates: true)
-            let coordinator = listView.makeCoordinator()
-            let tableView = EntryListView.makeTableView(coordinator: coordinator)
-            let scrollView = EntryListScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
-            scrollView.hasVerticalScroller = true
-            scrollView.scrollerStyle = .overlay
-            scrollView.documentView = tableView
-            let columnWidth = 400 - EntryListScrollView.overlayScrollerInset(for: .overlay)
-            tableView.frame = NSRect(x: 0, y: 0, width: columnWidth, height: 300)
-            tableView.tableColumns[0].width = columnWidth
-            coordinator.attach(to: tableView)
-            coordinator.applyRows()
-            scrollView.layoutSubtreeIfNeeded()
-            tableView.layoutSubtreeIfNeeded()
-
-            let first = tableView.rect(ofRow: 0)
-            let pin = NSPoint(
-                x: columnWidth - EntryRowMetrics.trailingPadding
-                    - EntryRowMetrics.numberSlotWidth
-                    - DesignTokens.Spacing.xSmall
-                    - EntryRowMetrics.pinSlotWidth / 2,
-                y: first.minY + EntryRowMetrics.cardVerticalPadding + EntryRowMetrics.pinSlotWidth / 2
-            )
+            guard let fixture = pinFixture() else { return }
+            let tableView = fixture.tableView
+            let pin = fixture.pin
             expectEqual(
                 tableView.cardRow(at: pin),
                 0,
                 "the pin is drawn on the card, so a click there is a click on the row's card"
             )
-            guard let cell = tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) else {
-                TestRunner.fail("the table has to realize the row's cell")
+            // `isDescendant(of:)` is true for the receiver itself, so the hit
+            // has to be compared against the cell as well: the cell view would
+            // forward the mouse-down through the row view to the table, which
+            // is the row-select and row-activate path the pin must not take.
+            guard let hit = tableView.hitTest(tableView.convert(pin, to: tableView.superview))
+            else {
+                TestRunner.fail("the pin has to be received by a view inside the cell, not by the table")
                 return
             }
-            let hit = tableView.hitTest(tableView.convert(pin, to: tableView.superview))
+            let cell = fixture.cell
             expect(hit !== tableView, "the table's own click tracking must not receive a pin click")
+            expect(hit !== cell, "the cell forwards a mouse-down to the table, so the pin has to sit below it")
+            expect(hit !== cell.superview, "the row view forwards a mouse-down to the table too")
             expect(
-                hit?.isDescendant(of: cell) == true,
+                hit.isDescendant(of: cell),
                 "the pin's click region belongs to the cell's hosted content, which is where the pin's Button consumes it"
             )
-            // The Button consumes that mouse-down, so the table never starts the
-            // click sequence that would select the row or fire
-            // `tableView.action`. The button's action itself needs a key window
-            // and is checked through the app's accessibility tree.
+        }
+    }
+
+    TestRunner.add("clicking the pin toggles it without selecting or activating the row") {
+        MainActor.assumeIsolated {
+            var toggled: [Int64] = []
+            var activated: [Int64] = []
+            var changes: [ListSelectionChange] = []
+            guard let fixture = pinFixture(
+                singleClickActivates: true,
+                actions: EntryRowActions(togglePin: { toggled.append($0) }),
+                onSelectionChange: { changes.append($0) },
+                onActivate: { activated.append($0) }
+            ) else { return }
+            guard let window = keyableWindow(for: fixture.scrollView) else {
+                print("SKIP: no window service for the pin click test")
+                return
+            }
+            defer {
+                window.orderOut(nil)
+                window.contentView = nil
+            }
+
+            let tableView = fixture.tableView
+            expectEqual(tableView.rowClickPassthroughs, 0, "the fixture has not been clicked yet")
+            guard let down = mouseEvent(.leftMouseDown, at: fixture.pin, in: tableView, window: window),
+                  let up = mouseEvent(.leftMouseUp, at: fixture.pin, in: tableView, window: window)
+            else {
+                TestRunner.fail("could not synthesize a click on the pin")
+                return
+            }
+            window.sendEvent(down)
+            window.sendEvent(up)
+            drainMainQueue()
+
+            expectEqual(toggled, [pinnedRow().id], "the pin's Button has to toggle the row's pin, exactly once")
+            expect(activated.isEmpty, "a click on the pin must not paste the row")
+            expect(tableView.selectedRowIndexes.isEmpty, "a click on the pin must not select the row")
+            expectEqual(
+                tableView.rowClickPassthroughs,
+                0,
+                "the pin's Button consumes the mouse-down, so the table never starts its click sequence"
+            )
+            expect(changes.isEmpty, "a pin click reports no selection change at all")
+
+            // The notification AppKit posts when the table's selection changes
+            // must not report the pin's row either: the pin click never reached
+            // the table, so the row it derives from the click is empty.
+            fixture.coordinator.tableViewSelectionDidChange(
+                Notification(name: NSTableView.selectionDidChangeNotification, object: tableView)
+            )
+            drainMainQueue()
+            expectNotNil(changes.last, "the table still reports the selection after a pin click")
+            expect(changes.last?.ids.isEmpty == true, "a pin click selects nothing")
+            expectNil(changes.last?.clickedID, "a pin click has no clicked row")
+
+            // The half that proves the pin's click was consumed rather than the
+            // whole card being inert: the same fixture still activates when the
+            // click lands on the card's text.
+            let rowRect = tableView.rect(ofRow: 0)
+            click(tableView, at: NSPoint(x: rowRect.midX, y: rowRect.midY), in: window)
+            drainMainQueue()
+            expectEqual(activated, [pinnedRow().id], "a click elsewhere on the card still activates the row")
+            expectEqual(
+                tableView.rowClickPassthroughs,
+                1,
+                "a click on the card takes the table's own row-click path"
+            )
         }
     }
 
@@ -759,7 +809,9 @@ func registerEntryRowGeometryTests() {
         rows: [EntryRow],
         singleClickActivates: Bool = false,
         maxTextLines: Int = EntryRowMetrics.expandedMaxTextLines,
-        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in }
+        actions: EntryRowActions = .none,
+        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in },
+        onActivate: @escaping (Int64) -> Void = { _ in }
     ) -> EntryListView {
         EntryListView(
             rows: rows,
@@ -770,10 +822,10 @@ func registerEntryRowGeometryTests() {
             language: .english,
             maxTextLines: maxTextLines,
             paletteID: .system,
-            actions: .none,
+            actions: actions,
             contextActions: .none,
             onSelectionChange: onSelectionChange,
-            onActivate: { _ in },
+            onActivate: onActivate,
             onCopy: { _ in },
             onFocusChange: { _ in },
             onRowBecameVisible: { _ in },
@@ -783,6 +835,45 @@ func registerEntryRowGeometryTests() {
         )
     }
 
+    /// The shipped list over one pinned row, laid out at the column width the
+    /// app draws, with the pin's click point in the table's coordinates.
+    @MainActor
+    func pinFixture(
+        singleClickActivates: Bool = false,
+        actions: EntryRowActions = .none,
+        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in },
+        onActivate: @escaping (Int64) -> Void = { _ in }
+    ) -> (
+        scrollView: EntryListScrollView,
+        tableView: EntryTableView,
+        coordinator: EntryListView.Coordinator,
+        cell: NSView,
+        pin: NSPoint
+    )? {
+        let fixture = scrolledList(
+            width: 400,
+            rows: [pinnedRow()],
+            singleClickActivates: singleClickActivates,
+            actions: actions,
+            onSelectionChange: onSelectionChange,
+            onActivate: onActivate
+        )
+        guard let cell = fixture.tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) else {
+            TestRunner.fail("the table has to realize the row's cell")
+            return nil
+        }
+        let columnWidth = fixture.tableView.tableColumns[0].width
+        let rowRect = fixture.tableView.rect(ofRow: 0)
+        let pin = NSPoint(
+            x: columnWidth - EntryRowMetrics.trailingPadding
+                - EntryRowMetrics.numberSlotWidth
+                - DesignTokens.Spacing.xSmall
+                - EntryRowMetrics.pinSlotWidth / 2,
+            y: rowRect.minY + EntryRowMetrics.cardVerticalPadding + EntryRowMetrics.pinSlotWidth / 2
+        )
+        return (fixture.scrollView, fixture.tableView, fixture.coordinator, cell, pin)
+    }
+
     /// A laid-out instance of the shipped list: the real scroll view with the
     /// real table inside it, so the gutter and the column width are the ones the
     /// app draws with rather than numbers restated by the test.
@@ -790,11 +881,17 @@ func registerEntryRowGeometryTests() {
     func scrolledList(
         width: CGFloat,
         rows: [EntryRow]? = nil,
-        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in }
+        singleClickActivates: Bool = false,
+        actions: EntryRowActions = .none,
+        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in },
+        onActivate: @escaping (Int64) -> Void = { _ in }
     ) -> (scrollView: EntryListScrollView, tableView: EntryTableView, coordinator: EntryListView.Coordinator) {
         let listView = makeListView(
             rows: rows ?? [unpinnedRow(), pinnedRow()],
-            onSelectionChange: onSelectionChange
+            singleClickActivates: singleClickActivates,
+            actions: actions,
+            onSelectionChange: onSelectionChange,
+            onActivate: onActivate
         )
         let coordinator = listView.makeCoordinator()
         let tableView = EntryListView.makeTableView(coordinator: coordinator)
@@ -841,6 +938,31 @@ func registerEntryRowGeometryTests() {
         window.contentView = view
         window.layoutIfNeeded()
         guard window.contentView === view else { return nil }
+        return window
+    }
+
+    /// A window that reports itself key while the app is not active, so a click
+    /// synthesized with `window.sendEvent` reaches the hosted SwiftUI control.
+    /// AppKit only dispatches a synthesized click to an ordered-in window, so
+    /// this one is transparent and click-through for the click's lifetime
+    /// rather than shown.
+    @MainActor
+    func keyableWindow(for view: NSView) -> NSWindow? {
+        _ = NSApplication.shared
+        let window = KeyableTestWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 320),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        window.layoutIfNeeded()
+        guard window.contentView === view else { return nil }
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderFrontRegardless()
+        window.makeKey()
         return window
     }
 
@@ -1058,4 +1180,12 @@ func registerEntryRowGeometryTests() {
         }
         return nil
     }
+}
+
+/// A window that can become key while the app itself is not active, so a click
+/// synthesized with `sendEvent` reaches a hosted SwiftUI control without the
+/// app being brought forward.
+private final class KeyableTestWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var isKeyWindow: Bool { true }
 }
