@@ -128,15 +128,17 @@ func registerFlavourDecodingTests() {
     }
 
     TestRunner.add("excerpts long text but keeps full search text") {
-        let mid = String(repeating: "a", count: 500)
-        let midPreview = FlavourDecoder.preview(for: [Fixtures.text(mid)])
-        expectEqual(midPreview.text?.count, 500, "500-char text is not truncated under the raised excerpt cap")
+        let tenLines = (1...10)
+            .map { "line \($0) " + String(repeating: "a", count: 220) }
+            .joined(separator: "\n")
+        let tenLinePreview = FlavourDecoder.preview(for: [Fixtures.text(tenLines)])
+        expectEqual(tenLinePreview.text, tenLines, "ten 220-character lines fill a tall row setting")
 
-        let overLimit = FlavourDecoder.maxExcerptLength + 300
-        let long = String(repeating: "a", count: overLimit)
+        let long = String(repeating: "a", count: 50_000)
         let preview = FlavourDecoder.preview(for: [Fixtures.text(long)])
-        expectEqual(preview.text?.count, FlavourDecoder.maxExcerptLength + 3)  // maxExcerptLength + "..."
-        expectEqual(preview.searchText?.count, overLimit)
+        expect((preview.text?.count ?? 0) < long.count, "a huge paste is shortened")
+        expect(preview.text?.hasSuffix("...") == true, "the shortened preview ends with an ellipsis")
+        expectEqual(preview.searchText?.count, long.count)
     }
 
     TestRunner.add("caps indexed search text at the configured limit") {

@@ -214,6 +214,7 @@ private struct GeneralPreferences: View {
                         .frame(width: 90)
                         .multilineTextAlignment(.trailing)
                         .focused($maxItemsFocused)
+                        .accessibilityLabel(Text(Localization.string(.settingsMaxItemsLabel, language: lang)))
                         .onSubmit { commitMaxItems(); maxItemsFocused = false }
                 }
                 Text(Localization.string(.settingsMaxItemsDetail, language: lang))
@@ -233,6 +234,7 @@ private struct GeneralPreferences: View {
                         .frame(width: 90)
                         .multilineTextAlignment(.trailing)
                         .focused($maxLinesFocused)
+                        .accessibilityLabel(Text(Localization.string(.settingsMaxLinesLabel, language: lang)))
                         .onSubmit { commitMaxLines(); maxLinesFocused = false }
                         .help(Localization.string(.settingsMaxLinesHelp, language: lang))
                 }
