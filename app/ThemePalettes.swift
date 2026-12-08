@@ -178,6 +178,34 @@ public struct ThemePalette: Equatable, Identifiable, Sendable {
         Self.deriveAccent(from: stops, against: .darkWindowBackground)
     }
 
+    /// The three palette stops (`--cqm-list-grad-start/mid/end`) for the card
+    /// list's canvas, hover, and selection gradients.
+    public func listGradientStops(isDark: Bool) -> (start: SRGBColor, mid: SRGBColor, end: SRGBColor) {
+        let indices: (Int, Int, Int) = switch (id, isDark) {
+        case (.moonHaze, false), (.mossLight, false), (.auroraField, false), (.lowTide, false):
+            (0, 1, 2)
+        case (.snowCountry, false), (.persimmonHaze, false):
+            (0, 2, 3)
+        case (_, false):
+            (1, 2, 3)
+        case (.moonHaze, true):
+            (4, 0, 1)
+        case (.mossLight, true), (.lowTide, true):
+            (3, 2, 1)
+        case (.yuzuGrove, true):
+            (4, 3, 2)
+        case (.auroraField, true):
+            (3, 2, 0)
+        case (.fujiMorning, true), (.snowCountry, true), (.persimmonHaze, true):
+            (4, 3, 1)
+        case (.lanternDusk, true):
+            (0, 1, 2)
+        case (_, true):
+            (0, 1, 3)
+        }
+        return (stops[indices.0], stops[indices.1], stops[indices.2])
+    }
+
     /// Derives the flat accent for `background` per docs/design.md:
     /// highest contrast in [4.5, 9.0], or closest to the band (tie-breaking to higher contrast).
     public static func deriveAccent(from stops: [SRGBColor], against background: SRGBColor) -> DerivedAccent {

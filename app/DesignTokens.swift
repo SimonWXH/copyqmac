@@ -45,6 +45,39 @@ public enum DesignTokens {
             return palette.resolvedAccentSRGB(isDark: isDark, increaseContrast: increaseContrast).nsColor
         }
 
+        /// Resolves the window background colour in sRGB for the given appearance.
+        public static func resolvedWindowBackgroundNSColor(appearance: NSAppearance) -> NSColor {
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return (isDark ? SRGBColor.darkWindowBackground : SRGBColor.lightWindowBackground).nsColor
+        }
+
+        /// Resolves the primary label colour (`CanvasText`) in sRGB for the given appearance.
+        public static func resolvedLabelNSColor(appearance: NSAppearance) -> NSColor {
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return (isDark ? SRGBColor.white : SRGBColor.black).nsColor
+        }
+
+        /// Premultiplied sRGB mix matching CSS `color-mix(in srgb, foreground fraction, color-mix(in srgb, background backgroundOpacity, transparent))`.
+        public static func colorMix(
+            _ foreground: NSColor,
+            fraction: CGFloat,
+            over background: NSColor,
+            backgroundOpacity: CGFloat = 1.0
+        ) -> NSColor {
+            let fg = foreground.usingColorSpace(.sRGB) ?? foreground
+            let bg = background.usingColorSpace(.sRGB) ?? background
+            let p = min(max(fraction, 0), 1)
+            let q = 1 - p
+            let fgA = fg.alphaComponent
+            let bgA = bg.alphaComponent * min(max(backgroundOpacity, 0), 1)
+            let alpha = p * fgA + q * bgA
+            guard alpha > 0 else { return .clear }
+            let r = (p * fgA * fg.redComponent + q * bgA * bg.redComponent) / alpha
+            let g = (p * fgA * fg.greenComponent + q * bgA * bg.greenComponent) / alpha
+            let b = (p * fgA * fg.blueComponent + q * bgA * bg.blueComponent) / alpha
+            return NSColor(srgbRed: r, green: g, blue: b, alpha: alpha)
+        }
+
         /// Resolves the list-row selection fill `NSColor` (14% light / 20% dark when emphasized,
         /// dimmed to 7% light / 10% dark when the window or list is inactive).
         public static func selectionFillNSColor(

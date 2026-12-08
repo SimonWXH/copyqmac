@@ -160,6 +160,13 @@ func registerEntryRowGeometryTests() {
                     let midY: CGFloat = 30
                     let midPixel = Int((160 * selected.scale).rounded())
                     let ringPixel = Int((10.5 * selected.scale).rounded())
+                    let interiorPixel = Int((14 * selected.scale).rounded())
+                    let midRowPixel = Int((midY * selected.scale).rounded())
+                    let accent = DesignTokens.Colors.resolvedAccentNSColor(
+                        for: palette,
+                        appearance: NSAppearance(named: .aqua)!,
+                        increaseContrast: false
+                    ).usingColorSpace(.sRGB)!
 
                     expect(
                         !selected.columnsEqual(to: unselected, x: midPixel),
@@ -173,7 +180,72 @@ func registerEntryRowGeometryTests() {
                         !selected.columnsEqual(to: unselected, x: ringPixel),
                         "\(palette): the 1 pt accent ring sits inside the plate's leading edge"
                     )
+                    if let ringColor = selected.rep.colorAt(x: ringPixel, y: midRowPixel)?.usingColorSpace(.sRGB),
+                       let interiorColor = selected.rep.colorAt(x: interiorPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
+                    {
+                        func distanceToAccent(_ c: NSColor) -> CGFloat {
+                            let dr = c.redComponent - accent.redComponent
+                            let dg = c.greenComponent - accent.greenComponent
+                            let db = c.blueComponent - accent.blueComponent
+                            return sqrt(dr * dr + dg * dg + db * db)
+                        }
+                        expect(
+                            distanceToAccent(ringColor) < distanceToAccent(interiorColor) - 0.05,
+                            "\(palette): the 1 pt ring at x=10.5 must be materially closer to the accent than the interior fill at x=14"
+                        )
+                    } else {
+                        TestRunner.fail("\(palette): could not sample ring or interior pixel")
+                    }
+                    // The 1 pt top specular line just inside the top ring (y = 3) must remain brighter than the interior fill.
+                    if let topColor = selected.rep.colorAt(x: midPixel, y: Int((3.2 * selected.scale).rounded()))?.usingColorSpace(.sRGB),
+                       let bodyColor = selected.rep.colorAt(x: midPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
+                    {
+                        expect(
+                            topColor.redComponent + topColor.greenComponent + topColor.blueComponent
+                                > bodyColor.redComponent + bodyColor.greenComponent + bodyColor.blueComponent,
+                            "\(palette): the selection fill must not paint over the top specular line"
+                        )
+                    }
+                    // The clamped drop shadow sits in the 2 pt bottom margin below the plate.
+                    expect(
+                        !selected.isClear(x: 160, y: 59),
+                        "\(palette): the clamped drop shadow must reach the bottom margin below the plate"
+                    )
                 }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("named palette selection uses its own gradient stops rather than system stops") {
+        MainActor.assumeIsolated {
+            do {
+                let indigoSelected = try renderRowView(paletteID: .indigoHour, selected: true)
+                let systemSelected = try renderRowView(paletteID: .system, selected: true)
+                let midY = Int((30 * indigoSelected.scale).rounded())
+                let leftInteriorX = Int((24 * indigoSelected.scale).rounded())
+                let rightInteriorX = Int((296 * indigoSelected.scale).rounded())
+
+                guard let indigoLeft = indigoSelected.rep.colorAt(x: leftInteriorX, y: midY)?.usingColorSpace(.sRGB),
+                      let indigoRight = indigoSelected.rep.colorAt(x: rightInteriorX, y: midY)?.usingColorSpace(.sRGB),
+                      let systemRight = systemSelected.rep.colorAt(x: rightInteriorX, y: midY)?.usingColorSpace(.sRGB)
+                else {
+                    TestRunner.fail("could not sample selected card interior pixels")
+                    return
+                }
+                // Indigo Hour's light grad-start (#403D6E) is cool purple-blue and grad-end (#DBA29E) is warm rose;
+                // the 135-degree gradient must shift warmer (higher red relative to blue) toward the trailing edge,
+                // and must differ from System's #5AC8FA trailing stop.
+                expect(
+                    (indigoRight.redComponent - indigoRight.blueComponent)
+                        > (indigoLeft.redComponent - indigoLeft.blueComponent) + 0.05,
+                    "indigoHour selected fill must shift from cool grad-start (#403D6E) to warm grad-end (#DBA29E)"
+                )
+                expect(
+                    abs(indigoRight.redComponent - systemRight.redComponent) > 0.05,
+                    "indigoHour selected fill must not use the system palette stops"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -197,8 +269,8 @@ func registerEntryRowGeometryTests() {
                 "the top-right corner holds the pin, a gap, and the number"
             )
 
-            let empty = NSHostingView(rootView: EntryRowPinSlot(pinned: false, language: .english))
-            let pinned = NSHostingView(rootView: EntryRowPinSlot(pinned: true, language: .english))
+            let empty = NSHostingView(rootView: EntryRowPinSlot(pinned: false, language: .english, onToggle: {}))
+            let pinned = NSHostingView(rootView: EntryRowPinSlot(pinned: true, language: .english, onToggle: {}))
             expectEqual(Double(empty.fittingSize.width), 16, accuracy: 0.5, "an unpinned row still reserves the slot")
             expectEqual(Double(pinned.fittingSize.width), 16, accuracy: 0.5, "a pinned row's slot is the same width")
         }
@@ -351,6 +423,18 @@ func registerEntryRowGeometryTests() {
                 let rowView = ThemeSelectionTableRowView(frame: NSRect(x: 0, y: 0, width: 320, height: 60))
                 rowView.appearance = NSAppearance(named: .aqua)
                 rowView.selectionHighlightStyle = .regular
+                rowView.updateTrackingAreas()
+                expectEqual(
+                    rowView.trackingAreas.map(\.rect),
+                    [rowView.cardRect],
+                    "the hover tracking area must cover only cardRect, not the whole row"
+                )
+                let initialArea = rowView.trackingAreas.first
+                rowView.updateTrackingAreas()
+                expect(
+                    rowView.trackingAreas.first === initialArea,
+                    "updateTrackingAreas must keep the existing area when cardRect is unchanged"
+                )
                 let resting = try render(rowView)
                 guard let enter = NSEvent.enterExitEvent(
                     with: .mouseEntered,
@@ -466,12 +550,12 @@ func registerEntryRowGeometryTests() {
                 let indigo = try canvasColor(fixture.scrollView, paletteID: .indigoHour, at: gap)
 
                 expect(
-                    system.alphaComponent > 0.01 && system.alphaComponent < 0.4,
+                    system.alphaComponent > 0.01 && system.alphaComponent < 0.7,
                     "the canvas is a translucent tint, not an opaque fill (alpha \(system.alphaComponent))"
                 )
                 let marginSystem = try canvasColor(fixture.scrollView, paletteID: .system, at: margin)
                 expect(
-                    marginSystem.alphaComponent > 0.01 && marginSystem.alphaComponent < 0.4,
+                    marginSystem.alphaComponent > 0.01 && marginSystem.alphaComponent < 0.7,
                     "the tint reaches the margin beside the cards (alpha \(marginSystem.alphaComponent))"
                 )
                 expect(
@@ -581,6 +665,66 @@ func registerEntryRowGeometryTests() {
                 tableView.rowClickPassthroughs,
                 1,
                 "a click on the card takes the table's row-click path"
+            )
+        }
+    }
+
+    TestRunner.add("a click in the scroller gutter clears the selection and focuses the list") {
+        MainActor.assumeIsolated {
+            var changes: [ListSelectionChange] = []
+            let fixture = scrolledList(width: 400, onSelectionChange: { changes.append($0) })
+            let scrollView = fixture.scrollView
+            let tableView = fixture.tableView
+            let coordinator = fixture.coordinator
+            scrollView.scrollerStyle = .overlay
+            scrollView.updateScrollerGutter()
+            scrollView.verticalScroller?.isHidden = true
+
+            guard let window = testWindow(for: scrollView) else {
+                print("SKIP: no window service for the scroller gutter click test")
+                return
+            }
+            window.makeFirstResponder(nil)
+            tableView.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            changes.removeAll()
+
+            let gutterPoint = NSPoint(x: scrollView.bounds.maxX - 4, y: scrollView.bounds.midY)
+            let tablePoint = tableView.convert(gutterPoint, from: scrollView)
+            expect(!tableView.bounds.contains(tablePoint), "the gutter point lies outside the table view")
+
+            let windowPoint = scrollView.convert(gutterPoint, to: nil)
+            guard let down = NSEvent.mouseEvent(
+                with: .leftMouseDown,
+                location: windowPoint,
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 1,
+                pressure: 1
+            ) else {
+                TestRunner.fail("could not synthesize gutter mouse-down")
+                return
+            }
+            scrollView.mouseDown(with: down)
+            coordinator.tableViewSelectionDidChange(
+                Notification(name: NSTableView.selectionDidChangeNotification, object: tableView)
+            )
+            drainMainQueue()
+
+            expect(
+                tableView.selectedRowIndexes.isEmpty,
+                "a click in the scroller gutter must clear the selection"
+            )
+            expect(
+                window.firstResponder === tableView,
+                "a click in the scroller gutter must focus the list"
+            )
+            expectEqual(
+                tableView.rowClickPassthroughs,
+                0,
+                "a gutter click must not select a row"
             )
         }
     }

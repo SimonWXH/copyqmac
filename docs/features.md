@@ -5,8 +5,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
-  a numbered card list - borderless rounded plates on a tinted canvas, with the
-  theme accent's rounded selection fill and inner ring for every palette - and a
+  a numbered card list - borderless rounded plates on a tinted canvas, with a
+  two-tone rounded selection fill and 1 pt inner accent ring (using `.system`'s
+  blue stops or each named palette's own gradient stops) - and a
   trailing inspector with its preview and note, above a status bar. The window
   remembers its size and position between launches; a saved frame whose display
   is no longer attached is pulled back onto an attached screen so it cannot
@@ -57,11 +58,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   icon never travels to the other machine, and the capture tab shows its state
   through the menu checkmark and an accessibility label rather than only through
   its icon.
-- **Pinned entries.** The pin sits at the trailing edge of the row, in a fixed
-  slot that every row reserves so the metadata never shifts when a row is
-  pinned. The list keeps the overlay scrollbar away from
-  it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
-  longer covers the pin.
+- **Pinned entries.** The pin sits in a fixed slot to the left of the item's
+  number in the card's top-right corner, so the number is what sits at the
+  trailing edge and the metadata never shifts when a row is pinned. The list
+  keeps the overlay scrollbar away from it: the row reserves a gap wide enough
+  for the scrollbar, so the scrollbar no longer covers the pin.
 - **Moving entries between tabs.** Dragging a selection onto a tab moves every
   dragged entry, including the row under the pointer even when it was not
   clicked first: the drag reports the rows it carries as the selection, so the

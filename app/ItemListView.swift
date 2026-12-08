@@ -144,11 +144,27 @@ struct ItemListView: View {
 /// through it, and the row keeps the normal label colours when selected: the
 /// selection is a translucent accent fill with a crisp 1 pt inner accent ring,
 /// not the solid highlight white text would need.
+@MainActor
+protocol SelectionDisplayUpdating: AnyObject {
+    func updateSelectionDisplay(_ isSelected: Bool)
+}
+
 final class ThemeSelectionTableRowView: NSTableRowView {
     var paletteID: ThemePaletteID = .system {
         didSet {
             if oldValue != paletteID {
                 needsDisplay = true
+            }
+        }
+    }
+
+    override var isSelected: Bool {
+        didSet {
+            if oldValue != isSelected {
+                needsDisplay = true
+                for subview in subviews {
+                    (subview as? SelectionDisplayUpdating)?.updateSelectionDisplay(isSelected)
+                }
             }
         }
     }
@@ -199,19 +215,18 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         rebuildTrackingArea()
     }
 
-    override func setFrameSize(_ newSize: NSSize) {
-        super.setFrameSize(newSize)
-        rebuildTrackingArea()
-    }
-
     /// Tracks the card, not the row: the margin around the plate is canvas, and
-    /// a pointer there must not light the card up.
+    /// a pointer there must not light the card up. Rebuilds only when the card
+    /// rect actually changed.
     private func rebuildTrackingArea() {
+        let rect = cardRect
+        if let cardTrackingArea, cardTrackingArea.rect == rect {
+            return
+        }
         if let cardTrackingArea {
             removeTrackingArea(cardTrackingArea)
             self.cardTrackingArea = nil
         }
-        let rect = cardRect
         guard rect.width > 0, rect.height > 0 else { return }
         let area = NSTrackingArea(
             rect: rect,
@@ -252,11 +267,22 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         let path = cardPath
         let plate = path.bounds
         guard plate.width > 0, plate.height > 0, plate.intersects(dirtyRect) else { return }
+        if isSelected && selectionHighlightStyle != .none {
+            // Draw the clamped drop shadow outside the card clip so it lands in
+            // the 2 pt bottom margin without being clipped by `path`.
+            NSGraphicsContext.saveGraphicsState()
+            selectedShadow.set()
+            cardFillColor.setFill()
+            path.fill()
+            NSGraphicsContext.restoreGraphicsState()
+        }
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         path.addClip()
-        cardFillColor.setFill()
-        plate.fill()
+        if !(isSelected && selectionHighlightStyle != .none) {
+            cardFillColor.setFill()
+            plate.fill()
+        }
         if isHovered && !isSelected {
             hoverTintColor.setFill()
             plate.fill()
@@ -275,8 +301,25 @@ final class ThemeSelectionTableRowView: NSTableRowView {
 
         NSGraphicsContext.saveGraphicsState()
         path.addClip()
-        selectionFillColor.setFill()
-        plate.fill()
+        // Keep the 1 pt top specular line uncovered by the selection fill.
+        let fillClip = NSRect(
+            x: plate.minX,
+            y: plate.minY + 1,
+            width: plate.width,
+            height: max(0, plate.height - 1)
+        )
+        NSBezierPath.clip(fillClip)
+        let (startColor, endColor) = selectionGradientColors
+        if let gradient = NSGradient(starting: startColor, ending: endColor) {
+            gradient.draw(
+                from: NSPoint(x: plate.minX, y: plate.minY),
+                to: NSPoint(x: plate.maxX, y: plate.maxY),
+                options: []
+            )
+        } else {
+            startColor.setFill()
+            plate.fill()
+        }
         NSGraphicsContext.restoreGraphicsState()
 
         // The inner accent ring: 1 pt inside the plate, so it reads as an
@@ -290,6 +333,15 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         ring.lineWidth = 1
         selectionRingColor.setStroke()
         ring.stroke()
+
+        // Re-assert the 1 pt top specular line 1 pt inside the top ring (matching
+        // CSS `inset 0 1px 0` inside a 1 px border) so neither the selection
+        // fill nor the ring paints over it.
+        NSGraphicsContext.saveGraphicsState()
+        path.addClip()
+        specularColor.setFill()
+        NSRect(x: plate.minX + 1, y: plate.minY + 1, width: max(0, plate.width - 2), height: 1).fill()
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     // MARK: - Palette colours
@@ -302,6 +354,10 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
     }
 
+    private var windowBackgroundColor: NSColor {
+        DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: effectiveAppearance)
+    }
+
     private var accentColor: NSColor {
         DesignTokens.Colors.resolvedAccentNSColor(
             for: paletteID,
@@ -310,35 +366,115 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         )
     }
 
-    /// The plate's fill: a lighter wash over the canvas, so the card reads as a
-    /// raised surface in both appearances. In light mode that is the window
-    /// surface at 66%; in dark mode a 6% label wash lifts the card off the
-    /// tinted canvas instead of painting a darker block over it.
+    /// The plate's fill: window surface at 66% (`.system`) or 64% (named
+    /// palettes) in light mode, and CanvasText 6% mixed over window surface at
+    /// 38% in dark mode.
     private var cardFillColor: NSColor {
         if isDarkAppearance {
-            return NSColor.labelColor.withAlphaComponent(0.06)
+            let label = DesignTokens.Colors.resolvedLabelNSColor(appearance: effectiveAppearance)
+            return DesignTokens.Colors.colorMix(
+                label,
+                fraction: 0.06,
+                over: windowBackgroundColor,
+                backgroundOpacity: 0.38
+            )
         }
-        return NSColor.windowBackgroundColor.withAlphaComponent(0.66)
+        let opacity: CGFloat = paletteID == .system ? 0.66 : 0.64
+        return windowBackgroundColor.withAlphaComponent(opacity)
     }
 
     private var hoverTintColor: NSColor {
-        accentColor.withAlphaComponent(isDarkAppearance ? 0.15 : 0.10)
+        if let palette = ThemePalettes.palette(for: paletteID) {
+            let stops = palette.listGradientStops(isDark: isDarkAppearance)
+            let stopColor = (isDarkAppearance ? stops.end : stops.mid).nsColor
+            return stopColor.withAlphaComponent(0.13)
+        }
+        return accentColor.withAlphaComponent(isDarkAppearance ? 0.15 : 0.10)
     }
 
-    private var selectionFillColor: NSColor {
-        DesignTokens.Colors.selectionFillNSColor(
-            for: paletteID,
-            appearance: effectiveAppearance,
-            increaseContrast: increaseContrast,
-            isEmphasized: isEmphasized
+    private var selectionGradientColors: (NSColor, NSColor) {
+        let emphasisScale: CGFloat = isEmphasized ? 1.0 : 0.5
+        if let palette = ThemePalettes.palette(for: paletteID) {
+            let stops = palette.listGradientStops(isDark: isDarkAppearance)
+            let startStop = stops.start.nsColor
+            let endStop = stops.end.nsColor
+            if isDarkAppearance {
+                return (
+                    DesignTokens.Colors.colorMix(
+                        startStop,
+                        fraction: 0.52 * emphasisScale,
+                        over: windowBackgroundColor,
+                        backgroundOpacity: 0.62
+                    ),
+                    DesignTokens.Colors.colorMix(
+                        endStop,
+                        fraction: 0.30 * emphasisScale,
+                        over: windowBackgroundColor,
+                        backgroundOpacity: 0.58
+                    )
+                )
+            }
+            return (
+                DesignTokens.Colors.colorMix(
+                    startStop,
+                    fraction: 0.26 * emphasisScale,
+                    over: windowBackgroundColor,
+                    backgroundOpacity: 0.80
+                ),
+                DesignTokens.Colors.colorMix(
+                    endStop,
+                    fraction: 0.36 * emphasisScale,
+                    over: windowBackgroundColor,
+                    backgroundOpacity: 0.78
+                )
+            )
+        }
+        let startAccent = NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1)
+        let endAccent = NSColor(srgbRed: 0x5A / 255.0, green: 0xC8 / 255.0, blue: 1, alpha: 1)
+        return (
+            DesignTokens.Colors.colorMix(
+                startAccent,
+                fraction: 0.22 * emphasisScale,
+                over: windowBackgroundColor,
+                backgroundOpacity: 0.86
+            ),
+            DesignTokens.Colors.colorMix(
+                endAccent,
+                fraction: 0.20 * emphasisScale,
+                over: windowBackgroundColor,
+                backgroundOpacity: 0.84
+            )
         )
     }
 
     private var selectionRingColor: NSColor {
-        accentColor.withAlphaComponent(isEmphasized ? 0.62 : 0.38)
+        let alpha: CGFloat
+        if !isEmphasized {
+            alpha = 0.38
+        } else if paletteID == .system {
+            alpha = 0.62
+        } else {
+            alpha = isDarkAppearance ? 0.68 : 0.58
+        }
+        return accentColor.withAlphaComponent(alpha)
+    }
+
+    /// Drop shadow clamped to offset 1 pt downward and blur 1 pt so it fits
+    /// within the 2 pt bottom margin inside the row view bounds.
+    private var selectedShadow: NSShadow {
+        let shadow = NSShadow()
+        shadow.shadowColor = isDarkAppearance
+            ? NSColor.black.withAlphaComponent(0.32)
+            : accentColor.withAlphaComponent(0.16)
+        shadow.shadowOffset = NSSize(width: 0, height: -1)
+        shadow.shadowBlurRadius = 1.0
+        return shadow
     }
 
     private var specularColor: NSColor {
-        NSColor.white.withAlphaComponent(isDarkAppearance ? 0.10 : 0.42)
+        if paletteID == .system && isSelected && !isDarkAppearance {
+            return NSColor.white.withAlphaComponent(0.55)
+        }
+        return NSColor.white.withAlphaComponent(isDarkAppearance ? 0.10 : 0.42)
     }
 }

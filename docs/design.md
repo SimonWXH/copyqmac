@@ -249,12 +249,21 @@ the card is the plate the row view draws inside those bounds.
 - **Plate.** The row's bounds inset by 10 pt at the sides (`Spacing.card`) and
   2 pt above and below (`Spacing.xxSmall`); the 2 pt at each edge is the 4 pt gap
   between two cards. Corner radius 10 pt (`Radius.card`), no border, and a 1 pt
-  specular line along the top edge. The fill is translucent: the window surface
-  at 66% in light mode, a 6% label wash in dark mode, over the list's canvas.
-- **Canvas.** The scroll view paints the surface the cards sit on: the palette
-  accent at 7% (light) or 12% (dark) over the window material. The table's own
-  background, grid, and alternating row colours are all off, so the margins and
-  the gaps show that tint.
+  specular line along the top edge (white at 42% light / 10% dark, or 55% on
+  a selected `.system` light card). The fill is translucent: in light mode,
+  the window surface at 66% for `.system` and 64% for named palettes; in dark
+  mode, `CanvasText` 6% mixed over the window surface at 38%, over the list's
+  canvas.
+- **Canvas.** The scroll view paints the surface the cards sit on so the
+  window's glass still shows through. For `.system`, it draws a 180-degree
+  two-stop gradient — accent 5% to 4% over window surface 52% to 48% in light
+  mode, and accent 12% to 9% over window surface 48% to 44% in dark mode. For
+  the 19 named palettes, it draws a 180-degree three-stop gradient from the
+  palette's `grad-start` / `grad-mid` / `grad-end` stops: 7% / 7.5% / 13%
+  over window surface 54% / 50% / 50% at 0% / 50% / 100% in light mode, and
+  40% / 18% / 11% over window surface 46% / 44% / 44% at 0% / 55% / 100% in
+  dark mode. The table's own background, grid, and alternating row colours are
+  all off, so the margins and the gaps show that tint.
 - **Spacing.** `intercellSpacing` stays zero: AppKit puts intercell spacing
   *inside* a row view, around the cell, which makes the measured content height
   disagree with the row height. The gap is part of the plate's own inset, and
@@ -264,19 +273,32 @@ the card is the plate the row view draws inside those bounds.
   in the centre, and the pin with the item's number in the top-right corner. The
   text column leaves the corner block's width (16 pt slot, 4 pt gap, 28 pt
   number slot) free, so a narrow list truncates the metadata instead of
-  squeezing the preview into one word per line.
-- **Selection.** The rounded accent fill (14% light / 20% dark when emphasized,
-  7% / 10% when not, from `selectionFillNSColor`) plus a 1 pt inner accent ring,
-  for every palette including `.system`. The cell keeps the normal label colours
+  squeezing the preview into one word per line. On a selected card the number
+  uses the primary label colour at semibold weight.
+- **Selection.** A 135-degree two-tone translucent gradient: for `.system`,
+  `#007AFF` 22% to `#5AC8FA` 20% over window surface 86% to 84%; for the 19
+  named palettes, `grad-start` 26% to `grad-end` 36% over window surface 80%
+  to 78% in light mode, and `grad-start` 52% to `grad-end` 30% over window
+  surface 62% to 58% in dark mode (with half accent weight when inactive).
+  The fill clips below the 1 pt top specular line, and is framed by a 1 pt inner
+  accent ring (62% `.system`, 58% named light, 68% named dark; 38% when
+  inactive). Because the row view bounds clip at the 2 pt bottom margin, the
+  prototype's drop shadow (`0 2px 8px` accent 16% light / `0 4px 12px` black
+  32% dark) is clamped to `0 1px 1px` so it survives the row seam without
+  clipping. The cell keeps the normal label colours
   (`interiorBackgroundStyle == .normal`): the fill is a tint, not a solid
   highlight, so white text would not read.
-- **Hover.** An `NSTrackingArea` over the plate draws the accent at 10% (light)
-  or 15% (dark); the margin around the card does not light it up, and a recycled
-  row resets to no hover.
-- **Pointer.** Only the plate is the row. A click in the margin, in a gap, or
-  outside a rounded corner is a canvas click: it clears the selection and takes
-  the window's focus, never selects the row the pointer is beside, and never
-  starts a drag session. A right click there offers the empty-area menu.
+- **Hover.** An `NSTrackingArea` over the plate (rebuilt only when `cardRect`
+  changes) draws the accent at 10% (light) or 15% (dark) for `.system`, and
+  `grad-mid` 13% (light) or `grad-end` 13% (dark) for named palettes; the
+  margin around the card does not light it up, and a recycled row resets to no
+  hover.
+- **Pointer.** Only the plate is the row. A click in the margin, in a gap,
+  outside a rounded corner, or in the scroll view's 17 pt scroller gutter
+  (outside the table and not on the scroller itself) is a canvas click: it
+  clears the selection and takes the window's focus, never selects the row the
+  pointer is beside, and never starts a drag session. A right click in the row's
+  margin or gap offers the empty-area menu.
 - **Pin.** SF Symbol `pin.fill`, 11 pt semibold, in the theme accent, in a fixed
   16 pt slot to the left of the item's number. On a pinned row it is a button
   that toggles the pin; the button consumes the click, so pressing it neither

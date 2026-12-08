@@ -243,6 +243,8 @@ struct EntryRowContent: View {
     let font: NSFont?
     /// Maximum lines for primary text wrapping before truncating with an ellipsis.
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
+    /// Whether this row is currently selected.
+    var isSelected: Bool = false
 
     var body: some View {
         // The card layout: the type thumbnail leading left, the text in the
@@ -307,8 +309,8 @@ struct EntryRowContent: View {
             )
             // Verbatim: grouped digits ("1,000") wrap in the slot.
             Text(verbatim: "\(row.number)")
-                .font(DesignTokens.Typography.monospaced)
-                .foregroundStyle(.tertiary)
+                .font(DesignTokens.Typography.monospaced.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .lineLimit(1)
                 .frame(width: EntryRowMetrics.numberSlotWidth, alignment: .trailing)
         }
@@ -431,27 +433,21 @@ struct EntryRowContent: View {
 struct EntryRowPinSlot: View {
     let pinned: Bool
     let language: AppLanguage
-    /// Toggles this row's pin. Nil leaves the marker decorative, which is what
-    /// a row without actions (a preview, a test fixture) gets.
-    var onToggle: (() -> Void)? = nil
+    /// Toggles this row's pin.
+    let onToggle: () -> Void
     @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
         ZStack(alignment: .trailing) {
             if pinned {
-                if let onToggle {
-                    Button(action: onToggle) {
-                        pinGlyph
-                    }
-                    .buttonStyle(.plain)
-                    .frame(width: EntryRowMetrics.pinSlotWidth, height: EntryRowMetrics.pinSlotWidth)
-                    .contentShape(Rectangle())
-                    .help(Localization.string(.menuItemUnpin, language: language))
-                    .accessibilityLabel(Localization.string(.menuItemUnpin, language: language))
-                } else {
+                Button(action: onToggle) {
                     pinGlyph
-                        .help(Localization.string(.rowPinnedHelp, language: language))
                 }
+                .buttonStyle(.plain)
+                .frame(width: EntryRowMetrics.pinSlotWidth, height: EntryRowMetrics.pinSlotWidth)
+                .contentShape(Rectangle())
+                .help(Localization.string(.menuItemUnpin, language: language))
+                .accessibilityLabel(Localization.string(.menuItemUnpin, language: language))
             }
         }
         // The same box pinned or not: the pin's control and the empty slot have
@@ -751,7 +747,8 @@ struct EntryListView: NSViewRepresentable {
                     width: width,
                     font: parent.font,
                     maxTextLines: parent.maxTextLines,
-                    accent: parent.accent
+                    accent: parent.accent,
+                    isSelected: tableView.selectedRowIndexes.contains(row)
                 )
             }
         }
@@ -894,7 +891,8 @@ struct EntryListView: NSViewRepresentable {
                 width: Self.contentWidth(in: tableView),
                 font: parent.font,
                 maxTextLines: parent.maxTextLines,
-                accent: parent.accent
+                accent: parent.accent,
+                isSelected: tableView.selectedRowIndexes.contains(row)
             )
             return cell
         }
@@ -1245,8 +1243,16 @@ private struct EntryRowHostedContent: View {
 }
 
 /// A reused cell that hosts one SwiftUI row.
-private final class EntryCellView: NSTableCellView {
+private final class EntryCellView: NSTableCellView, SelectionDisplayUpdating {
     private let hosting: NSHostingView<EntryRowHostedContent>
+    private var currentRow: EntryRow = .placeholder
+    private var currentActions: EntryRowActions = .none
+    private var currentLanguage: AppLanguage = .english
+    private var currentWidth: CGFloat = 0
+    private var currentFont: NSFont?
+    private var currentMaxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
+    private var currentAccent: ThemeAccent = .system
+    private var currentIsSelected = false
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         hosting = NSHostingView(
@@ -1284,18 +1290,38 @@ private final class EntryCellView: NSTableCellView {
         width: CGFloat,
         font: NSFont?,
         maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines,
-        accent: ThemeAccent = .system
+        accent: ThemeAccent = .system,
+        isSelected: Bool = false
     ) {
+        currentRow = row
+        currentActions = actions
+        currentLanguage = language
+        currentWidth = width
+        currentFont = font
+        currentMaxTextLines = maxTextLines
+        currentAccent = accent
+        currentIsSelected = isSelected
+        updateHostedContent()
+    }
+
+    func updateSelectionDisplay(_ isSelected: Bool) {
+        guard currentIsSelected != isSelected else { return }
+        currentIsSelected = isSelected
+        updateHostedContent()
+    }
+
+    private func updateHostedContent() {
         hosting.rootView = EntryRowHostedContent(
             content: EntryRowContent(
-                row: row,
-                actions: actions,
-                language: language,
-                width: width,
-                font: font,
-                maxTextLines: maxTextLines
+                row: currentRow,
+                actions: currentActions,
+                language: currentLanguage,
+                width: currentWidth,
+                font: currentFont,
+                maxTextLines: currentMaxTextLines,
+                isSelected: currentIsSelected
             ),
-            accent: accent
+            accent: currentAccent
         )
     }
 
@@ -1407,19 +1433,77 @@ final class EntryListScrollView: NSScrollView {
     ///
     /// A borderless translucent plate needs a tinted surface under it to read as
     /// a plate: on the bare window the cards vanished into the background in
-    /// light mode. The tint is the palette accent at a low alpha over whatever
-    /// material the window uses, so the window's glass still shows through, and
-    /// it is the same for every row - the gaps and the margins are the only
-    /// places it is visible.
+    /// light mode. The canvas uses the prototype's 180-degree translucent
+    /// gradient over the window surface so the window's glass still shows
+    /// through, and it is the same for every row - the gaps and the margins
+    /// are the only places it is visible.
     override func draw(_ dirtyRect: NSRect) {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let accent = DesignTokens.Colors.resolvedAccentNSColor(
-            for: canvasPaletteID,
-            appearance: effectiveAppearance,
-            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-        )
-        accent.withAlphaComponent(dark ? 0.12 : 0.07).setFill()
-        dirtyRect.fill()
+        let windowBg = DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: effectiveAppearance)
+        let gradient: NSGradient?
+        if let palette = ThemePalettes.palette(for: canvasPaletteID) {
+            let stops = palette.listGradientStops(isDark: dark)
+            let c0 = DesignTokens.Colors.colorMix(
+                stops.start.nsColor,
+                fraction: dark ? 0.40 : 0.07,
+                over: windowBg,
+                backgroundOpacity: dark ? 0.46 : 0.54
+            )
+            let c1 = DesignTokens.Colors.colorMix(
+                stops.mid.nsColor,
+                fraction: dark ? 0.18 : 0.075,
+                over: windowBg,
+                backgroundOpacity: dark ? 0.44 : 0.50
+            )
+            let c2 = DesignTokens.Colors.colorMix(
+                stops.end.nsColor,
+                fraction: dark ? 0.11 : 0.13,
+                over: windowBg,
+                backgroundOpacity: dark ? 0.44 : 0.50
+            )
+            let locations: [CGFloat] = [0.0, dark ? 0.55 : 0.50, 1.0]
+            gradient = NSGradient(colors: [c0, c1, c2], atLocations: locations, colorSpace: .sRGB)
+        } else {
+            let accent = DesignTokens.Colors.resolvedAccentNSColor(
+                for: canvasPaletteID,
+                appearance: effectiveAppearance,
+                increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            )
+            let startColor = DesignTokens.Colors.colorMix(
+                accent,
+                fraction: dark ? 0.12 : 0.05,
+                over: windowBg,
+                backgroundOpacity: dark ? 0.48 : 0.52
+            )
+            let endColor = DesignTokens.Colors.colorMix(
+                accent,
+                fraction: dark ? 0.09 : 0.04,
+                over: windowBg,
+                backgroundOpacity: dark ? 0.44 : 0.48
+            )
+            gradient = NSGradient(starting: startColor, ending: endColor)
+        }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSBezierPath.clip(dirtyRect)
+        if let gradient {
+            let startPoint = NSPoint(x: bounds.minX, y: isFlipped ? bounds.minY : bounds.maxY)
+            let endPoint = NSPoint(x: bounds.minX, y: isFlipped ? bounds.maxY : bounds.minY)
+            gradient.draw(from: startPoint, to: endPoint, options: [])
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if let tableView = documentView as? EntryTableView {
+            let pointInScrollView = convert(event.locationInWindow, from: nil)
+            let pointInTable = tableView.convert(event.locationInWindow, from: nil)
+            let hitScroller = verticalScroller.map { !$0.isHidden && $0.hitTest(pointInScrollView) != nil } ?? false
+            if !hitScroller && !tableView.bounds.contains(pointInTable) {
+                tableView.handleCanvasClick()
+                return
+            }
+        }
+        super.mouseDown(with: event)
     }
 
     /// Keeps the canvas in step with the active palette.
