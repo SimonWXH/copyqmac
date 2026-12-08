@@ -160,7 +160,6 @@ private final class ItemListRepaintHarness {
         guard let rep = scrollView.bitmapImageRepForCachingDisplay(in: scrollView.bounds) else { return nil }
         scrollView.cacheDisplay(in: scrollView.bounds, to: rep)
         guard let image = rep.cgImage else { return nil }
-        let rowRect = scrollView.convert(tableView.rect(ofRow: 0), from: tableView)
         // The marker sits in the card's top-right corner, left of the item's
         // number and clear of the text and of the focus ring AppKit draws on
         // the list's own edge.

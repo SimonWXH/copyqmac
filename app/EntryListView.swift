@@ -446,10 +446,11 @@ struct EntryRowPinSlot: View {
                     .buttonStyle(.plain)
                     .frame(width: EntryRowMetrics.pinSlotWidth, height: EntryRowMetrics.pinSlotWidth)
                     .contentShape(Rectangle())
-                    .help(Localization.string(.rowPinnedHelp, language: language))
-                    .accessibilityLabel(Localization.string(.rowPinnedHelp, language: language))
+                    .help(Localization.string(.menuItemUnpin, language: language))
+                    .accessibilityLabel(Localization.string(.menuItemUnpin, language: language))
                 } else {
                     pinGlyph
+                        .help(Localization.string(.rowPinnedHelp, language: language))
                 }
             }
         }
@@ -467,7 +468,6 @@ struct EntryRowPinSlot: View {
         Image(systemName: PinMarker.symbolName)
             .font(PinMarker.font)
             .foregroundStyle(themeAccent.color)
-            .help(Localization.string(.rowPinnedHelp, language: language))
     }
 }
 

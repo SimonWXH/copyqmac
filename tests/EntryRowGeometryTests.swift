@@ -454,9 +454,13 @@ func registerEntryRowGeometryTests() {
             do {
                 let fixture = scrolledList(width: 400)
                 let tableView = fixture.tableView
-                let gap = NSPoint(
-                    x: tableView.bounds.midX,
-                    y: tableView.rect(ofRow: 0).maxY - 1
+                let gap = fixture.scrollView.convert(
+                    NSPoint(x: tableView.bounds.midX, y: tableView.rect(ofRow: 0).maxY - 1),
+                    from: tableView
+                )
+                let margin = fixture.scrollView.convert(
+                    NSPoint(x: 4, y: tableView.rect(ofRow: 0).midY),
+                    from: tableView
                 )
                 let system = try canvasColor(fixture.scrollView, paletteID: .system, at: gap)
                 let indigo = try canvasColor(fixture.scrollView, paletteID: .indigoHour, at: gap)
@@ -464,6 +468,11 @@ func registerEntryRowGeometryTests() {
                 expect(
                     system.alphaComponent > 0.01 && system.alphaComponent < 0.4,
                     "the canvas is a translucent tint, not an opaque fill (alpha \(system.alphaComponent))"
+                )
+                let marginSystem = try canvasColor(fixture.scrollView, paletteID: .system, at: margin)
+                expect(
+                    marginSystem.alphaComponent > 0.01 && marginSystem.alphaComponent < 0.4,
+                    "the tint reaches the margin beside the cards (alpha \(marginSystem.alphaComponent))"
                 )
                 expect(
                     abs(system.redComponent - indigo.redComponent) > 0.005
@@ -686,6 +695,60 @@ func registerEntryRowGeometryTests() {
             expectEqual(image.size.width, component.frame.width, accuracy: 0.5)
             expectEqual(image.size.height, component.frame.height, accuracy: 0.5)
             expect(image.tiffRepresentation != nil, "the plate image has to be renderable")
+
+            // The geometry above is satisfied by any image of the plate's size.
+            // What the override exists for is the pixels: a plate the cell's
+            // content sits on, and the content itself inside it.
+            guard let pixels = image.representations.compactMap({ $0 as? NSBitmapImageRep }).first else {
+                TestRunner.fail("the drag image has to carry the plate as a bitmap")
+                return
+            }
+            let scale = CGFloat(pixels.pixelsWide) / cardInCell.width
+            func pixel(atRow point: NSPoint) -> NSColor? {
+                let x = Int(((point.x - rowView.cardRect.minX) * scale).rounded())
+                let y = Int(((point.y - rowView.cardRect.minY) * scale).rounded())
+                guard x >= 0, x < pixels.pixelsWide, y >= 0, y < pixels.pixelsHigh else { return nil }
+                return pixels.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+            }
+
+            // The plate's bottom edge below the row's content, which is empty in
+            // a cell-only image and is the plate's fill (translucent window
+            // surface in light, label wash in dark) in the card image.
+            let platePoint = NSPoint(x: rowView.cardRect.midX, y: rowView.cardRect.maxY - 3)
+            guard let plate = pixel(atRow: platePoint) else {
+                TestRunner.fail("the drag image has to cover the plate's bottom edge")
+                return
+            }
+            expect(plate.alphaComponent > 0.03, "the drag image carries the plate's own fill, not just the cell content")
+
+            let contentRect = NSRect(
+                x: EntryRowMetrics.cardPadding,
+                y: EntryRowMetrics.cardVerticalPadding,
+                width: cardInCell.width - 2 * EntryRowMetrics.cardPadding,
+                height: cardInCell.height - 2 * EntryRowMetrics.cardVerticalPadding
+            )
+            let minX = max(Int((contentRect.minX * scale).rounded(.up)), 0)
+            let maxX = min(Int((contentRect.maxX * scale).rounded(.down)), pixels.pixelsWide)
+            let minY = max(Int((contentRect.minY * scale).rounded(.up)), 0)
+            let maxY = min(Int((contentRect.maxY * scale).rounded(.down)), pixels.pixelsHigh)
+            var inkColumns = 0
+            for x in minX..<max(minX, maxX) {
+                var carriesInk = false
+                for y in minY..<max(minY, maxY) {
+                    guard let color = pixels.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                    guard color.alphaComponent > 0.5 else { continue }
+                    let differs = abs(color.alphaComponent - plate.alphaComponent) > 0.25
+                        || abs(color.redComponent - plate.redComponent) > 0.25
+                        || abs(color.greenComponent - plate.greenComponent) > 0.25
+                        || abs(color.blueComponent - plate.blueComponent) > 0.25
+                    if differs {
+                        carriesInk = true
+                        break
+                    }
+                }
+                if carriesInk { inkColumns += 1 }
+            }
+            expect(inkColumns > 0, "the drag image carries the row's text and icon on top of the plate")
         }
     }
 
@@ -957,10 +1020,10 @@ func registerEntryRowGeometryTests() {
         )
         scrollView.cacheDisplay(in: scrollView.bounds, to: rep)
         let scale = CGFloat(rep.pixelsWide) / scrollView.bounds.width
-        // The scroll view is not flipped, so its bounds' maxY is the bitmap's
-        // top row.
-        let x = Int((point.x * scale).rounded())
-        let y = Int(((scrollView.bounds.maxY - point.y) * scale).rounded())
+        // The scroll view is flipped, and `cacheDisplay` puts a flipped view's
+        // y straight at the bitmap row.
+        let x = Int(((point.x - scrollView.bounds.minX) * scale).rounded())
+        let y = Int(((point.y - scrollView.bounds.minY) * scale).rounded())
         guard let color = rep.colorAt(x: min(x, rep.pixelsWide - 1), y: min(max(y, 0), rep.pixelsHigh - 1)) else {
             throw UnwrapFailure()
         }
