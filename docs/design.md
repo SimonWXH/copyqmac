@@ -278,9 +278,9 @@ General ship in batch 4 (PR4).
   (`keyboard`). The window title and every toolbar label follow the selected
   pane.
 - The first pane is General, not History: it holds appearance, theme colour,
-  language, fonts, the item limit, cross-tab search, activation behaviour, and
-  launch at login. The API-key guard stays in Ignored Apps, where it ships, and
-  both shortcuts stay in Shortcuts.
+  language, fonts, the item limit and per-item line limit, cross-tab search,
+  activation behaviour, and launch at login. The API-key guard stays in Ignored
+  Apps, where it ships, and both shortcuts stay in Shortcuts.
 - Groups use the grouped form style: a section header, one rounded card per
   group, a short sentence-case detail line under each control that needs one.
 - Options that rarely change belong here; options that affect one task belong in

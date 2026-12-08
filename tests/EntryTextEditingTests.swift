@@ -151,7 +151,8 @@ func registerEntryTextEditingTests() {
     }
 
     TestRunner.add("a long rich-text-only entry seeds and saves its full text, not the preview excerpt") {
-        let fullText = String(repeating: "rich ", count: 60).trimmingCharacters(in: .whitespaces)
+        let fullText = String(repeating: "rich ", count: (FlavourDecoder.maxExcerptLength / 5) + 20)
+            .trimmingCharacters(in: .whitespaces)
         let rtf = Flavour(itemIndex: 0, type: PasteboardTypes.rtf, data: Data("{\\rtf1\\ansi \(fullText)}".utf8))
         let entry = ClipboardEntry(createdAt: Date(), flavours: [rtf])
 

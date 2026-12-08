@@ -17,10 +17,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   collapsible tab sidebar with each tab's name and per-tab count, a native
   toolbar holding the New Tab button, search field, scope picker, and inspector
   toggle alongside the system sidebar toggle, the item list in the centre with
-  responsive primary text wrapping up to a 6-line cap, and a trailing native
-  inspector with entry metadata above a resizable preview and note; the window
-  title displays the active tab name. The older top-tabs arrangement and its
-  picker are gone, and an install whose
+  responsive primary text wrapping up to the configurable per-item line limit
+  (3 lines by default, adjustable from 1 to 20 in Preferences ▸ General), and a
+  trailing native inspector with entry metadata above a resizable preview and
+  note; the window title displays the active tab name. The older top-tabs
+  arrangement and its picker are gone, and an install whose
   preferences still carry the pre-picker `windowLayout` string keeps it
   untouched while the picker's own `windowLayoutChoice` key is dropped and the
   app always opens this one layout. The exact geometry is in
@@ -269,9 +270,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   [Activation](architecture.md#activation) for the exact order.
 - **Preferences.** Four panes in a preference-toolbar window: General, Tabs,
   Ignored Apps, and Shortcuts. The first pane holds the global history limit,
-  search scope, appearance, language, the item list and editor fonts, the
-  Activation group, and launch at login. Ignored Apps holds the ignore list and
-  the AI-service API-key guard, and
+  the per-item line limit, search scope, appearance, language, the item list
+  and editor fonts, the Activation group, and launch at login. Ignored Apps
+  holds the ignore list and the AI-service API-key guard, and
   Shortcuts holds the summon and Paste as Plain Text shortcuts (presets or custom
   combinations, with a conflict warning); Tabs holds the capture tab, each tab's
   icon and sync folder, and the one Pause Sync switch. The

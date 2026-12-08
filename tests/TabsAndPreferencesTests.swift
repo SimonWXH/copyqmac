@@ -304,6 +304,7 @@ func registerTabsAndPreferencesTests() {
         )
         expectEqual(preferences.plainTextHotKeyDisplayLabel, "\u{21E7}\u{2318}V")
         expectEqual(preferences.defaultMaxItems, 1000)
+        expectEqual(preferences.itemListMaxLines, 3)
         expectEqual(preferences.searchAllTabs, false)
     }
 
@@ -316,6 +317,7 @@ func registerTabsAndPreferencesTests() {
         preferences.plainTextHotKeyModifiers = HotKeyModifiers.control | HotKeyModifiers.option
         preferences.plainTextHotKeyDisplayLabel = "\u{2303}\u{2325}C"
         preferences.defaultMaxItems = 200
+        preferences.itemListMaxLines = 12
         preferences.searchAllTabs = true
         try store.setPreferences(preferences)
         let reloaded = try store.preferences()
@@ -325,8 +327,14 @@ func registerTabsAndPreferencesTests() {
     TestRunner.add("preferences are clamped to sane ranges") {
         var preferences = Preferences.defaultValue
         preferences.defaultMaxItems = 0
-        let sanitized = preferences.sanitized()
-        expectEqual(sanitized.defaultMaxItems, 1)
+        preferences.itemListMaxLines = 0
+        let sanitizedLow = preferences.sanitized()
+        expectEqual(sanitizedLow.defaultMaxItems, 1)
+        expectEqual(sanitizedLow.itemListMaxLines, 1)
+
+        preferences.itemListMaxLines = 25
+        let sanitizedHigh = preferences.sanitized()
+        expectEqual(sanitizedHigh.itemListMaxLines, 20)
     }
 
     // MARK: - Fonts
@@ -343,6 +351,7 @@ func registerTabsAndPreferencesTests() {
         let json = #"{"defaultMaxItems":250,"language":"en"}"#
         let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
         expectEqual(decoded.defaultMaxItems, 250)
+        expectEqual(decoded.itemListMaxLines, 3, "an absent itemListMaxLines key defaults to 3")
         expect(decoded.itemListFont.isDefault, "an absent item list font key is the system font")
         expect(decoded.editorFont.isDefault, "an absent editor font key is the system font")
     }

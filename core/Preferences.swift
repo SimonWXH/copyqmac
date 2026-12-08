@@ -300,6 +300,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var plainTextHotKeyDisplayLabel: String
     /// Default cap on stored entries.
     public var defaultMaxItems: Int
+    /// Maximum number of lines shown per entry in the item list (1...20). Defaults to 3.
+    public var itemListMaxLines: Int
     /// When true, the search field looks across every tab, not just the current one.
     public var searchAllTabs: Bool
     /// Global pause toggle that stops all sync-folder reading and writing
@@ -358,6 +360,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case plainTextHotKeyModifiers
         case plainTextHotKeyDisplayLabel
         case defaultMaxItems
+        case itemListMaxLines
         case searchAllTabs
         case syncPaused
         case capturePaused
@@ -376,6 +379,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     }
 
     public static let defaultMaxItems = 1_000
+    public static let defaultItemListMaxLines = 3
+    public static let itemListMaxLinesRange = 1...20
 
     public static let defaultValue = Preferences(
         hotKeyKeyCode: HotKeyKey.v,
@@ -385,6 +390,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         plainTextHotKeyModifiers: HotKeyModifiers.command | HotKeyModifiers.shift,
         plainTextHotKeyDisplayLabel: "\u{21E7}\u{2318}V",
         defaultMaxItems: defaultMaxItems,
+        itemListMaxLines: defaultItemListMaxLines,
         searchAllTabs: false,
         syncPaused: false,
         capturePaused: false,
@@ -409,6 +415,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         plainTextHotKeyModifiers: UInt32 = HotKeyModifiers.command | HotKeyModifiers.shift,
         plainTextHotKeyDisplayLabel: String = "\u{21E7}\u{2318}V",
         defaultMaxItems: Int,
+        itemListMaxLines: Int = defaultItemListMaxLines,
         searchAllTabs: Bool,
         syncPaused: Bool = false,
         capturePaused: Bool = false,
@@ -431,6 +438,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         self.plainTextHotKeyModifiers = plainTextHotKeyModifiers
         self.plainTextHotKeyDisplayLabel = plainTextHotKeyDisplayLabel
         self.defaultMaxItems = defaultMaxItems
+        self.itemListMaxLines = itemListMaxLines
         self.searchAllTabs = searchAllTabs
         self.syncPaused = syncPaused
         self.capturePaused = capturePaused
@@ -462,6 +470,8 @@ public struct Preferences: Codable, Equatable, Sendable {
         plainTextHotKeyDisplayLabel = try container.decodeIfPresent(String.self, forKey: .plainTextHotKeyDisplayLabel)
             ?? fallback.plainTextHotKeyDisplayLabel
         defaultMaxItems = try container.decodeIfPresent(Int.self, forKey: .defaultMaxItems) ?? fallback.defaultMaxItems
+        itemListMaxLines = try container.decodeIfPresent(Int.self, forKey: .itemListMaxLines)
+            ?? fallback.itemListMaxLines
         searchAllTabs = try container.decodeIfPresent(Bool.self, forKey: .searchAllTabs) ?? fallback.searchAllTabs
         syncPaused = try container.decodeIfPresent(Bool.self, forKey: .syncPaused) ?? fallback.syncPaused
         // A blob written before this switch existed decodes to off, so an
@@ -505,6 +515,10 @@ public struct Preferences: Codable, Equatable, Sendable {
     public func sanitized() -> Preferences {
         var copy = self
         copy.defaultMaxItems = min(max(defaultMaxItems, 1), 100_000)
+        copy.itemListMaxLines = min(
+            max(itemListMaxLines, Preferences.itemListMaxLinesRange.lowerBound),
+            Preferences.itemListMaxLinesRange.upperBound
+        )
         copy.captureExclusions = Preferences.normalizedCaptureExclusions(captureExclusions)
         copy.inspectorSplitRatio = InspectorSplitLayout.clampRatio(copy.inspectorSplitRatio)
         copy.sidebarWidth = SidebarLayout.clampWidth(copy.sidebarWidth)

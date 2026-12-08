@@ -1137,7 +1137,8 @@ never switches tabs out from under text being edited.
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the
   item list at full available height with responsive primary text wrapping up to
-  6 lines (tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
+  the configurable per-item line limit (`Preferences.itemListMaxLines`, default
+  3, range 1...20; tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
   column (default 280pt, range 240...560pt via `.inspectorColumnWidth`) provides
   a top metadata block (flavour tag, line count, byte size, timestamp) and
   preview/note panes sharing the remaining height across a 7pt horizontal drag
@@ -1169,11 +1170,12 @@ never switches tabs out from under text being edited.
   order: General (`gearshape`), Tabs (`square.on.square`), Ignored Apps
   (`hand.raised`), and Shortcuts (`keyboard`). The first pane is General
   (`settingsTabGeneral`) because it holds appearance, language, fonts, the
-  history limit, cross-tab search, activation, and launch at login - only some
-  of which are about history. The API-key guard stays in Ignored Apps and both
-  shortcuts stay in Shortcuts; no other control moves. The window title and the
-  toolbar labels follow the selected pane, and the selection persists across
-  launches; a stored `history` selection opens General.
+  history limit, the per-item line limit, cross-tab search, activation, and
+  launch at login - only some of which are about history. The API-key guard
+  stays in Ignored Apps and both shortcuts stay in Shortcuts; no other control
+  moves. The window title and the toolbar labels follow the selected pane, and
+  the selection persists across launches; a stored `history` selection opens
+  General.
 - The window follows the user across Spaces. Its collection behaviour includes
   `moveToActiveSpace`, so the hotkey and the menu-bar item bring it to the
   Space that is active right now instead of leaving it behind on the Space where

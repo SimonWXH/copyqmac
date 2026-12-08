@@ -34,7 +34,7 @@ struct LayoutBView: View {
                 )
         } detail: {
             VStack(spacing: 0) {
-                ItemListView(model: model, maxTextLines: EntryRowMetrics.expandedMaxTextLines, onDismiss: onDismiss)
+                ItemListView(model: model, maxTextLines: model.preferences.itemListMaxLines, onDismiss: onDismiss)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 Divider().opacity(DesignTokens.Surface.dividerOpacity)

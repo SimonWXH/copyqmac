@@ -101,7 +101,7 @@ approximation of it.
 
 - Collapsible tab sidebar, a native toolbar and a trailing inspector whose preview and
   note share one column through a draggable divider. Item text wraps to fit a narrower
-  list, up to six lines.
+  list, showing 3 lines by default; Preferences ▸ General sets the limit from 1 to 20.
 - Light and dark appearance, either following the system or pinned manually.
 - Accent colour from one of three curated palettes - Indigo hour, Kyoto dusk, and
   Moss light - or the system accent, chosen in Preferences ▸ General ▸ Appearance.

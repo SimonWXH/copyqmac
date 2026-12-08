@@ -401,7 +401,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   first frame plain and publishing only on a later main-loop turn, the selected
   entry's read moving ahead of the rows already queued, and a guard that the
   render path never computes a fingerprint
-- item text wrapping: primary text wrapping to a 6-line cap, row heights
+- item text wrapping: primary text wrapping to a fixed row line limit, row heights
   growing with each extra wrapped line and returning to the compact height when
   the column widens again, the same height in light and dark appearance, and
   single-line secondary metadata keeping a row compact in a narrow column
