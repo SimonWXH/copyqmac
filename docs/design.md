@@ -64,9 +64,11 @@ Rules:
 - **One colour, one meaning.** `destructive` is red and `notice` is orange and
   neither follows the theme; the theme accent never stands in for an error or a
   warning.
-- **The accent layer is themeable; the canvas is not.** Theme colours change
-  selection, focus, tinted icons, the pin, and drag outlines. Window and content
-  backgrounds stay on system colours.
+- **The accent layer is themeable; the base surfaces are not.** Theme colours
+  change selection, focus, tinted icons, the pin, drag outlines, and the
+  translucent tint the card list paints behind its cards. Window and content
+  backgrounds stay on system colours; that tint is alpha over them, never a
+  replacement.
 - **New values are added, not inlined.** A surface that needs a colour, spacing,
   radius, or text style that the tokens do not have adds one member (with a
   comment naming the reason); it does not write a literal that the next surface
@@ -95,10 +97,14 @@ the app; the system appearance still decides light or dark.
   Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
   texture's parameter (Appendix A): a pixel period where the texture is
   periodic, a lightness where it is a grain or band texture, and a character
-  ramp for the ASCII one. The texture appears **only in the settings swatch** that
-  identifies the palette; it never enters the interface, because a 4-18 pt
-  period reads as noise at 1 pt stroke and 11 pt icon sizes, and it would make
-  one colour mean different things on different surfaces.
+  ramp for the ASCII one. Outside the settings swatch, which is the only place
+  the whole ramp is drawn, the interface samples the stops as flat colours - the
+  derived accent pair and the three stops "The item card" names for the card
+  list's canvas, hover, and selection gradients. The texture appears **only in
+  the settings swatch** that identifies the palette; it never enters the
+  interface, because a 4-18 pt period reads as noise at 1 pt stroke and 11 pt
+  icon sizes, and it would make one colour mean different things on different
+  surfaces.
 - **Derivation, per palette, for both appearances.** The light accent is the stop
   with the highest contrast against the light window background the app draws
   (`#FFFFFF`, `NSColor.windowBackgroundColor` on macOS 26) that falls inside
@@ -319,11 +325,11 @@ The overlay scrollbar floats over the list's trailing edge. The list's scroll
 view adds a right content inset equal to
 `NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
 macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
-reserves that column, so adding both would double the gap. The card's count and
-pin sit inboard of that inset: the number's slot ends at `trailingPadding` (the
-10 pt canvas margin plus the plate's 10 pt interior padding), and the pin ends a
-slot and a gap before it, so the pin clears the viewport's trailing edge by
-20 + 28 + 4 + 17 = **69 pt**, leaving at least 16 pt of visual room beyond the
+reserves that column, so adding both would double the gap. The card's number
+and pin sit inboard of that inset: the number's slot ends at `trailingPadding`
+(the 10 pt canvas margin plus the plate's 10 pt interior padding), and the pin
+ends a slot and a gap before it, so the pin clears the viewport's trailing edge
+by 20 + 28 + 4 + 17 = **69 pt**, leaving at least 16 pt of visual room beyond the
 drawn scroller knob.
 
 ## Tab icons

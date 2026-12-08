@@ -41,12 +41,14 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   palettes. Those are the twenty in the
   [Design appendix](design.md#appendix-a-the-twenty-palettes). A palette is a
   five-stop gradient with its own texture and that texture's parameter - a pixel
-  period where the texture is periodic - but the app never draws the gradient or
-  the texture as surface decoration: the swatch in Settings is the only place
-  the texture appears, and the interface uses one flat accent per appearance,
-  derived from the palette's stops, with a text-safe variant for text drawn in
-  the accent ([Design](design.md#theme-colours) owns that rule). Light and dark
-  each get their own accent, so a palette is legible in both appearances
+  period where the texture is periodic - but the app draws that ramp only in the
+  Settings swatch, which is also the only place the texture appears. The
+  interface uses one flat accent per appearance, derived from the palette's
+  stops, with a text-safe variant for text drawn in the accent, and the card
+  list samples three of the stops for its tints and gradients
+  ([Design](design.md#theme-colours) owns the accent rule, and
+  [Design](design.md#the-item-card) the card's numbers). Light and dark each
+  get their own accent, so a palette is legible in both appearances
   (Indigo hour uses `#826897` in light and `#DBA29E` in dark, at 4.80:1 and
   7.68:1 against the window backgrounds). The accent colours the selection, the
   sidebar icons of unselected rows, the accent controls, and the pin marker; a

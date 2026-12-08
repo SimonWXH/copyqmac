@@ -158,7 +158,7 @@ struct EntryContextActions {
 // MARK: - Row metrics
 
 /// The marker that shows an entry is pinned, wherever it is drawn: the item
-/// row's trailing slot and the inspector's metadata block.
+/// row's corner block beside the number and the inspector's metadata block.
 enum PinMarker {
     /// SF Symbol `pin.fill`.
     static let symbolName = "pin.fill"
@@ -176,8 +176,9 @@ enum EntryRowMetrics {
     static let defaultMaxTextLines = 2
     /// Expanded line limit for the item list column.
     static let expandedMaxTextLines = 6
-    /// Width of the trailing slot that holds the pin on every row, pinned or
-    /// not, so the metadata beside it never moves when a row becomes pinned.
+    /// Width of the slot that holds the pin on every row, pinned or not, in the
+    /// card's top-right corner left of the number, so the number beside it
+    /// never moves when a row becomes pinned.
     static let pinSlotWidth: CGFloat = 16
     /// The pin's clickable region, which is the compact icon-button target.
     /// The slot keeps its 16 pt so the number never moves; the hit region is
@@ -426,7 +427,7 @@ struct EntryRowContent: View {
 
 // MARK: - Pin slot
 
-/// The pin's fixed trailing slot.
+/// The pin's fixed slot in the card's top-right corner, left of the number.
 ///
 /// Every row reserves it, pinned or not, so a row that becomes pinned does not
 /// shift the number beside it. The symbol is `pin.fill` at 11 pt semibold in

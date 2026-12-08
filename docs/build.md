@@ -524,9 +524,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   once its row is selected, the pin's 24 pt hit region toggling it in the gap
   beside the glyph while a click 2 pt past the target activates the row
   instead, the pin's clearance of 69 pt from
-  the viewport's trailing edge (the card's trailing padding, the number slot,
-  the gap, and the scroller gutter), and the list's right content inset at the
-  overlay scroller's width and zero in the legacy style that already reserves
+  the viewport's trailing edge (the row content's trailing inset, the number
+  slot, the gap, and the scroller gutter), and the list's right content inset at
+  the overlay scroller's width and zero in the legacy style that already reserves
   that column
 - card pointer behaviour: the card-only hit test (a point inside the plate is
   the row; a point in the margin, in the gap, or outside a rounded corner is
