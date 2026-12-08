@@ -481,7 +481,8 @@ Tools. `tests/` contains a small assertion harness and the suites:
   English text apart from the app name), the language preference round trip and
   its English default, an unrecognized stored language keeping the other
   preferences, the main and status menus built in either language, the status
-  bar and settings strings resolving for the selected language, a status-bar
+  bar and settings strings resolving for the selected language (including the
+  settings section headers and the Shortcuts pane title), a status-bar
   failure record switching with it, the permission banner and its controls
   rendering in it, the runtime mapping of failure and launch-at-login records,
   the relative-time wording for every interval in both languages, the row
@@ -498,12 +499,14 @@ Tools. `tests/` contains a small assertion harness and the suites:
   system), JSON and store round-trips, the System/Light/Dark mapping to the
   standard or Increase Contrast `NSAppearance`, and `AppearanceManager` applying
   a theme to `NSApp` and a window and clearing it again for System; the
-  twenty-palette catalog (twenty complete records), every palette's light and
-  dark accent derived against the Appendix A stops and ratios, the 20% Increase
-  Contrast convergence,
-  the tint-only text accent falling back to the darkest stop or to nil, the
-  palette preference's default, tolerant decode, and store round-trip, and the
-  row selection fill at its active and inactive alpha in both appearances
+  twenty-palette catalog (twenty complete records), the accent palette menu
+  offering Follow system plus all twenty palettes in order with a distinct title
+  in both languages, every palette's light and dark accent derived against the
+  Appendix A stops and ratios, the 20% Increase Contrast convergence, the
+  tint-only text accent falling back to the darkest stop or to nil, the published
+  text-safe accent beside the tint accent, the palette preference's default,
+  tolerant decode, and store round-trip, and the row selection fill at its active
+  and inactive alpha in both appearances
 - theme palette repaint, in `ThemePaletteRepaintTests.swift`: the shipped sidebar
   rows and an item list's pin repainted to the new accent by a palette change,
   measured from the already rendered pixels with no selection change in between
@@ -590,9 +593,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
 - layout preference: a legacy blob carrying the pre-control `windowLayout` field
   keeping it unchanged on re-encode, a blob with no legacy field not gaining
   one, and an older `windowLayoutChoice` value being ignored and dropped on
-  encode; the first settings pane is General with the gearshape icon in both
-  languages, and a stored `history` selection opens General while any other
-  stored pane is restored
+  encode; the four panes in their documented order with their symbols and titles
+  in both languages (General first, with the gearshape icon), and a stored
+  `history` selection opens General while any other stored pane is restored
 - bundle resource validation: the assertion script
   (`tools/assert-bundle-resources.sh`) run against temporary bundles, accepting
   resources that match the source tree, and failing loudly with the offending
@@ -608,14 +611,6 @@ Tools. `tests/` contains a small assertion harness and the suites:
 `build/CopyQmac.app` when that bundle exists, so a stale or half-staged bundle
 fails the test target as well as the build; a tree with no built bundle skips
 that step.
-
-### Planned test changes
-
-The list above describes the suite that runs today. These changes land with
-their batch, and nothing here is in `tests/` yet:
-
-- batch 4 (PR4): a palette picker test covers the default following the system
-  accent.
 
 Most of the suite runs without a window server or a GUI session. The row-height
 and styled-editor tests lay out real AppKit views, and the editor focus, font

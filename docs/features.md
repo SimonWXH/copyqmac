@@ -42,13 +42,14 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   period where the texture is periodic - but the app never draws the gradient or
   the texture as surface decoration: the swatch in Settings is the only place
   the texture appears, and the interface uses one flat accent per appearance,
-  derived from the palette's stops. Light and dark each get their own accent,
-  so a palette is legible in both appearances (Indigo hour uses `#826897` in
-  light and `#DBA29E` in dark, at 4.80:1 and 7.68:1 against the window
-  backgrounds). The accent colours the selection, the sidebar icons of
-  unselected rows, the accent controls, and the pin marker; a selected row draws
-  its icon in the label colour. Errors stay red and notices stay orange.
-  Increase Contrast pulls the accent towards the label colour.
+  derived from the palette's stops, with a text-safe variant for text drawn in
+  the accent ([Design](design.md#theme-colours) owns that rule). Light and dark
+  each get their own accent, so a palette is legible in both appearances
+  (Indigo hour uses `#826897` in light and `#DBA29E` in dark, at 4.80:1 and
+  7.68:1 against the window backgrounds). The accent colours the selection, the
+  sidebar icons of unselected rows, the accent controls, and the pin marker; a
+  selected row draws its icon in the label colour. Errors stay red and notices
+  stay orange. Increase Contrast pulls the accent towards the label colour.
 - **Tab icons.** Each tab can carry its own icon, chosen in
   Settings ▸ Tabs from a curated set of Apple's SF Symbols, with the default
   being a download arrow on the capture tab and a tray on every other tab. Icons

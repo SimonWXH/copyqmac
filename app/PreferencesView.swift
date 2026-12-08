@@ -1021,7 +1021,7 @@ struct TabIconPicker: View {
     }
 }
 
-// MARK: - Shortcut
+// MARK: - Shortcuts
 
 private struct ShortcutPreferences: View {
     @ObservedObject var model: AppModel

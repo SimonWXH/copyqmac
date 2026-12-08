@@ -246,12 +246,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case settingsAddLastAppButton
     case settingsLastAppObserved
     case settingsLastAppNone
-    /// The AI-service API-key guard on the ignore-rules tab.
     case settingsSectionPrivacy
+    /// The AI-service API-key guard on the ignore-rules tab.
     case settingsAPIKeyGuardToggle
     case settingsAPIKeyGuardDetail
 
-    // Settings Window: Shortcut Tab
+    // Settings Window: Shortcuts Tab
     case settingsPlainTextShortcutHeader
     case settingsRecordLabel
     case settingsPlainTextShortcutDetail
@@ -1053,7 +1053,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsAPIKeyGuardDetail:
             return "Covers copies made here only: a key copied on this Mac is not saved, though it cannot promise that nothing ever does. Keys already in the history stay, copying and pasting still works, and items arriving through a sync folder are not filtered."
 
-        // Settings Window: Shortcut Tab
+        // Settings Window: Shortcuts Tab
         case .settingsPlainTextShortcutHeader:
             return "Paste as Plain Text shortcut: %@"
         case .settingsRecordLabel:
@@ -2224,7 +2224,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsAPIKeyGuardDetail:
             return "仅适用于在此 Mac 上进行的复制：在此复制的密钥不会被保存，但无法保证绝不遗漏。历史记录中已有的密钥会保留，复制和粘贴仍然照常可用，来自同步文件夹的条目不会被过滤。"
 
-        // Settings Window: Shortcut Tab
+        // Settings Window: Shortcuts Tab
         case .settingsPlainTextShortcutHeader:
             return "粘贴为纯文本快捷键：%@"
         case .settingsRecordLabel:

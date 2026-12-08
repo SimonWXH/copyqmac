@@ -798,12 +798,12 @@ separate palette setting chooses the accent inside the app, defaulting to the
 system accent so the app follows System Settings until the user picks one. A
 palette is a five-stop textured gradient, but the interface never draws the
 gradient or its texture: the texture appears only in the settings swatch that
-identifies the palette, and the interface takes two derived flat colours, one per
-appearance. `ThemeAccent` carries that accent and the pin follows it;
-`notice` and `destructive` keep their semantic colours. The
-tokens, the derivation rule, the sites the accent has to reach, the three
-shipped palettes with their contrast figures, and the full twenty-palette table
-are in [Design](design.md#theme-colours).
+identifies the palette, and the interface takes two derived flat colours per
+appearance, the accent and the text-safe accent used for text drawn in it.
+`ThemeAccent` carries both and the pin follows the accent; `notice` and
+`destructive` keep their semantic colours. The tokens, the derivation rule, the
+sites the accent has to reach, and the twenty-palette table with its contrast
+figures are in [Design](design.md#theme-colours).
 
 ### The pin and the scrollbar gutter
 
