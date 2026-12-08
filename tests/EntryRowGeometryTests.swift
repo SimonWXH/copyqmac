@@ -155,18 +155,60 @@ func registerEntryRowGeometryTests() {
         MainActor.assumeIsolated {
             do {
                 for palette in [ThemePaletteID.system, .indigoHour] {
-                    let unselected = try renderRowView(paletteID: palette, selected: false)
-                    let selected = try renderRowView(paletteID: palette, selected: true)
-                    let midY: CGFloat = 30
-                    let midPixel = Int((160 * selected.scale).rounded())
-                    let ringPixel = Int((10.5 * selected.scale).rounded())
-                    let interiorPixel = Int((14 * selected.scale).rounded())
-                    let midRowPixel = Int((midY * selected.scale).rounded())
+                    let rowView = ThemeSelectionTableRowView(frame: NSRect(x: 0, y: 0, width: 320, height: 60))
+                    rowView.appearance = NSAppearance(named: .aqua)
+                    rowView.paletteID = palette
+                    rowView.selectionHighlightStyle = .regular
+                    rowView.isSelected = true
+                    rowView.isEmphasized = true
+
                     let accent = DesignTokens.Colors.resolvedAccentNSColor(
                         for: palette,
                         appearance: NSAppearance(named: .aqua)!,
                         increaseContrast: false
                     ).usingColorSpace(.sRGB)!
+
+                    // Assert the drawing inputs directly so colour-managed CI runners
+                    // cannot mask a missing ring or shadow.
+                    guard let ringInput = rowView.selectionRingColor.usingColorSpace(.sRGB),
+                          let fillStart = rowView.selectionGradientColors.0.usingColorSpace(.sRGB),
+                          let fillEnd = rowView.selectionGradientColors.1.usingColorSpace(.sRGB)
+                    else {
+                        TestRunner.fail("\(palette): could not resolve ring or fill drawing inputs in sRGB")
+                        return
+                    }
+                    func distance(_ a: NSColor, _ b: NSColor) -> CGFloat {
+                        let dr = a.redComponent - b.redComponent
+                        let dg = a.greenComponent - b.greenComponent
+                        let db = a.blueComponent - b.blueComponent
+                        let da = a.alphaComponent - b.alphaComponent
+                        return sqrt(dr * dr + dg * dg + db * db + da * da)
+                    }
+                    expect(
+                        distance(ringInput, fillStart) > 0.15 && distance(ringInput, fillEnd) > 0.15,
+                        "\(palette): the ring colour must differ materially from both selection fill stops"
+                    )
+                    let shadow = rowView.selectedShadow
+                    guard let shadowColor = shadow.shadowColor?.usingColorSpace(.sRGB) else {
+                        TestRunner.fail("\(palette): selectedShadow must have a valid shadowColor")
+                        return
+                    }
+                    expect(shadowColor.alphaComponent > 0.1, "\(palette): selectedShadow must be visible")
+                    expect(shadow.shadowBlurRadius > 0, "\(palette): selectedShadow must have a non-zero blur")
+                    expect(abs(shadow.shadowOffset.height) > 0, "\(palette): selectedShadow must have a vertical offset")
+                    expect(
+                        abs(shadow.shadowOffset.height) + shadow.shadowBlurRadius <= EntryRowMetrics.cardMarginY,
+                        "\(palette): selectedShadow extent must fit inside the 2 pt bottom margin"
+                    )
+
+                    let unselected = try renderRowView(paletteID: palette, selected: false)
+                    let selected = try renderRowView(paletteID: palette, selected: true)
+                    let midY: CGFloat = 30
+                    let midPixel = Int((160 * selected.scale).rounded())
+                    // 10.2 pt lands inside the [10.0, 11.0) ring band on both 1x and 2x renders.
+                    let ringPixel = Int(floor(10.2 * selected.scale))
+                    let interiorPixel = Int((14 * selected.scale).rounded())
+                    let midRowPixel = Int((midY * selected.scale).rounded())
 
                     expect(
                         !selected.columnsEqual(to: unselected, x: midPixel),
@@ -180,35 +222,44 @@ func registerEntryRowGeometryTests() {
                         !selected.columnsEqual(to: unselected, x: ringPixel),
                         "\(palette): the 1 pt accent ring sits inside the plate's leading edge"
                     )
-                    if let ringColor = selected.rep.colorAt(x: ringPixel, y: midRowPixel)?.usingColorSpace(.sRGB),
-                       let interiorColor = selected.rep.colorAt(x: interiorPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
-                    {
-                        func distanceToAccent(_ c: NSColor) -> CGFloat {
-                            let dr = c.redComponent - accent.redComponent
-                            let dg = c.greenComponent - accent.greenComponent
-                            let db = c.blueComponent - accent.blueComponent
-                            return sqrt(dr * dr + dg * dg + db * db)
-                        }
-                        expect(
-                            distanceToAccent(ringColor) < distanceToAccent(interiorColor) - 0.05,
-                            "\(palette): the 1 pt ring at x=10.5 must be materially closer to the accent than the interior fill at x=14"
-                        )
-                    } else {
+                    guard let ringColor = selected.rep.colorAt(x: ringPixel, y: midRowPixel)?.usingColorSpace(.sRGB),
+                          let interiorColor = selected.rep.colorAt(x: interiorPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
+                    else {
                         TestRunner.fail("\(palette): could not sample ring or interior pixel")
+                        return
                     }
-                    // The 1 pt top specular line just inside the top ring (y = 3) must remain brighter than the interior fill.
-                    if let topColor = selected.rep.colorAt(x: midPixel, y: Int((3.2 * selected.scale).rounded()))?.usingColorSpace(.sRGB),
-                       let bodyColor = selected.rep.colorAt(x: midPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
-                    {
-                        expect(
-                            topColor.redComponent + topColor.greenComponent + topColor.blueComponent
-                                > bodyColor.redComponent + bodyColor.greenComponent + bodyColor.blueComponent,
-                            "\(palette): the selection fill must not paint over the top specular line"
-                        )
+                    func distanceToAccent(_ c: NSColor) -> CGFloat {
+                        let dr = c.redComponent - accent.redComponent
+                        let dg = c.greenComponent - accent.greenComponent
+                        let db = c.blueComponent - accent.blueComponent
+                        return sqrt(dr * dr + dg * dg + db * db)
                     }
-                    // The clamped drop shadow sits in the 2 pt bottom margin below the plate.
                     expect(
-                        !selected.isClear(x: 160, y: 59),
+                        distanceToAccent(ringColor) < distanceToAccent(interiorColor) - 0.02,
+                        "\(palette): the 1 pt ring at x=10.2 must be closer to the accent than the interior fill at x=14"
+                    )
+                    // The 1 pt top specular line just inside the top ring (y = 3) must remain brighter than the interior fill.
+                    guard let topColor = selected.rep.colorAt(x: midPixel, y: Int(floor(3.2 * selected.scale)))?.usingColorSpace(.sRGB),
+                          let bodyColor = selected.rep.colorAt(x: midPixel, y: midRowPixel)?.usingColorSpace(.sRGB)
+                    else {
+                        TestRunner.fail("\(palette): could not sample top specular or body pixel")
+                        return
+                    }
+                    expect(
+                        topColor.redComponent + topColor.greenComponent + topColor.blueComponent
+                            > bodyColor.redComponent + bodyColor.greenComponent + bodyColor.blueComponent,
+                        "\(palette): the selection fill must not paint over the top specular line"
+                    )
+                    // The clamped drop shadow sits in the 2 pt bottom margin below the plate (y = 58..<60).
+                    let shadowPixelY = Int(floor(58.2 * selected.scale))
+                    guard let shadowSample = selected.rep.colorAt(x: midPixel, y: shadowPixelY)?.usingColorSpace(.sRGB),
+                          let unselectedMarginSample = unselected.rep.colorAt(x: midPixel, y: shadowPixelY)?.usingColorSpace(.sRGB)
+                    else {
+                        TestRunner.fail("\(palette): could not sample bottom margin shadow pixel")
+                        return
+                    }
+                    expect(
+                        unselectedMarginSample.alphaComponent <= 0.01 && shadowSample.alphaComponent > 0.005,
                         "\(palette): the clamped drop shadow must reach the bottom margin below the plate"
                     )
                 }

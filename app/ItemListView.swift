@@ -394,7 +394,7 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         return accentColor.withAlphaComponent(isDarkAppearance ? 0.15 : 0.10)
     }
 
-    private var selectionGradientColors: (NSColor, NSColor) {
+    var selectionGradientColors: (NSColor, NSColor) {
         let emphasisScale: CGFloat = isEmphasized ? 1.0 : 0.5
         if let palette = ThemePalettes.palette(for: paletteID) {
             let stops = palette.listGradientStops(isDark: isDarkAppearance)
@@ -448,7 +448,7 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         )
     }
 
-    private var selectionRingColor: NSColor {
+    var selectionRingColor: NSColor {
         let alpha: CGFloat
         if !isEmphasized {
             alpha = 0.38
@@ -462,7 +462,7 @@ final class ThemeSelectionTableRowView: NSTableRowView {
 
     /// Drop shadow clamped to offset 1 pt downward and blur 1 pt so it fits
     /// within the 2 pt bottom margin inside the row view bounds.
-    private var selectedShadow: NSShadow {
+    var selectedShadow: NSShadow {
         let shadow = NSShadow()
         shadow.shadowColor = isDarkAppearance
             ? NSColor.black.withAlphaComponent(0.32)
