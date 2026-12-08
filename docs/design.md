@@ -240,21 +240,62 @@ not change sync settings.
   shown by the row's context menu checkmark on "Use as Capture Tab" and by the
   row's accessibility label ("capture tab"), never by colour alone.
 
-## Pin and the scrollbar gutter
+## The item card
 
-The pin that marks a pinned entry sits at the trailing edge of the item row, and
-the overlay scrollbar floats over that edge. The row reserves room for both.
+The item list is a column of cards. Each `NSTableRowView` still spans its full
+row - that is what AppKit lays out and what the row-height policy measures - and
+the card is the plate the row view draws inside those bounds.
 
-- Pin: SF Symbol `pin.fill`, 11 pt semibold, in the theme accent.
-- A 16 pt fixed trailing slot holds the pin on every row, so the metadata labels
-  never shift when a row becomes pinned.
-- The row adds 10 pt trailing padding (`Spacing.card`).
-- The list's scroll view adds a right content inset equal to
-  `NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
-  macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
-  reserves that column, so adding both would double the gap.
-- Total clearance from the row content to the column edge: 10 + 17 = **27 pt**,
-  leaving at least 16 pt of visual room beyond the drawn scroller knob.
+- **Plate.** The row's bounds inset by 10 pt at the sides (`Spacing.card`) and
+  2 pt above and below (`Spacing.xxSmall`); the 2 pt at each edge is the 4 pt gap
+  between two cards. Corner radius 10 pt (`Radius.card`), no border, and a 1 pt
+  specular line along the top edge. The fill is translucent: the window surface
+  at 66% in light mode, a 6% label wash in dark mode, over the list's canvas.
+- **Canvas.** The scroll view paints the surface the cards sit on: the palette
+  accent at 7% (light) or 12% (dark) over the window material. The table's own
+  background, grid, and alternating row colours are all off, so the margins and
+  the gaps show that tint.
+- **Spacing.** `intercellSpacing` stays zero: AppKit puts intercell spacing
+  *inside* a row view, around the cell, which makes the measured content height
+  disagree with the row height. The gap is part of the plate's own inset, and
+  the row content adds the same 2 pt to its vertical padding so
+  `preferredHeight` still equals `rect(ofRow:).height`.
+- **Content.** Top aligned: the type thumbnail leading, the preview and metadata
+  in the centre, and the pin with the item's number in the top-right corner. The
+  text column leaves the corner block's width (16 pt slot, 4 pt gap, 28 pt
+  number slot) free, so a narrow list truncates the metadata instead of
+  squeezing the preview into one word per line.
+- **Selection.** The rounded accent fill (14% light / 20% dark when emphasized,
+  7% / 10% when not, from `selectionFillNSColor`) plus a 1 pt inner accent ring,
+  for every palette including `.system`. The cell keeps the normal label colours
+  (`interiorBackgroundStyle == .normal`): the fill is a tint, not a solid
+  highlight, so white text would not read.
+- **Hover.** An `NSTrackingArea` over the plate draws the accent at 10% (light)
+  or 15% (dark); the margin around the card does not light it up, and a recycled
+  row resets to no hover.
+- **Pointer.** Only the plate is the row. A click in the margin, in a gap, or
+  outside a rounded corner is a canvas click: it clears the selection and takes
+  the window's focus, never selects the row the pointer is beside, and never
+  starts a drag session. A right click there offers the empty-area menu.
+- **Pin.** SF Symbol `pin.fill`, 11 pt semibold, in the theme accent, in a fixed
+  16 pt slot to the left of the item's number. On a pinned row it is a button
+  that toggles the pin; the button consumes the click, so pressing it neither
+  selects nor activates the row.
+- **Drag.** The drag image is the whole plate with the cell's content in it,
+  rendered from the row view's card rect, not just the text and icon.
+
+## The scrollbar gutter
+
+The overlay scrollbar floats over the list's trailing edge. The list's scroll
+view adds a right content inset equal to
+`NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
+macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
+reserves that column, so adding both would double the gap. The card's count and
+pin sit inboard of that inset: the number's slot ends at `trailingPadding` (the
+10 pt canvas margin plus the plate's 10 pt interior padding), and the pin ends a
+slot and a gap before it, so the pin clears the viewport's trailing edge by
+20 + 28 + 4 + 17 = **69 pt**, leaving at least 16 pt of visual room beyond the
+drawn scroller knob.
 
 ## Tab icons
 

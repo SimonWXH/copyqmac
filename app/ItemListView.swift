@@ -129,8 +129,21 @@ struct ItemListView: View {
     }
 }
 
-/// Custom table row view that draws the themed selection fill (14% light / 20% dark)
-/// when a palette is active, and falls back to native macOS selection otherwise.
+/// The table row view, drawn as one card in the list's canvas.
+///
+/// The row view is still the full row AppKit lays out - the card is what it
+/// draws inside it: `cardRect` insets the plate by the canvas margin on every
+/// side, which is where the 10 pt edge margin and the 4 pt gap between cards
+/// come from. AppKit measured that `intercellSpacing` cannot do this job (it
+/// puts the space inside the row view around the cell, which makes the row
+/// height disagree with the content height the table measures), so the gap is
+/// part of the row's own drawing and `EntryRowContent` adds the same 2 pt to
+/// its vertical padding.
+///
+/// The plate's fill is translucent, so the tinted canvas behind the list shows
+/// through it, and the row keeps the normal label colours when selected: the
+/// selection is a translucent accent fill with a crisp 1 pt inner accent ring,
+/// not the solid highlight white text would need.
 final class ThemeSelectionTableRowView: NSTableRowView {
     var paletteID: ThemePaletteID = .system {
         didSet {
@@ -140,19 +153,192 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         }
     }
 
-    override func drawSelection(in dirtyRect: NSRect) {
-        guard paletteID != .system else {
-            super.drawSelection(in: dirtyRect)
-            return
+    /// The card plate this row draws, in the row view's coordinates.
+    var cardRect: NSRect {
+        bounds.insetBy(dx: EntryRowMetrics.cardMarginX, dy: EntryRowMetrics.cardMarginY)
+    }
+
+    /// The card plate's outline. The rounded corners are part of the hit test:
+    /// a click that lands just outside a corner is a click on the canvas, not
+    /// on the card.
+    var cardPath: NSBezierPath {
+        NSBezierPath(
+            roundedRect: cardRect,
+            xRadius: EntryRowMetrics.cardCornerRadius,
+            yRadius: EntryRowMetrics.cardCornerRadius
+        )
+    }
+
+    /// Whether a point in this row's coordinates lands on the card plate.
+    func cardContains(_ point: NSPoint) -> Bool {
+        cardPath.contains(point)
+    }
+
+    /// The card keeps the normal label colours, selected or not.
+    ///
+    /// AppKit asks for this to tint the cell's text. A solid native selection
+    /// wants white text; this translucent accent fill sits on a light card in
+    /// light mode, so the text stays `labelColor` and readable, exactly as the
+    /// prototype's selected card does.
+    override var interiorBackgroundStyle: NSView.BackgroundStyle {
+        .normal
+    }
+
+    // MARK: - Hover
+
+    private var isHovered = false {
+        didSet {
+            if oldValue != isHovered { needsDisplay = true }
         }
-        guard selectionHighlightStyle != .none else { return }
-        let fill = DesignTokens.Colors.selectionFillNSColor(
+    }
+
+    private var cardTrackingArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        rebuildTrackingArea()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        rebuildTrackingArea()
+    }
+
+    /// Tracks the card, not the row: the margin around the plate is canvas, and
+    /// a pointer there must not light the card up.
+    private func rebuildTrackingArea() {
+        if let cardTrackingArea {
+            removeTrackingArea(cardTrackingArea)
+            self.cardTrackingArea = nil
+        }
+        let rect = cardRect
+        guard rect.width > 0, rect.height > 0 else { return }
+        let area = NSTrackingArea(
+            rect: rect,
+            options: [.mouseEnteredAndExited, .activeInKeyWindow],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        cardTrackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+        super.mouseEntered(with: event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        super.mouseExited(with: event)
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        // AppKit recycles row views while scrolling; a recycled row must not
+        // keep the hover the row it used to show was under.
+        isHovered = false
+        needsDisplay = true
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { isHovered = false }
+    }
+
+    // MARK: - Drawing
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        let path = cardPath
+        let plate = path.bounds
+        guard plate.width > 0, plate.height > 0, plate.intersects(dirtyRect) else { return }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        path.addClip()
+        cardFillColor.setFill()
+        plate.fill()
+        if isHovered && !isSelected {
+            hoverTintColor.setFill()
+            plate.fill()
+        }
+        // The 1 pt specular line along the plate's top edge, which is what makes
+        // a translucent card read as a raised plate rather than a flat wash.
+        specularColor.setFill()
+        NSRect(x: plate.minX, y: plate.minY, width: plate.width, height: 1).fill()
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard selectionHighlightStyle != .none, isSelected else { return }
+        let path = cardPath
+        let plate = path.bounds
+        guard plate.width > 0, plate.height > 0, plate.intersects(dirtyRect) else { return }
+
+        NSGraphicsContext.saveGraphicsState()
+        path.addClip()
+        selectionFillColor.setFill()
+        plate.fill()
+        NSGraphicsContext.restoreGraphicsState()
+
+        // The inner accent ring: 1 pt inside the plate, so it reads as an
+        // edge highlight instead of a border that grows the card.
+        let radius = max(0, EntryRowMetrics.cardCornerRadius - 0.5)
+        let ring = NSBezierPath(
+            roundedRect: plate.insetBy(dx: 0.5, dy: 0.5),
+            xRadius: radius,
+            yRadius: radius
+        )
+        ring.lineWidth = 1
+        selectionRingColor.setStroke()
+        ring.stroke()
+    }
+
+    // MARK: - Palette colours
+
+    private var isDarkAppearance: Bool {
+        effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    private var increaseContrast: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    }
+
+    private var accentColor: NSColor {
+        DesignTokens.Colors.resolvedAccentNSColor(
             for: paletteID,
             appearance: effectiveAppearance,
-            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast,
+            increaseContrast: increaseContrast
+        )
+    }
+
+    /// The plate's fill: a lighter wash over the canvas, so the card reads as a
+    /// raised surface in both appearances. In light mode that is the window
+    /// surface at 66%; in dark mode a 6% label wash lifts the card off the
+    /// tinted canvas instead of painting a darker block over it.
+    private var cardFillColor: NSColor {
+        if isDarkAppearance {
+            return NSColor.labelColor.withAlphaComponent(0.06)
+        }
+        return NSColor.windowBackgroundColor.withAlphaComponent(0.66)
+    }
+
+    private var hoverTintColor: NSColor {
+        accentColor.withAlphaComponent(isDarkAppearance ? 0.15 : 0.10)
+    }
+
+    private var selectionFillColor: NSColor {
+        DesignTokens.Colors.selectionFillNSColor(
+            for: paletteID,
+            appearance: effectiveAppearance,
+            increaseContrast: increaseContrast,
             isEmphasized: isEmphasized
         )
-        fill.setFill()
-        bounds.fill()
+    }
+
+    private var selectionRingColor: NSColor {
+        accentColor.withAlphaComponent(isEmphasized ? 0.62 : 0.38)
+    }
+
+    private var specularColor: NSColor {
+        NSColor.white.withAlphaComponent(isDarkAppearance ? 0.10 : 0.42)
     }
 }

@@ -179,15 +179,44 @@ enum EntryRowMetrics {
     /// Width of the trailing slot that holds the pin on every row, pinned or
     /// not, so the metadata beside it never moves when a row becomes pinned.
     static let pinSlotWidth: CGFloat = 16
-    /// The row's trailing padding (`Spacing.card`), which keeps the pin clear of
-    /// the column's trailing edge.
-    static let trailingPadding: CGFloat = DesignTokens.Spacing.card
+    /// Width of the monospaced number slot in the card's top-right corner.
+    /// Verbatim: grouped digits ("1,000") need the room.
+    static let numberSlotWidth: CGFloat = 28
+    /// The width the pin and the number occupy together in the card's top-right
+    /// corner, which is the space the text column leaves free for them.
+    static let cornerBlockWidth: CGFloat = pinSlotWidth + DesignTokens.Spacing.xSmall + numberSlotWidth
+
+    /// The canvas margin between a card plate and the column's side edges. Half
+    /// of the 4 pt gap between two cards is `cardMarginY` at each card's top
+    /// and bottom.
+    static let cardMarginX: CGFloat = DesignTokens.Spacing.card
+    /// The gap the drawing leaves above and below each card plate, which adds
+    /// up to the 4 pt space between two cards.
+    static let cardMarginY: CGFloat = DesignTokens.Spacing.xxSmall
+    /// The card plate's corner radius (`Radius.card`).
+    static let cardCornerRadius: CGFloat = DesignTokens.Radius.card
+    /// The card plate's interior padding, which keeps the row's content off the
+    /// plate's edge.
+    static let cardPadding: CGFloat = DesignTokens.Spacing.card
+    /// The row content's vertical padding: the row's own content spacing plus
+    /// the canvas margin the plate draws inside the row, so the text sits inside
+    /// the plate and - because the row height is measured from this content -
+    /// `preferredHeight` still equals `rect(ofRow:).height`.
+    static let cardVerticalPadding: CGFloat = DesignTokens.Spacing.xSmall + cardMarginY
+    /// The distance a row's content keeps from the column's trailing edge: the
+    /// canvas margin plus the plate's interior padding.
+    static let trailingPadding: CGFloat = cardMarginX + cardPadding
 
     /// The distance from the pin's trailing edge to the trailing edge of the
-    /// scroll view's viewport, where the overlay scroller floats: the row's own
-    /// trailing padding plus the scroller gutter the list reserves.
+    /// scroll view's viewport, where the overlay scroller floats: the pin sits
+    /// left of the number slot in the card's top-right corner, so its clearance
+    /// is the row's trailing padding, the number slot, the gap between them,
+    /// and the scroller gutter the list reserves.
     static func pinClearance(scrollerStyle: NSScroller.Style) -> CGFloat {
-        trailingPadding + EntryListScrollView.overlayScrollerInset(for: scrollerStyle)
+        trailingPadding
+            + numberSlotWidth
+            + DesignTokens.Spacing.xSmall
+            + EntryListScrollView.overlayScrollerInset(for: scrollerStyle)
     }
 }
 
@@ -216,18 +245,22 @@ struct EntryRowContent: View {
     var maxTextLines: Int = EntryRowMetrics.defaultMaxTextLines
 
     var body: some View {
-        HStack(alignment: .center, spacing: DesignTokens.Spacing.card) {
-            // Verbatim: grouped digits ("1,000") wrap in a 28pt gutter.
-            Text(verbatim: "\(row.number)")
-                .font(DesignTokens.Typography.monospaced)
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .frame(width: 28, alignment: .trailing)
-
+        // The card layout: the type thumbnail leading left, the text in the
+        // centre, and the pin with the item's number in the top-right corner.
+        // Everything is top aligned so the corner markers stay on the card's
+        // first line however many lines the preview takes.
+        //
+        // The corner block is an overlay rather than the `HStack`'s last
+        // sibling: the text column is what has to shrink in a narrow list, and
+        // as a sibling it lost that argument to the markers' own minimum width
+        // and wrapped one word per line. Reserving the block's width with
+        // padding lets the text column take every point that is left.
+        HStack(alignment: .top, spacing: DesignTokens.Spacing.card) {
             leadingPreview
 
             VStack(alignment: .leading, spacing: DesignTokens.Spacing.xxSmall) {
                 primaryText.font(font.map(Font.init))
+
                 HStack(spacing: DesignTokens.Spacing.small) {
                     Text(row.relativeTime)
                         .font(DesignTokens.Typography.caption2)
@@ -249,14 +282,40 @@ struct EntryRowContent: View {
                 }
                 .lineLimit(1)
             }
-            Spacer(minLength: DesignTokens.Spacing.xSmall)
-
-            EntryRowPinSlot(pinned: row.pinned, language: language)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, EntryRowMetrics.cornerBlockWidth)
         }
-        .padding(.vertical, DesignTokens.Spacing.xSmall)
-        .padding(.trailing, EntryRowMetrics.trailingPadding)
+        .overlay(alignment: .topTrailing) {
+            cornerBlock
+        }
+        // The card plate is drawn by the row view inside the row's bounds, so
+        // the content keeps clear of it horizontally and adds the plate's
+        // vertical margin to the row's own content spacing.
+        .padding(.vertical, EntryRowMetrics.cardVerticalPadding)
+        .padding(.horizontal, EntryRowMetrics.trailingPadding)
         .frame(width: width > 0 ? width : nil, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    /// The pin and the item's number, together in the card's top-right corner.
+    private var cornerBlock: some View {
+        HStack(spacing: DesignTokens.Spacing.xSmall) {
+            EntryRowPinSlot(
+                pinned: row.pinned,
+                language: language,
+                onToggle: { actions.togglePin(row.id) }
+            )
+            // Verbatim: grouped digits ("1,000") wrap in the slot.
+            Text(verbatim: "\(row.number)")
+                .font(DesignTokens.Typography.monospaced)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .frame(width: EntryRowMetrics.numberSlotWidth, alignment: .trailing)
+        }
+        // A fixed width, pinned or not: the number is what sits at the block's
+        // trailing edge, so pinning must not move it by even a fraction of a
+        // point as the pin's own control changes its alignment rect.
+        .frame(width: EntryRowMetrics.cornerBlockWidth, alignment: .trailing)
     }
 
     private var kindLabel: String {
@@ -362,23 +421,53 @@ struct EntryRowContent: View {
 /// The pin's fixed trailing slot.
 ///
 /// Every row reserves it, pinned or not, so a row that becomes pinned does not
-/// shift the metadata beside it. The symbol is `pin.fill` at 11 pt semibold in
+/// shift the number beside it. The symbol is `pin.fill` at 11 pt semibold in
 /// the theme accent: a pin is a state marker, not a warning.
+///
+/// On a pinned row the marker is a real button: it toggles the pin through
+/// `EntryRowActions.togglePin`, and because SwiftUI's `Button` consumes the
+/// click, the table never treats clicking the pin as a click on the row (which
+/// would also paste the entry when single-click activation is on).
 struct EntryRowPinSlot: View {
     let pinned: Bool
     let language: AppLanguage
+    /// Toggles this row's pin. Nil leaves the marker decorative, which is what
+    /// a row without actions (a preview, a test fixture) gets.
+    var onToggle: (() -> Void)? = nil
     @Environment(\.themeAccent) private var themeAccent
 
     var body: some View {
         ZStack(alignment: .trailing) {
             if pinned {
-                Image(systemName: PinMarker.symbolName)
-                    .font(PinMarker.font)
-                    .foregroundStyle(themeAccent.color)
+                if let onToggle {
+                    Button(action: onToggle) {
+                        pinGlyph
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: EntryRowMetrics.pinSlotWidth, height: EntryRowMetrics.pinSlotWidth)
+                    .contentShape(Rectangle())
                     .help(Localization.string(.rowPinnedHelp, language: language))
+                    .accessibilityLabel(Localization.string(.rowPinnedHelp, language: language))
+                } else {
+                    pinGlyph
+                }
             }
         }
-        .frame(width: EntryRowMetrics.pinSlotWidth, alignment: .trailing)
+        // The same box pinned or not: the pin's control and the empty slot have
+        // to occupy identical space, or the number beside them shifts when the
+        // row is pinned.
+        .frame(
+            width: EntryRowMetrics.pinSlotWidth,
+            height: EntryRowMetrics.pinSlotWidth,
+            alignment: .trailing
+        )
+    }
+
+    private var pinGlyph: some View {
+        Image(systemName: PinMarker.symbolName)
+            .font(PinMarker.font)
+            .foregroundStyle(themeAccent.color)
+            .help(Localization.string(.rowPinnedHelp, language: language))
     }
 }
 
@@ -435,8 +524,11 @@ struct EntryListView: NSViewRepresentable {
         tableView.style = .plain
         tableView.usesAutomaticRowHeights = true
         tableView.rowHeight = 44
+        // No zebra stripes, no grid lines, and a transparent background: what
+        // shows between the cards is the list's canvas, and each row draws its
+        // own card plate inside its bounds.
         tableView.intercellSpacing = .zero
-        tableView.usesAlternatingRowBackgroundColors = true
+        tableView.usesAlternatingRowBackgroundColors = false
         tableView.backgroundColor = .clear
         tableView.gridStyleMask = []
         tableView.selectionHighlightStyle = .regular
@@ -476,6 +568,7 @@ struct EntryListView: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
         scrollView.keepBannerOnTop()
+        scrollView.configureCanvas(paletteID: paletteID)
         scrollView.configureBanner(banner, accent: accent, onAction: onBannerAction, onDismiss: onBannerDismiss)
 
         context.coordinator.attach(to: tableView)
@@ -486,6 +579,7 @@ struct EntryListView: NSViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.applyRows()
         context.coordinator.applyPalette()
+        scrollView.configureCanvas(paletteID: paletteID)
         scrollView.configureBanner(banner, accent: accent, onAction: onBannerAction, onDismiss: onBannerDismiss)
     }
 
@@ -1211,6 +1305,34 @@ private final class EntryCellView: NSTableCellView {
     /// height of the SwiftUI row exactly; the table asks for this after a
     /// reconfigure to keep the row's remembered height in step with its content.
     var preferredHeight: CGFloat { fittingSize.height }
+
+    /// The drag image carries the card plate, not just the text and icon the
+    /// cell hosts.
+    ///
+    /// `NSTableView` snapshots each cell view to build the drag image, so the
+    /// cell - not the row view that draws the card - is the view whose snapshot
+    /// can include the plate. Rendering the row view's card rect keeps the card
+    /// drawing in `ThemeSelectionTableRowView` (one place that decides what a
+    /// card looks like) and costs one snapshot per drag, not a redrawn plate in
+    /// the SwiftUI content on every frame.
+    override var draggingImageComponents: [NSDraggingImageComponent] {
+        guard let rowView = superview as? ThemeSelectionTableRowView else {
+            return super.draggingImageComponents
+        }
+        let cardRect = rowView.cardRect
+        guard cardRect.width > 1, cardRect.height > 1,
+              let rep = rowView.bitmapImageRepForCachingDisplay(in: cardRect)
+        else {
+            return super.draggingImageComponents
+        }
+        rowView.cacheDisplay(in: cardRect, to: rep)
+        let image = NSImage(size: cardRect.size)
+        image.addRepresentation(rep)
+        let component = NSDraggingImageComponent(key: .icon)
+        component.contents = image
+        component.frame = convert(cardRect, from: rowView)
+        return [component]
+    }
 }
 
 // MARK: - Scroll view
@@ -1230,12 +1352,22 @@ final class EntryListScrollView: NSScrollView {
     /// Gap between the banner and the edges of the list.
     private static let inset: CGFloat = 12
 
+    /// The palette whose accent tints the canvas the cards sit on.
+    private var canvasPaletteID: ThemePaletteID = .system {
+        didSet {
+            if oldValue != canvasPaletteID { needsDisplay = true }
+        }
+    }
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         // The list owns its insets: the rows reserve the overlay scroller's
         // gutter themselves, and the window this list sits in has no title bar
         // or safe area overlapping it for AppKit to compensate.
         automaticallyAdjustsContentInsets = false
+        // The list is a canvas of cards, not a panel: the table is transparent,
+        // and this tint is what shows through the margins and the 4 pt gaps.
+        drawsBackground = false
         addSubview(banner)
         NotificationCenter.default.addObserver(
             self,
@@ -1269,6 +1401,30 @@ final class EntryListScrollView: NSScrollView {
 
     @objc private func preferredScrollerStyleDidChange() {
         updateScrollerGutter()
+    }
+
+    /// Paints the canvas the cards sit on.
+    ///
+    /// A borderless translucent plate needs a tinted surface under it to read as
+    /// a plate: on the bare window the cards vanished into the background in
+    /// light mode. The tint is the palette accent at a low alpha over whatever
+    /// material the window uses, so the window's glass still shows through, and
+    /// it is the same for every row - the gaps and the margins are the only
+    /// places it is visible.
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let accent = DesignTokens.Colors.resolvedAccentNSColor(
+            for: canvasPaletteID,
+            appearance: effectiveAppearance,
+            increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        )
+        accent.withAlphaComponent(dark ? 0.12 : 0.07).setFill()
+        dirtyRect.fill()
+    }
+
+    /// Keeps the canvas in step with the active palette.
+    func configureCanvas(paletteID: ThemePaletteID) {
+        canvasPaletteID = paletteID
     }
 
     /// Keeps the banner above the clip view. Setting `documentView` installs the
@@ -1339,10 +1495,19 @@ final class EntryTableView: NSTableView {
     /// keyboard selection) so keyboard changes are not mistaken for clicks.
     private var mouseDownRow = -1
 
+    /// Set while a canvas click is clearing the selection.
+    ///
+    /// AppKit's own `clickedRow` still names the row of an earlier click until
+    /// the table handles a new mouse-down, and a canvas click never reaches it,
+    /// so the selection notification must not read that stale row as the row
+    /// the user clicked: doing so would select the row the pointer was beside.
+    private var isClearingCanvasSelection = false
+
     /// The row the user is clicking, falling back to AppKit's own value when
     /// the table changed its selection outside a mouse-down.
     var clickedRowForSelection: Int {
-        mouseDownRow >= 0 ? mouseDownRow : clickedRow
+        guard !isClearingCanvasSelection else { return -1 }
+        return mouseDownRow >= 0 ? mouseDownRow : clickedRow
     }
 
     /// Drops the row recorded at mouse-down once the gesture that set it is
@@ -1351,6 +1516,7 @@ final class EntryTableView: NSTableView {
     /// would be read as a click on the row the drag started from.
     func clearMouseDownRow() {
         mouseDownRow = -1
+        isClearingCanvasSelection = false
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -1373,6 +1539,10 @@ final class EntryTableView: NSTableView {
 
     #if COPYQMAC_TESTING
     var invalidatedRowHeights = IndexSet()
+    /// Counts the mouse-downs this table handed to AppKit's own click handling,
+    /// so a suite can prove a click on a card takes the row-click path and a
+    /// click on the canvas never does.
+    var rowClickPassthroughs = 0
 
     override func noteHeightOfRows(withIndexesChanged indexSet: IndexSet) {
         invalidatedRowHeights.formUnion(indexSet)
@@ -1382,10 +1552,59 @@ final class EntryTableView: NSTableView {
 
     func beginMouseDown(at point: NSPoint) {
         mouseDownRow = row(at: point)
+        // A new mouse-down ends any canvas gesture the stale `clickedRow` was
+        // being hidden from.
+        isClearingCanvasSelection = false
+    }
+
+    // MARK: - Card-only hit testing
+
+    /// The row whose card plate contains `point`, or nil when the point is on
+    /// the canvas: in the margin around the cards, in the gap between two of
+    /// them, below the last row, or outside a card's rounded corner.
+    ///
+    /// AppKit's `row(at:)` answers with the row whose full width contains the
+    /// point, which includes every one of those places, so both mouse gestures
+    /// ask this instead.
+    func cardRow(at point: NSPoint) -> Int? {
+        let row = self.row(at: point)
+        guard row >= 0,
+              let rowView = rowView(atRow: row, makeIfNecessary: false) as? ThemeSelectionTableRowView
+        else { return nil }
+        return rowView.cardContains(rowView.convert(point, from: self)) ? row : nil
+    }
+
+    /// Handles a click on the canvas the way an empty click below the rows is
+    /// handled: the selection clears and the list takes the window's focus, but
+    /// no row is selected.
+    func handleCanvasClick() {
+        mouseDownRow = -1
+        isClearingCanvasSelection = true
+        if !selectedRowIndexes.isEmpty {
+            selectRowIndexes(IndexSet(), byExtendingSelection: false)
+        }
+        // The click still belongs to the list, so the list keeps keyboard focus
+        // even though nothing ended up selected.
+        if let window, window.firstResponder !== self {
+            window.makeFirstResponder(self)
+        }
     }
 
     override func mouseDown(with event: NSEvent) {
-        beginMouseDown(at: convert(event.locationInWindow, from: nil))
+        let point = convert(event.locationInWindow, from: nil)
+        let row = self.row(at: point)
+        if row >= 0, cardRow(at: point) == nil {
+            // The pointer is beside a row but not on its card. This is a click
+            // on the canvas, not on the row: it must not select the row, and a
+            // drag begun here must not start a drag session, so the table never
+            // handles the mouse-down at all.
+            handleCanvasClick()
+            return
+        }
+        beginMouseDown(at: point)
+        #if COPYQMAC_TESTING
+        rowClickPassthroughs += 1
+        #endif
         super.mouseDown(with: event)
     }
 
@@ -1395,21 +1614,32 @@ final class EntryTableView: NSTableView {
         // click, so let the current event drain before dropping the row.
         DispatchQueue.main.async { [weak self] in
             self?.mouseDownRow = -1
+            self?.isClearingCanvasSelection = false
         }
     }
 
     override func keyDown(with event: NSEvent) {
-        mouseDownRow = -1
+        clearMouseDownRow()
         super.keyDown(with: event)
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
         let row = self.row(at: point)
+        guard row >= 0 else {
+            mouseDownRow = -1
+            return emptyAreaMenuProvider?()
+        }
+        guard cardRow(at: point) != nil else {
+            // A right click beside a card is a right click on the canvas: it
+            // never selects the row it is next to, and it offers the same menu
+            // the empty area below the rows does.
+            handleCanvasClick()
+            return emptyAreaMenuProvider?()
+        }
         // A right click can select the row it opened on. Record that row so
         // the selection notification focuses it too.
         mouseDownRow = row
-        guard row >= 0 else { return emptyAreaMenuProvider?() }
         // Right clicking inside a multi-selection keeps it, so the menu can act
         // on every highlighted row; right clicking elsewhere selects that row.
         if !selectedRowIndexes.contains(row) {

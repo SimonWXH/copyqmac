@@ -5,8 +5,8 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
-  a numbered item list with alternating row shading and the theme accent's row
-  selection (the native highlight while the palette follows the system), and a
+  a numbered card list - borderless rounded plates on a tinted canvas, with the
+  theme accent's rounded selection fill and inner ring for every palette - and a
   trailing inspector with its preview and note, above a status bar. The window
   remembers its size and position between launches; a saved frame whose display
   is no longer attached is pulled back onto an attached screen so it cannot

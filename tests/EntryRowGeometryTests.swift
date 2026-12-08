@@ -2,18 +2,27 @@
 //
 // EntryRowGeometryTests.swift
 //
-// Where the pin lands in an item row, and the gutter the list reserves for the
-// overlay scroller. Both are numbers the design fixes, so they are asserted
-// here instead of left to a screenshot: every row reserves the pin's 16 pt
-// slot, the row keeps 10 pt of trailing padding, the list insets its content by
-// the overlay scroller's width only while the scroller floats over the rows,
-// and the pin therefore ends 27 pt from the column's trailing edge and never
-// under the scroller.
+// The item list is a column of cards: each row view is still a full-width,
+// full-height row (that is what AppKit lays out and what the row-height policy
+// measures), and the card is the plate it draws inside that row.
+//
+// The numbers the design fixes are asserted here instead of left to a
+// screenshot: the plate is inset 10 pt from the column's sides and 2 pt above
+// and below (which is the 4 pt gap between two cards), its corner radius is
+// 10 pt, the text and the corner markers stay inside it, the pin sits in the
+// top-right corner to the left of the item's number, and the list reserves the
+// overlay scroller's width so that number never sits under the scroller.
 //
 // The pin's position is measured, not restated: the suite renders the same row
 // twice - unpinned and pinned - and finds the rightmost pixel the two images
 // disagree on. Everything left of the slot has to be identical, which is what
-// "a row becoming pinned does not move the metadata beside it" means.
+// "a row becoming pinned does not move the number beside it" means.
+//
+// The card also owns the pointer: a click on the plate selects the row, and a
+// click on the canvas around it - the margin, the gap between two cards, or the
+// space a rounded corner leaves empty - clears the selection instead. Those
+// gestures are driven through the real table view, not through a restatement of
+// the geometry.
 
 import AppKit
 import Foundation
@@ -22,12 +31,171 @@ import SwiftUI
 func registerEntryRowGeometryTests() {
     TestRunner.currentSuite = "Entry row geometry"
 
+    // MARK: - The card's metrics
+
+    TestRunner.add("the row is a card inset by the canvas margin, with a 4 pt gap between cards") {
+        MainActor.assumeIsolated {
+            expectEqual(EntryRowMetrics.cardMarginX, 10, "the card keeps Spacing.card from the column's sides")
+            expectEqual(EntryRowMetrics.cardMarginX, DesignTokens.Spacing.card)
+            expectEqual(EntryRowMetrics.cardMarginY, 2, "each card leaves 2 pt of gap at its top and bottom")
+            expectEqual(EntryRowMetrics.cardCornerRadius, 10, "the plate's corner radius is Radius.card")
+            expectEqual(EntryRowMetrics.cardCornerRadius, DesignTokens.Radius.card)
+            expectEqual(EntryRowMetrics.cardPadding, DesignTokens.Spacing.card)
+            expectEqual(
+                EntryRowMetrics.trailingPadding,
+                EntryRowMetrics.cardMarginX + EntryRowMetrics.cardPadding,
+                "the row's trailing padding is the canvas margin plus the plate's interior padding"
+            )
+            expectEqual(
+                EntryRowMetrics.cardVerticalPadding,
+                DesignTokens.Spacing.xSmall + EntryRowMetrics.cardMarginY,
+                "the content adds the plate's own margin to the row's content spacing"
+            )
+
+            let fixture = scrolledList(width: 400)
+            let tableView = fixture.tableView
+            expectEqual(tableView.intercellSpacing, .zero, "the card gap is drawn, not intercell spacing")
+
+            let first = tableView.rect(ofRow: 0)
+            let second = tableView.rect(ofRow: 1)
+            expectEqual(second.minY, first.maxY, "row views stay adjacent; the gap lives inside them")
+
+            guard let rowView = tableView.rowView(atRow: 0, makeIfNecessary: false) as? ThemeSelectionTableRowView
+            else {
+                TestRunner.fail("the table has to realize the first row view")
+                return
+            }
+            expectEqual(
+                rowView.cardRect,
+                rowView.bounds.insetBy(dx: 10, dy: 2),
+                "the plate is the row inset by the canvas margin"
+            )
+            expectEqual(
+                (second.minY - first.maxY) + 2 * EntryRowMetrics.cardMarginY,
+                4,
+                accuracy: 0.001,
+                "two adjacent cards are 4 pt apart"
+            )
+        }
+    }
+
+    TestRunner.add("the measured row height is the height the card's content asks for") {
+        MainActor.assumeIsolated {
+            var rows = [unpinnedRow(), pinnedRow()]
+            rows.append(EntryRow(
+                id: 9,
+                number: 9,
+                kind: .text,
+                primaryText: String(
+                    repeating: "A long entry that wraps across several lines in a narrow column. ",
+                    count: 4
+                ),
+                richText: nil,
+                fileNames: [],
+                fileCount: 0,
+                relativeTime: "now",
+                pinned: false,
+                hasNote: true,
+                icon: nil
+            ))
+            let fixture = scrolledList(width: 300, rows: rows)
+
+            for row in 0..<rows.count {
+                guard let cell = fixture.tableView.view(atColumn: 0, row: row, makeIfNecessary: true)
+                else {
+                    TestRunner.fail("row \(row) has no cell view")
+                    continue
+                }
+                expectEqual(
+                    Double(cell.fittingSize.height),
+                    Double(fixture.tableView.rect(ofRow: row).height),
+                    accuracy: 1.5,
+                    "row \(row): the row height must be the content height, so the plate never clips it"
+                )
+            }
+        }
+    }
+
+    TestRunner.add("the card plate draws inside the row and the canvas margin stays empty") {
+        MainActor.assumeIsolated {
+            do {
+                let image = try renderRowView(selected: false)
+                let midY: CGFloat = 30
+                let midX: CGFloat = 160
+
+                expect(
+                    image.isClear(x: 4, y: midY),
+                    "the 10 pt margin left of the plate is canvas, not card"
+                )
+                expect(
+                    image.isClear(x: midX, y: 1),
+                    "the 2 pt strip above the plate is the gap between two cards"
+                )
+                expect(
+                    !image.isClear(x: midX, y: midY),
+                    "the plate has to paint its fill"
+                )
+                expect(
+                    !image.isClear(x: 12, y: midY),
+                    "the fill starts at the plate's leading edge"
+                )
+                // The plate is a rounded rectangle: the first point just inside
+                // its top-left bounds is outside the curve.
+                expect(
+                    image.isClear(x: 11, y: 3),
+                    "the space outside the rounded corner is canvas"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a selected card draws the rounded fill and the accent ring for every palette") {
+        MainActor.assumeIsolated {
+            do {
+                for palette in [ThemePaletteID.system, .indigoHour] {
+                    let unselected = try renderRowView(paletteID: palette, selected: false)
+                    let selected = try renderRowView(paletteID: palette, selected: true)
+                    let midY: CGFloat = 30
+                    let midPixel = Int((160 * selected.scale).rounded())
+                    let ringPixel = Int((10.5 * selected.scale).rounded())
+
+                    expect(
+                        !selected.columnsEqual(to: unselected, x: midPixel),
+                        "\(palette): the selected card has to paint its selection fill"
+                    )
+                    expect(
+                        selected.isClear(x: 4, y: midY),
+                        "\(palette): the selection must not bleed into the canvas margin"
+                    )
+                    expect(
+                        !selected.columnsEqual(to: unselected, x: ringPixel),
+                        "\(palette): the 1 pt accent ring sits inside the plate's leading edge"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     // MARK: - The pin slot
 
     TestRunner.add("the pin slot is reserved on every row, pinned or not") {
         MainActor.assumeIsolated {
             expectEqual(EntryRowMetrics.pinSlotWidth, 16, "the pin's slot is 16 pt wide")
-            expectEqual(EntryRowMetrics.trailingPadding, 10, "the row's trailing padding is Spacing.card")
+            expectEqual(
+                EntryRowMetrics.trailingPadding,
+                20,
+                "the row's trailing padding is the canvas margin plus the plate's interior padding"
+            )
+            expectEqual(EntryRowMetrics.numberSlotWidth, 28, "the number keeps its monospaced slot")
+            expectEqual(
+                EntryRowMetrics.cornerBlockWidth,
+                EntryRowMetrics.pinSlotWidth + DesignTokens.Spacing.xSmall + EntryRowMetrics.numberSlotWidth,
+                "the top-right corner holds the pin, a gap, and the number"
+            )
 
             let empty = NSHostingView(rootView: EntryRowPinSlot(pinned: false, language: .english))
             let pinned = NSHostingView(rootView: EntryRowPinSlot(pinned: true, language: .english))
@@ -86,7 +254,7 @@ func registerEntryRowGeometryTests() {
 
     // MARK: - The pin's measured position
 
-    TestRunner.add("the pin's right edge sits 27 pt from the column's trailing edge and clear of the scroller") {
+    TestRunner.add("the pin sits in the card's top-right corner, left of the number and clear of the scroller") {
         MainActor.assumeIsolated {
             do {
                 let gutter = EntryListScrollView.overlayScrollerInset(for: .overlay)
@@ -102,15 +270,24 @@ func registerEntryRowGeometryTests() {
                     "the row render must draw something; an empty bitmap means this runner cannot render a hosted SwiftUI view"
                 )
 
-                // Everything left of the slot has to be pixel-identical: the
-                // slot is what absorbs the pin, so metadata never moves.
-                let padding = EntryRowMetrics.trailingPadding
-                let slotStart = columnWidth - padding - EntryRowMetrics.pinSlotWidth
-                let slotStartPixel = Int((slotStart * pinned.scale).rounded(.down))
-                for x in 0..<max(0, slotStartPixel) {
+                // The pin occupies the slot left of the number. Everything left
+                // of that slot is identical between the two renders, and so is
+                // the number to its right: the pin is what absorbs the toggle.
+                let numberSlotEnd = columnWidth - EntryRowMetrics.trailingPadding
+                let pinSlotEnd = numberSlotEnd - EntryRowMetrics.numberSlotWidth - DesignTokens.Spacing.xSmall
+                let pinSlotStart = pinSlotEnd - EntryRowMetrics.pinSlotWidth
+                let pinSlotStartPixel = Int((pinSlotStart * pinned.scale).rounded(.down))
+                let pinSlotEndPixel = Int((pinSlotEnd * pinned.scale).rounded(.up))
+                for x in 0..<max(0, pinSlotStartPixel) {
                     expect(
                         columnsEqual(unpinned, pinned, x: x),
-                        "the metadata at x=\(x) must not change when the row becomes pinned"
+                        "the metadata and number at x=\(x) must not change when the row becomes pinned"
+                    )
+                }
+                for x in min(pinSlotEndPixel, pinned.pixelsWide)..<pinned.pixelsWide {
+                    expect(
+                        columnsEqual(unpinned, pinned, x: x),
+                        "the number at x=\(x) must not change when the row becomes pinned"
                     )
                 }
 
@@ -124,40 +301,42 @@ func registerEntryRowGeometryTests() {
                 let inkClearance = columnWidth - pinRightEdge
 
                 expect(
-                    inkClearance >= padding,
-                    "the pin must not reach into the \(padding) pt trailing padding; its ink ends \(inkClearance) pt from the row's edge"
+                    inkClearance >= EntryRowMetrics.trailingPadding + EntryRowMetrics.numberSlotWidth + DesignTokens.Spacing.xSmall,
+                    "the pin's ink ends \(inkClearance) pt from the column's trailing edge, inside its slot"
                 )
                 expect(
-                    inkClearance <= padding + 3,
-                    "the pin must use the slot's trailing edge, not stop \(inkClearance - padding) pt short of it"
+                    inkClearance <= EntryRowMetrics.trailingPadding + EntryRowMetrics.numberSlotWidth + DesignTokens.Spacing.xSmall + 3,
+                    "the pin must use the slot's trailing edge, not float in the middle of the corner"
                 )
 
-                // The 27 pt the design fixes: the slot's layout edge is the
-                // row's 10 pt padding line, and the rows sit the overlay
-                // scroller's width inside the list, so 10 + 17 = 27 pt of
-                // clearance, and the pin's ink is at least that far out.
+                // The design's clearance: the row's canvas margin and plate
+                // padding, the number slot and the gap before it, and the
+                // scroller gutter the list reserves.
                 expectEqual(
                     EntryRowMetrics.pinClearance(scrollerStyle: .overlay),
-                    padding + gutter,
-                    "the pin's trailing edge is the padding plus the scroller gutter"
+                    EntryRowMetrics.trailingPadding
+                        + EntryRowMetrics.numberSlotWidth
+                        + DesignTokens.Spacing.xSmall
+                        + gutter,
+                    "the pin's trailing edge is its slot plus the scroller gutter"
                 )
                 expectEqual(
                     Double(EntryRowMetrics.pinClearance(scrollerStyle: .overlay)),
-                    27,
+                    69,
                     accuracy: 0.001,
-                    "the pin sits 27 pt from the column's trailing edge"
+                    "the pin sits 69 pt from the viewport's trailing edge"
                 )
                 expect(
-                    Double(inkClearance + gutter) >= 27,
-                    "the drawn pin is at least 27 pt from the column's trailing edge"
+                    Double(inkClearance + gutter) >= 69,
+                    "the drawn pin is at least 69 pt from the viewport's trailing edge"
                 )
                 expect(
-                    Double(inkClearance + gutter) <= 30,
-                    "the drawn pin must stay inside the slot, not float in the middle of the row"
+                    Double(inkClearance + gutter) <= 72,
+                    "the drawn pin must stay inside the corner block"
                 )
                 expectEqual(
                     EntryRowMetrics.pinClearance(scrollerStyle: .legacy),
-                    padding,
+                    EntryRowMetrics.trailingPadding + EntryRowMetrics.numberSlotWidth + DesignTokens.Spacing.xSmall,
                     "the legacy style must not add the gutter twice"
                 )
             } catch {
@@ -166,12 +345,62 @@ func registerEntryRowGeometryTests() {
         }
     }
 
-    TestRunner.add("alternating row background does not paint below the last row") {
+    TestRunner.add("the hover tint follows the pointer and resets when the row is recycled") {
         MainActor.assumeIsolated {
-            let (_, tableView) = scrolledList(width: 300)
-            expect(tableView.usesAlternatingRowBackgroundColors, "table uses alternating row backgrounds")
+            do {
+                let rowView = ThemeSelectionTableRowView(frame: NSRect(x: 0, y: 0, width: 320, height: 60))
+                rowView.appearance = NSAppearance(named: .aqua)
+                rowView.selectionHighlightStyle = .regular
+                let resting = try render(rowView)
+                guard let enter = NSEvent.enterExitEvent(
+                    with: .mouseEntered,
+                    location: .zero,
+                    modifierFlags: [],
+                    timestamp: 0,
+                    windowNumber: 0,
+                    context: nil,
+                    eventNumber: 0,
+                    trackingNumber: 0,
+                    userData: nil
+                ) else {
+                    TestRunner.fail("could not synthesize a mouse-entered event")
+                    return
+                }
+
+                rowView.mouseEntered(with: enter)
+                let hovered = try render(rowView)
+                let mid = Int((160 * hovered.scale).rounded())
+                expect(
+                    !hovered.columnsEqual(to: resting, x: mid),
+                    "the card has to show the pointer hovering it"
+                )
+
+                rowView.prepareForReuse()
+                let recycled = try render(rowView)
+                expect(
+                    recycled.columnsEqual(to: resting, x: mid),
+                    "a row view AppKit hands to another row must not keep the hover"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - The list's background
+
+    TestRunner.add("the list paints no stripes, no grid, and no background of its own") {
+        MainActor.assumeIsolated {
+            let (scrollView, tableView, _) = scrolledList(width: 300)
+            expect(
+                !tableView.usesAlternatingRowBackgroundColors,
+                "the card list must not draw zebra stripes behind the cards"
+            )
             expectEqual(tableView.backgroundColor, .clear, "table background is clear")
+            expectEqual(tableView.gridStyleMask, [], "the list has no grid lines")
+            expectEqual(tableView.intercellSpacing, .zero)
             expect(tableView.numberOfRows > 0, "fixture has rows")
+            expectEqual(scrollView.drawsBackground, false, "the scroll view is transparent too")
 
             let lastRowMaxY = tableView.rect(ofRow: tableView.numberOfRows - 1).maxY
             expect(lastRowMaxY < tableView.bounds.height - 20, "table has empty space below the last row")
@@ -211,27 +440,276 @@ func registerEntryRowGeometryTests() {
             let sampleY = Int(lastRowMaxY) + 10
             let belowColor = rep.colorAt(x: 50, y: sampleY)
             expectEqual(belowColor?.alphaComponent ?? -1, 0, "region below the last row must remain transparent")
+            let betweenRows = Int(tableView.rect(ofRow: 0).maxY)
+            expectEqual(
+                rep.colorAt(x: 50, y: betweenRows)?.alphaComponent ?? -1,
+                0,
+                "the space between two rows must stay transparent so the canvas shows through"
+            )
+        }
+    }
+
+    TestRunner.add("the canvas behind the cards is a translucent tint that follows the palette") {
+        MainActor.assumeIsolated {
+            do {
+                let fixture = scrolledList(width: 400)
+                let tableView = fixture.tableView
+                let gap = NSPoint(
+                    x: tableView.bounds.midX,
+                    y: tableView.rect(ofRow: 0).maxY - 1
+                )
+                let system = try canvasColor(fixture.scrollView, paletteID: .system, at: gap)
+                let indigo = try canvasColor(fixture.scrollView, paletteID: .indigoHour, at: gap)
+
+                expect(
+                    system.alphaComponent > 0.01 && system.alphaComponent < 0.4,
+                    "the canvas is a translucent tint, not an opaque fill (alpha \(system.alphaComponent))"
+                )
+                expect(
+                    abs(system.redComponent - indigo.redComponent) > 0.005
+                        || abs(system.blueComponent - indigo.blueComponent) > 0.005,
+                    "the canvas has to follow the palette's accent"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Card-only hit testing
+
+    TestRunner.add("a click selects a row only on its card, never in the canvas around it") {
+        MainActor.assumeIsolated {
+            var changes: [ListSelectionChange] = []
+            let fixture = scrolledList(width: 400, onSelectionChange: { changes.append($0) })
+            let tableView = fixture.tableView
+            let coordinator = fixture.coordinator
+            let columnWidth = tableView.tableColumns[0].width
+            let first = tableView.rect(ofRow: 0)
+            let second = tableView.rect(ofRow: 1)
+
+            expectEqual(
+                tableView.cardRow(at: NSPoint(x: first.midX, y: first.midY)),
+                0,
+                "the middle of the card is the row"
+            )
+            expectEqual(
+                tableView.cardRow(at: NSPoint(x: first.minX + EntryRowMetrics.cardMarginX + 2, y: first.midY)),
+                0,
+                "the plate's own left edge is inside the card"
+            )
+            expectNil(
+                tableView.cardRow(at: NSPoint(x: 4, y: first.midY)),
+                "the margin left of the card is canvas"
+            )
+            expectNil(
+                tableView.cardRow(at: NSPoint(x: columnWidth - 4, y: first.midY)),
+                "the margin right of the card is canvas"
+            )
+            expectNil(
+                tableView.cardRow(at: NSPoint(x: first.midX, y: first.maxY - 1)),
+                "the gap at the card's bottom edge is canvas"
+            )
+            expectNil(
+                tableView.cardRow(at: NSPoint(x: second.midX, y: second.minY + 1)),
+                "the gap at the row's top edge is canvas"
+            )
+            expectNil(
+                tableView.cardRow(at: NSPoint(x: 11, y: first.minY + 3)),
+                "the space outside a rounded corner is canvas"
+            )
+
+            guard let window = testWindow(for: fixture.scrollView) else {
+                print("SKIP: no window service for the card click test")
+                return
+            }
+            window.makeFirstResponder(tableView)
+
+            // A click in the margin clears the selection and never selects the
+            // row the pointer happens to be beside.
+            tableView.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            expectEqual(tableView.selectedRowIndexes, IndexSet(integer: 1))
+            changes.removeAll()
+            expectEqual(tableView.rowClickPassthroughs, 0, "the fixture has not been clicked yet")
+            click(tableView, at: NSPoint(x: 4, y: first.midY), in: window)
+            coordinator.tableViewSelectionDidChange(
+                Notification(name: NSTableView.selectionDidChangeNotification, object: tableView)
+            )
+            drainMainQueue()
+            expect(
+                tableView.selectedRowIndexes.isEmpty,
+                "a click on the canvas must clear the selection"
+            )
+            expectEqual(
+                tableView.rowClickPassthroughs,
+                0,
+                "a canvas click must never reach the table's own row handling"
+            )
+            guard let reported = changes.last else {
+                TestRunner.fail("the canvas click has to report its selection")
+                return
+            }
+            expectNil(reported.clickedID, "a canvas click has no clicked row")
+            expectEqual(reported.ids, Set<Int64>(), "a canvas click selects nothing")
+
+            // The same point in the gap between two cards.
+            tableView.selectRowIndexes(IndexSet(integer: 1), byExtendingSelection: false)
+            click(tableView, at: NSPoint(x: second.midX, y: second.minY + 1), in: window)
+            coordinator.tableViewSelectionDidChange(
+                Notification(name: NSTableView.selectionDidChangeNotification, object: tableView)
+            )
+            drainMainQueue()
+            expect(
+                tableView.selectedRowIndexes.isEmpty,
+                "a click in the gap between two cards must clear the selection"
+            )
+
+            // A click on the card is handed to AppKit's own row handling, which
+            // is what selects it; the canvas click never gets there.
+            click(tableView, at: NSPoint(x: first.midX, y: first.midY), in: window)
+            drainMainQueue()
+            expectEqual(
+                tableView.rowClickPassthroughs,
+                1,
+                "a click on the card takes the table's row-click path"
+            )
+        }
+    }
+
+    // MARK: - The pin button
+
+    TestRunner.add("the pin's click region belongs to the cell's hosted content, not the row") {
+        MainActor.assumeIsolated {
+            let row = pinnedRow()
+            let listView = makeListView(rows: [row], singleClickActivates: true)
+            let coordinator = listView.makeCoordinator()
+            let tableView = EntryListView.makeTableView(coordinator: coordinator)
+            let scrollView = EntryListScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+            scrollView.hasVerticalScroller = true
+            scrollView.scrollerStyle = .overlay
+            scrollView.documentView = tableView
+            let columnWidth = 400 - EntryListScrollView.overlayScrollerInset(for: .overlay)
+            tableView.frame = NSRect(x: 0, y: 0, width: columnWidth, height: 300)
+            tableView.tableColumns[0].width = columnWidth
+            coordinator.attach(to: tableView)
+            coordinator.applyRows()
+            scrollView.layoutSubtreeIfNeeded()
+            tableView.layoutSubtreeIfNeeded()
+
+            let first = tableView.rect(ofRow: 0)
+            let pin = NSPoint(
+                x: columnWidth - EntryRowMetrics.trailingPadding
+                    - EntryRowMetrics.numberSlotWidth
+                    - DesignTokens.Spacing.xSmall
+                    - EntryRowMetrics.pinSlotWidth / 2,
+                y: first.minY + EntryRowMetrics.cardVerticalPadding + EntryRowMetrics.pinSlotWidth / 2
+            )
+            expectEqual(
+                tableView.cardRow(at: pin),
+                0,
+                "the pin is drawn on the card, so a click there is a click on the row's card"
+            )
+            guard let cell = tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) else {
+                TestRunner.fail("the table has to realize the row's cell")
+                return
+            }
+            let hit = tableView.hitTest(tableView.convert(pin, to: tableView.superview))
+            expect(hit !== tableView, "the table's own click tracking must not receive a pin click")
+            expect(
+                hit?.isDescendant(of: cell) == true,
+                "the pin's click region belongs to the cell's hosted content, which is where the pin's Button consumes it"
+            )
+            // The Button consumes that mouse-down, so the table never starts the
+            // click sequence that would select the row or fire
+            // `tableView.action`. The button's action itself needs a key window
+            // and is checked through the app's accessibility tree.
+        }
+    }
+
+    // MARK: - Dragging a card
+
+    TestRunner.add("the drag image carries the card plate, not just the cell's content") {
+        MainActor.assumeIsolated {
+            let fixture = scrolledList(width: 400)
+            let tableView = fixture.tableView
+            guard let cell = tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSTableCellView,
+                  let rowView = cell.superview as? ThemeSelectionTableRowView
+            else {
+                TestRunner.fail("the table has to realize a cell inside its card row view")
+                return
+            }
+
+            let components = cell.draggingImageComponents
+            expectEqual(components.count, 1, "the drag image is one card plate")
+            guard let component = components.first else { return }
+            let cardInCell = cell.convert(rowView.cardRect, from: rowView)
+            expectEqual(
+                Double(component.frame.origin.x),
+                Double(cardInCell.origin.x),
+                accuracy: 0.5,
+                "the drag image starts at the plate's leading edge"
+            )
+            expectEqual(
+                Double(component.frame.origin.y),
+                Double(cardInCell.origin.y),
+                accuracy: 0.5,
+                "the drag image starts at the plate's top edge"
+            )
+            expectEqual(
+                Double(component.frame.width),
+                Double(cardInCell.width),
+                accuracy: 0.5,
+                "the drag image covers the card plate inside the cell"
+            )
+            expectEqual(
+                Double(component.frame.height),
+                Double(cardInCell.height),
+                accuracy: 0.5,
+                "the drag image covers the card plate inside the cell"
+            )
+            expectEqual(
+                component.frame.width,
+                rowView.bounds.width - 2 * EntryRowMetrics.cardMarginX,
+                accuracy: 0.5,
+                "the plate is inset by the canvas margin on both sides"
+            )
+            expectEqual(
+                component.frame.height,
+                rowView.bounds.height - 2 * EntryRowMetrics.cardMarginY,
+                accuracy: 0.5,
+                "the plate is inset by the gap above and below"
+            )
+            guard let image = component.contents as? NSImage else {
+                TestRunner.fail("the drag image component has to carry a rendered plate")
+                return
+            }
+            expectEqual(image.size.width, component.frame.width, accuracy: 0.5)
+            expectEqual(image.size.height, component.frame.height, accuracy: 0.5)
+            expect(image.tiffRepresentation != nil, "the plate image has to be renderable")
         }
     }
 
     // MARK: - Fixtures
 
-    /// A laid-out instance of the shipped list: the real scroll view with the
-    /// real table inside it, so the gutter and the column width are the ones the
-    /// app draws with rather than numbers restated by the test.
     @MainActor
-    func scrolledList(width: CGFloat) -> (scrollView: EntryListScrollView, tableView: EntryTableView) {
-        let listView = EntryListView(
-            rows: [unpinnedRow(), pinnedRow()],
+    func makeListView(
+        rows: [EntryRow],
+        singleClickActivates: Bool = false,
+        maxTextLines: Int = EntryRowMetrics.expandedMaxTextLines,
+        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in }
+    ) -> EntryListView {
+        EntryListView(
+            rows: rows,
             rowsRevision: 0,
             selection: SelectionState(),
             font: nil,
-            singleClickActivates: false,
+            singleClickActivates: singleClickActivates,
             language: .english,
-            maxTextLines: EntryRowMetrics.expandedMaxTextLines,
+            maxTextLines: maxTextLines,
+            paletteID: .system,
             actions: .none,
             contextActions: .none,
-            onSelectionChange: { _ in },
+            onSelectionChange: onSelectionChange,
             onActivate: { _ in },
             onCopy: { _ in },
             onFocusChange: { _ in },
@@ -239,6 +717,21 @@ func registerEntryRowGeometryTests() {
             banner: nil,
             onBannerAction: {},
             onBannerDismiss: {}
+        )
+    }
+
+    /// A laid-out instance of the shipped list: the real scroll view with the
+    /// real table inside it, so the gutter and the column width are the ones the
+    /// app draws with rather than numbers restated by the test.
+    @MainActor
+    func scrolledList(
+        width: CGFloat,
+        rows: [EntryRow]? = nil,
+        onSelectionChange: @escaping (ListSelectionChange) -> Void = { _ in }
+    ) -> (scrollView: EntryListScrollView, tableView: EntryTableView, coordinator: EntryListView.Coordinator) {
+        let listView = makeListView(
+            rows: rows ?? [unpinnedRow(), pinnedRow()],
+            onSelectionChange: onSelectionChange
         )
         let coordinator = listView.makeCoordinator()
         let tableView = EntryListView.makeTableView(coordinator: coordinator)
@@ -259,7 +752,65 @@ func registerEntryRowGeometryTests() {
         coordinator.applyRows()
         scrollView.layoutSubtreeIfNeeded()
         tableView.layoutSubtreeIfNeeded()
-        return (scrollView, tableView)
+        return (scrollView, tableView, coordinator)
+    }
+
+    /// A window for the gestures that need one. Layout suites need a window
+    /// service; without it the caller prints a SKIP instead of failing.
+    @MainActor
+    func drainMainQueue() {
+        let deadline = Date().addingTimeInterval(0.05)
+        while Date() < deadline {
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.005))
+        }
+    }
+
+    @MainActor
+    func testWindow(for view: NSView) -> NSWindow? {
+        _ = NSApplication.shared
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 320),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        window.layoutIfNeeded()
+        guard window.contentView === view else { return nil }
+        return window
+    }
+
+    @MainActor
+    func click(_ tableView: EntryTableView, at point: NSPoint, in window: NSWindow) {
+        guard let down = mouseEvent(.leftMouseDown, at: point, in: tableView, window: window),
+              let up = mouseEvent(.leftMouseUp, at: point, in: tableView, window: window)
+        else { return }
+        // The table's own mouse-down runs a tracking loop that waits for the
+        // mouse-up, so the up event has to be waiting in the queue already.
+        NSApp.postEvent(up, atStart: false)
+        tableView.mouseDown(with: down)
+    }
+
+    @MainActor
+    func mouseEvent(
+        _ type: NSEvent.EventType,
+        at point: NSPoint,
+        in tableView: EntryTableView,
+        window: NSWindow
+    ) -> NSEvent? {
+        let windowPoint = tableView.convert(point, to: nil)
+        return NSEvent.mouseEvent(
+            with: type,
+            location: windowPoint,
+            modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: 1
+        )
     }
 
     func unpinnedRow() -> EntryRow {
@@ -301,9 +852,35 @@ func registerEntryRowGeometryTests() {
 
         var pixelsWide: Int { rep.pixelsWide }
         var pixelsHigh: Int { rep.pixelsHigh }
+
+        /// Whether the pixel at a point, in the view's own coordinates, is
+        /// transparent - which is what the canvas around a card is.
+        func isClear(x: CGFloat, y: CGFloat) -> Bool {
+            let pixelX = min(pixelsWide - 1, max(0, Int((x * scale).rounded())))
+            let pixelY = min(pixelsHigh - 1, max(0, Int((y * scale).rounded())))
+            guard let color = rep.colorAt(x: pixelX, y: pixelY) else { return true }
+            return color.alphaComponent <= 0.03
+        }
+
+        func columnsEqual(to other: RowImage, x: Int) -> Bool {
+            guard pixelsHigh == other.pixelsHigh else { return false }
+            for y in 0..<pixelsHigh {
+                guard let left = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      let right = other.rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+                else { continue }
+                if abs(left.redComponent - right.redComponent) > 0.01
+                    || abs(left.greenComponent - right.greenComponent) > 0.01
+                    || abs(left.blueComponent - right.blueComponent) > 0.01
+                    || abs(left.alphaComponent - right.alphaComponent) > 0.01
+                {
+                    return false
+                }
+            }
+            return true
+        }
     }
 
-    /// Renders one row at `width` and returns its pixels.
+    /// Renders one row's content at `width` and returns its pixels.
     @MainActor
     func renderRow(_ row: EntryRow, width: CGFloat) throws -> RowImage {
         let hosting = NSHostingView(
@@ -326,6 +903,70 @@ func registerEntryRowGeometryTests() {
         return RowImage(rep: rep, scale: scale)
     }
 
+    /// Renders one card row view at the size a list row has, so the plate's
+    /// own drawing can be sampled without a hosted cell in the way.
+    @MainActor
+    func renderRowView(
+        paletteID: ThemePaletteID = .system,
+        selected: Bool,
+        size: NSSize = NSSize(width: 320, height: 60)
+    ) throws -> RowImage {
+        let rowView = ThemeSelectionTableRowView(frame: NSRect(origin: .zero, size: size))
+        rowView.appearance = NSAppearance(named: .aqua)
+        rowView.paletteID = paletteID
+        rowView.selectionHighlightStyle = .regular
+        rowView.isSelected = selected
+        rowView.isEmphasized = true
+        rowView.layoutSubtreeIfNeeded()
+        let rep = try unwrap(
+            rowView.bitmapImageRepForCachingDisplay(in: rowView.bounds),
+            "the row view must render"
+        )
+        rowView.cacheDisplay(in: rowView.bounds, to: rep)
+        let scale = size.width > 0 ? CGFloat(rep.pixelsWide) / size.width : 1
+        return RowImage(rep: rep, scale: scale)
+    }
+
+    /// Paints a row view into a bitmap at the size it was given.
+    @MainActor
+    func render(_ rowView: ThemeSelectionTableRowView) throws -> RowImage {
+        rowView.layoutSubtreeIfNeeded()
+        let rep = try unwrap(
+            rowView.bitmapImageRepForCachingDisplay(in: rowView.bounds),
+            "the row view must render"
+        )
+        rowView.cacheDisplay(in: rowView.bounds, to: rep)
+        let scale = rowView.bounds.width > 0 ? CGFloat(rep.pixelsWide) / rowView.bounds.width : 1
+        return RowImage(rep: rep, scale: scale)
+    }
+
+    /// The canvas colour the list paints at a point, in the scroll view's own
+    /// coordinates, for one palette.
+    @MainActor
+    func canvasColor(
+        _ scrollView: EntryListScrollView,
+        paletteID: ThemePaletteID,
+        at point: NSPoint
+    ) throws -> NSColor {
+        scrollView.appearance = NSAppearance(named: .aqua)
+        scrollView.configureCanvas(paletteID: paletteID)
+        scrollView.displayIfNeeded()
+        let rep = try unwrap(
+            scrollView.bitmapImageRepForCachingDisplay(in: scrollView.bounds),
+            "the list must render"
+        )
+        scrollView.cacheDisplay(in: scrollView.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / scrollView.bounds.width
+        // The scroll view is not flipped, so its bounds' maxY is the bitmap's
+        // top row.
+        let x = Int((point.x * scale).rounded())
+        let y = Int(((scrollView.bounds.maxY - point.y) * scale).rounded())
+        guard let color = rep.colorAt(x: min(x, rep.pixelsWide - 1), y: min(max(y, 0), rep.pixelsHigh - 1)) else {
+            throw UnwrapFailure()
+        }
+        return color.usingColorSpace(.sRGB) ?? color
+    }
+
     /// Whether the image drew anything at all.
     func hasDrawnInk(_ image: RowImage) -> Bool {
         for y in stride(from: 0, to: image.pixelsHigh, by: 2) {
@@ -343,20 +984,7 @@ func registerEntryRowGeometryTests() {
 
     /// Whether the two images agree on every pixel of one column.
     func columnsEqual(_ a: RowImage, _ b: RowImage, x: Int) -> Bool {
-        guard a.pixelsHigh == b.pixelsHigh else { return false }
-        for y in 0..<a.pixelsHigh {
-            guard let left = a.rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
-                  let right = b.rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
-            else { continue }
-            if abs(left.redComponent - right.redComponent) > 0.01
-                || abs(left.greenComponent - right.greenComponent) > 0.01
-                || abs(left.blueComponent - right.blueComponent) > 0.01
-                || abs(left.alphaComponent - right.alphaComponent) > 0.01
-            {
-                return false
-            }
-        }
-        return true
+        a.columnsEqual(to: b, x: x)
     }
 
     /// The rightmost column where the two images differ.
