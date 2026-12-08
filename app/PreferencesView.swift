@@ -130,6 +130,28 @@ struct PreferencesView: View {
     }
 }
 
+/// One entry of the Accent palette menu: "Follow system" first, then the
+/// twenty palette records in catalog order.
+struct AccentPalettePickerOption: Equatable {
+    let id: ThemePaletteID
+    let title: String
+}
+
+/// The Accent palette menu's entries for `language`. Kept out of the view so a
+/// headless test can read the same list the popup presents.
+func accentPalettePickerOptions(language: AppLanguage) -> [AccentPalettePickerOption] {
+    var options = [
+        AccentPalettePickerOption(
+            id: .system,
+            title: Localization.string(.settingsAccentPaletteFollowSystem, language: language)
+        ),
+    ]
+    options.append(contentsOf: ThemePalettes.all.map {
+        AccentPalettePickerOption(id: $0.id, title: $0.name(language: language))
+    })
+    return options
+}
+
 // MARK: - General
 
 private struct GeneralPreferences: View {
@@ -166,10 +188,8 @@ private struct GeneralPreferences: View {
                             Localization.string(.settingsAccentPaletteLabel, language: lang),
                             selection: themePaletteBinding
                         ) {
-                            Text(Localization.string(.settingsAccentPaletteFollowSystem, language: lang))
-                                .tag(ThemePaletteID.system)
-                            ForEach(ThemePalettes.all) { palette in
-                                Text(palette.name(language: lang)).tag(palette.id)
+                            ForEach(accentPalettePickerOptions(language: lang), id: \.id) { option in
+                                Text(option.title).tag(option.id)
                             }
                         }
                         .pickerStyle(.menu)

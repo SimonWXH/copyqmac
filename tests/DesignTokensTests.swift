@@ -209,6 +209,43 @@ func registerDesignTokensTests() {
         expectEqual(snowCountry.texture, PaletteTexture(kind: .ascii, parameter: .asciiRamp(".:-=+*#%@")))
     }
 
+    TestRunner.add("accent palette menu offers Follow system plus all twenty palettes in order") {
+        let expectedIDs: [ThemePaletteID] = [
+            .system, .indigoHour, .cedarSmoke, .moonHaze, .kyotoDusk, .harborDawn,
+            .mossLight, .yuzuGrove, .auroraField, .sageHorizon, .kelpForest, .lowTide,
+            .fujiMorning, .snowCountry, .lanternDusk, .tottoriDunes, .autumnRidge,
+            .persimmonHaze, .plumEmber, .shrineGate, .redHorizon,
+        ]
+        let expectedSystemTitle: [AppLanguage: String] = [
+            .english: "Follow system",
+            .simplifiedChinese: "跟随系统",
+        ]
+        let expectedFirstPaletteTitle: [AppLanguage: String] = [
+            .english: "Indigo hour",
+            .simplifiedChinese: "靛蓝时刻",
+        ]
+        let expectedLastPaletteTitle: [AppLanguage: String] = [
+            .english: "Red horizon",
+            .simplifiedChinese: "赤霞天际",
+        ]
+
+        for language in AppLanguage.allCases {
+            let options = accentPalettePickerOptions(language: language)
+            expectEqual(options.map(\.id), expectedIDs, "\(language) option order")
+            expectEqual(options.count, 21, "\(language) option count")
+
+            let titles = options.map(\.title)
+            expect(
+                titles.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
+                "\(language) every option needs a title"
+            )
+            expectEqual(Set(titles).count, titles.count, "\(language) titles must be distinct")
+            expectEqual(options.first?.title, expectedSystemTitle[language], "\(language) Follow system title")
+            expectEqual(options[1].title, expectedFirstPaletteTitle[language], "\(language) first palette title")
+            expectEqual(options.last?.title, expectedLastPaletteTitle[language], "\(language) last palette title")
+        }
+    }
+
     TestRunner.add("twenty-palette derivation matches Appendix A stops and WCAG ratios") {
         let expected: [(ThemePaletteID, String, Double, String, Double)] = [
             (.indigoHour, "#826897", 4.80, "#DBA29E", 7.68),
