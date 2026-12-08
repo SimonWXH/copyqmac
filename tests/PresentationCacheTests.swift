@@ -86,7 +86,8 @@ func registerPresentationCacheTests() {
     }
 
     TestRunner.add("presentation caches the full text's line count, not the excerpt") {
-        let text = (1...500).map { "line \($0)" }.joined(separator: "\n")
+        let linePadding = String(repeating: "x", count: FlavourDecoder.maxExcerptLength / 100)
+        let text = (1...500).map { "line \($0) \(linePadding)" }.joined(separator: "\n")
         let entry = textEntry(id: 27, text)
         let full = EntryPresentation(entry: entry)
         expectEqual(full.lineCount, 500, "the count covers the whole payload")

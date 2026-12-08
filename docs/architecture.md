@@ -1137,7 +1137,8 @@ never switches tabs out from under text being edited.
   tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
   pointer clicks, instant on keyboard shortcuts). A centre column displays the
   item list at full available height with responsive primary text wrapping up to
-  6 lines (tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
+  the configurable per-item line limit (`Preferences.itemListMaxLines`, default
+  3, range 1...20; tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
   column (default 280pt, range 240...560pt via `.inspectorColumnWidth`) provides
   a top metadata block (flavour tag, line count, byte size, timestamp) and
   preview/note panes sharing the remaining height across a 7pt horizontal drag
