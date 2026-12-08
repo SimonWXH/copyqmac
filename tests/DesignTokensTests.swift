@@ -318,41 +318,6 @@ func registerDesignTokensTests() {
             "a palette whose darkest stop also falls short draws accent text in label"
         )
     }
-
-    TestRunner.add("selection fill resolves expected alpha for active and inactive windows") {
-        let aqua = try unwrap(NSAppearance(named: .aqua))
-        let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
-
-        let lightActive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: true
-        )
-        let lightInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(lightActive.alphaComponent), 0.14, accuracy: 0.005)
-        expectEqual(Double(lightInactive.alphaComponent), 0.07, accuracy: 0.005)
-
-        let darkActive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: true
-        )
-        let darkInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(darkActive.alphaComponent), 0.20, accuracy: 0.005)
-        expectEqual(Double(darkInactive.alphaComponent), 0.10, accuracy: 0.005)
-    }
 }
 
 /// The sRGB hex a published SwiftUI colour resolves to, for comparing an accent

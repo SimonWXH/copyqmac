@@ -47,7 +47,7 @@ per value the interface draws, removed when nothing uses it.
 
 | Group | Members | Use |
 | --- | --- | --- |
-| `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, `selectionFillNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
+| `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
@@ -125,11 +125,10 @@ the app; the system appearance still decides light or dark.
   An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
   drawn in an accent colour uses the palette's darkest stop instead, or `label`
   when even that stop is under 4.5:1.
-- **Selection fill and border.** The list selection is the accent at 14% over
-  the window background in light appearance and 20% in dark, with a 1 pt border
-  at 45% when a surface needs an explicit boundary (drop targets). A non-key
-  window draws the same fill halved, at 7% in light and 10% in dark. Text stays
-  `label`, so selection never trades away text contrast.
+- **Selection fill and ring.** The list selection is the two-tone translucent
+  gradient and the 1 pt inner accent ring described in "The item card", with
+  half its accent weight in a non-key window. Text stays `label`, so selection
+  never trades away text contrast.
 - **Increase Contrast.** Resolve the accent towards `label` by 20% while the
   system's Increase Contrast setting is on.
 
@@ -143,12 +142,9 @@ Tokens that exist today keep their meaning:
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-The selection fill and border are not tokens yet: they are deferred until a
-SwiftUI surface actually draws them. The item list applies those strengths today
-through
-`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`, which
-carries the accent at 14% in light and 20% in dark for the active selection, and
-at 7% and 10% for an inactive window.
+The item list's selection is not a token: the row view resolves the
+two-tone gradient and the 1 pt inner ring that "The item card" specifies
+straight from the canvas colour and the palette.
 
 Where the accent has to reach: the window roots publish a resolved `ThemeAccent`
 through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
@@ -165,9 +161,9 @@ drawn with it. The item list draws its own row selection (an `NSTableRowView`
 subclass), because a themed fill is not expressible through
 `selectionHighlightStyle`, and hands its AppKit-hosted cells the same
 `ThemeAccent`; the sidebar takes its `List` selection from the same tint.
-AppKit draw sites that cannot take a `.tint` - the hot-key recorder's recording
-state - read `Colors.selectionNSColor`, and the item list's row fill reads
-`Colors.selectionFillNSColor`; both resolve the same accent per appearance.
+The hot-key recorder's recording state cannot take a `.tint`, so it reads
+`Colors.selectionNSColor`, which resolves the same accent per appearance that
+the row view draws with.
 The notice banner is an AppKit host as well, so its informational symbol tint
 takes the accent and its action title takes the text-safe accent the
 item list hands it, and permission and warning notices keep `notice`. The menu
@@ -258,7 +254,7 @@ the card is the plate the row view draws inside those bounds.
   window's glass still shows through. For `.system`, it draws a 180-degree
   two-stop gradient — accent 5% to 4% over window surface 52% to 48% in light
   mode, and accent 12% to 9% over window surface 48% to 44% in dark mode. For
-  the 19 named palettes, it draws a 180-degree three-stop gradient from the
+  the twenty named palettes, it draws a 180-degree three-stop gradient from the
   palette's `grad-start` / `grad-mid` / `grad-end` stops: 7% / 7.5% / 13%
   over window surface 54% / 50% / 50% at 0% / 50% / 100% in light mode, and
   40% / 18% / 11% over window surface 46% / 44% / 44% at 0% / 55% / 100% in
@@ -276,7 +272,7 @@ the card is the plate the row view draws inside those bounds.
   squeezing the preview into one word per line. On a selected card the number
   uses the primary label colour at semibold weight.
 - **Selection.** A 135-degree two-tone translucent gradient: for `.system`,
-  `#007AFF` 22% to `#5AC8FA` 20% over window surface 86% to 84%; for the 19
+  `#007AFF` 22% to `#5AC8FA` 20% over window surface 86% to 84%; for the twenty
   named palettes, `grad-start` 26% to `grad-end` 36% over window surface 80%
   to 78% in light mode, and `grad-start` 52% to `grad-end` 30% over window
   surface 62% to 58% in dark mode (with half accent weight when inactive).

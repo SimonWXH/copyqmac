@@ -505,8 +505,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   Appendix A stops and ratios, the 20% Increase Contrast convergence, the
   tint-only text accent falling back to the darkest stop or to nil, the published
   text-safe accent beside the tint accent, the palette preference's default,
-  tolerant decode, and store round-trip, and the row selection fill at its active
-  and inactive alpha in both appearances
+  tolerant decode, and store round-trip
 - theme palette repaint, in `ThemePaletteRepaintTests.swift`: the shipped sidebar
   rows and an item list's pin repainted to the new accent by a palette change,
   measured from the already rendered pixels with no selection change in between

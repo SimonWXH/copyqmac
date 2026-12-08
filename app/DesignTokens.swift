@@ -78,28 +78,6 @@ public enum DesignTokens {
             return NSColor(srgbRed: r, green: g, blue: b, alpha: alpha)
         }
 
-        /// Resolves the list-row selection fill `NSColor` (14% light / 20% dark when emphasized,
-        /// dimmed to 7% light / 10% dark when the window or list is inactive).
-        public static func selectionFillNSColor(
-            for paletteID: ThemePaletteID,
-            appearance: NSAppearance,
-            increaseContrast: Bool,
-            isEmphasized: Bool
-        ) -> NSColor {
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let alpha: CGFloat
-            if isEmphasized {
-                alpha = isDark ? 0.20 : 0.14
-            } else {
-                alpha = isDark ? 0.10 : 0.07
-            }
-            return resolvedAccentNSColor(
-                for: paletteID,
-                appearance: appearance,
-                increaseContrast: increaseContrast
-            ).withAlphaComponent(alpha)
-        }
-
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
             for paletteID: ThemePaletteID,
