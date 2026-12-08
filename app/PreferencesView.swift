@@ -132,50 +132,59 @@ private struct GeneralPreferences: View {
         let lang = model.preferences.language
         Form {
             Section(Localization.string(.settingsSectionAppearance, language: lang)) {
-                Picker(
-                    Localization.string(.settingsThemeLabel, language: lang),
-                    selection: themeBinding
-                ) {
-                    Text(Localization.string(.settingsThemeSystem, language: lang)).tag(AppTheme.system)
-                    Text(Localization.string(.settingsThemeLight, language: lang)).tag(AppTheme.light)
-                    Text(Localization.string(.settingsThemeDark, language: lang)).tag(AppTheme.dark)
-                }
-                .pickerStyle(.segmented)
-                Text(Localization.string(.settingsThemeDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: DesignTokens.Spacing.medium) {
+                LabeledContent {
                     Picker(
-                        Localization.string(.settingsAccentPaletteLabel, language: lang),
-                        selection: themePaletteBinding
+                        Localization.string(.settingsThemeLabel, language: lang),
+                        selection: themeBinding
                     ) {
-                        Text(Localization.string(.settingsAccentPaletteFollowSystem, language: lang))
-                            .tag(ThemePaletteID.system)
-                        ForEach(ThemePalettes.selectable) { palette in
-                            Text(palette.name(language: lang)).tag(palette.id)
-                        }
+                        Text(Localization.string(.settingsThemeSystem, language: lang)).tag(AppTheme.system)
+                        Text(Localization.string(.settingsThemeLight, language: lang)).tag(AppTheme.light)
+                        Text(Localization.string(.settingsThemeDark, language: lang)).tag(AppTheme.dark)
                     }
-                    .pickerStyle(.menu)
-                    PaletteSwatchView(palette: ThemePalettes.palette(for: model.preferences.themePalette))
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                } label: {
+                    Text(Localization.string(.settingsThemeLabel, language: lang))
+                    Text(Localization.string(.settingsThemeDetail, language: lang))
                 }
-                Text(Localization.string(.settingsAccentPaletteDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+
+                LabeledContent {
+                    HStack(spacing: DesignTokens.Spacing.medium) {
+                        Picker(
+                            Localization.string(.settingsAccentPaletteLabel, language: lang),
+                            selection: themePaletteBinding
+                        ) {
+                            Text(Localization.string(.settingsAccentPaletteFollowSystem, language: lang))
+                                .tag(ThemePaletteID.system)
+                            ForEach(ThemePalettes.all) { palette in
+                                Text(palette.name(language: lang)).tag(palette.id)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                        PaletteSwatchView(palette: ThemePalettes.palette(for: model.preferences.themePalette))
+                    }
+                } label: {
+                    Text(Localization.string(.settingsAccentPaletteLabel, language: lang))
+                    Text(Localization.string(.settingsAccentPaletteDetail, language: lang))
+                }
             }
 
             Section(Localization.string(.settingsSectionLanguage, language: lang)) {
-                Picker(
-                    Localization.string(.settingsLanguageLabel, language: lang),
-                    selection: languageBinding
-                ) {
-                    Text(AppLanguage.english.displayName).tag(AppLanguage.english)
-                    Text(AppLanguage.simplifiedChinese.displayName).tag(AppLanguage.simplifiedChinese)
+                LabeledContent {
+                    Picker(
+                        Localization.string(.settingsLanguageLabel, language: lang),
+                        selection: languageBinding
+                    ) {
+                        Text(AppLanguage.english.displayName).tag(AppLanguage.english)
+                        Text(AppLanguage.simplifiedChinese.displayName).tag(AppLanguage.simplifiedChinese)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                } label: {
+                    Text(Localization.string(.settingsLanguageLabel, language: lang))
+                    Text(Localization.string(.settingsLanguageDetail, language: lang))
                 }
-                .pickerStyle(.segmented)
-                Text(Localization.string(.settingsLanguageDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
             }
 
             Section(Localization.string(.settingsSectionFonts, language: lang)) {
@@ -201,128 +210,114 @@ private struct GeneralPreferences: View {
                 )
             }
 
-            Section {
-                HStack {
-                    Stepper(
-                        value: maxItemsBinding,
-                        in: 1...100_000,
-                        step: 50
-                    ) {
-                        Text(Localization.string(.settingsMaxItemsLabel, language: lang))
-                    }
-                    TextField("", text: $maxItemsText)
-                        .frame(width: 90)
-                        .multilineTextAlignment(.trailing)
-                        .focused($maxItemsFocused)
+            Section(Localization.string(.settingsSectionHistoryAndSearch, language: lang)) {
+                LabeledContent {
+                    HStack(spacing: DesignTokens.Spacing.medium) {
+                        TextField("", text: $maxItemsText)
+                            .frame(width: 78)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .focused($maxItemsFocused)
+                            .accessibilityLabel(Text(Localization.string(.settingsMaxItemsLabel, language: lang)))
+                            .onSubmit { commitMaxItems(); maxItemsFocused = false }
+                        Stepper(
+                            Localization.string(.settingsMaxItemsLabel, language: lang),
+                            value: maxItemsBinding,
+                            in: 1...100_000,
+                            step: 50
+                        )
+                        .labelsHidden()
                         .accessibilityLabel(Text(Localization.string(.settingsMaxItemsLabel, language: lang)))
-                        .onSubmit { commitMaxItems(); maxItemsFocused = false }
-                }
-                Text(Localization.string(.settingsMaxItemsDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-
-                HStack {
-                    Stepper(
-                        value: maxLinesBinding,
-                        in: Preferences.itemListMaxLinesRange,
-                        step: 1
-                    ) {
-                        Text(Localization.string(.settingsMaxLinesLabel, language: lang))
                     }
-                    .help(Localization.string(.settingsMaxLinesHelp, language: lang))
-                    TextField("", text: $maxLinesText)
-                        .frame(width: 90)
-                        .multilineTextAlignment(.trailing)
-                        .focused($maxLinesFocused)
-                        .accessibilityLabel(Text(Localization.string(.settingsMaxLinesLabel, language: lang)))
-                        .onSubmit { commitMaxLines(); maxLinesFocused = false }
-                        .help(Localization.string(.settingsMaxLinesHelp, language: lang))
+                } label: {
+                    Text(Localization.string(.settingsMaxItemsLabel, language: lang))
+                    Text(Localization.string(.settingsMaxItemsDetail, language: lang))
                 }
-                Text(Localization.string(.settingsMaxLinesDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-            }
 
-            Section {
+                LabeledContent {
+                    HStack(spacing: DesignTokens.Spacing.medium) {
+                        TextField("", text: $maxLinesText)
+                            .frame(width: 78)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .focused($maxLinesFocused)
+                            .accessibilityLabel(Text(Localization.string(.settingsMaxLinesLabel, language: lang)))
+                            .onSubmit { commitMaxLines(); maxLinesFocused = false }
+                            .help(Localization.string(.settingsMaxLinesHelp, language: lang))
+                        Stepper(
+                            Localization.string(.settingsMaxLinesLabel, language: lang),
+                            value: maxLinesBinding,
+                            in: Preferences.itemListMaxLinesRange,
+                            step: 1
+                        )
+                        .labelsHidden()
+                        .accessibilityLabel(Text(Localization.string(.settingsMaxLinesLabel, language: lang)))
+                        .help(Localization.string(.settingsMaxLinesHelp, language: lang))
+                    }
+                } label: {
+                    Text(Localization.string(.settingsMaxLinesLabel, language: lang))
+                    Text(Localization.string(.settingsMaxLinesDetail, language: lang))
+                }
+
                 Toggle(
-                    Localization.string(.settingsSearchAllTabsToggle, language: lang),
                     isOn: Binding(
                         get: { model.preferences.searchAllTabs },
                         set: { model.setSearchAllTabs($0) }
                     )
-                )
-                Text(Localization.string(.settingsSearchAllTabsDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                ) {
+                    Text(Localization.string(.settingsSearchAllTabsToggle, language: lang))
+                    Text(Localization.string(.settingsSearchAllTabsDetail, language: lang))
+                }
             }
 
             Section(Localization.string(.settingsActivationSection, language: lang)) {
-                Toggle(
-                    Localization.string(.settingsActivationSingleClick, language: lang),
-                    isOn: activationBinding(\.singleClickActivates)
-                )
-                Text(Localization.string(.settingsActivationSingleClickDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: activationBinding(\.singleClickActivates)) {
+                    Text(Localization.string(.settingsActivationSingleClick, language: lang))
+                    Text(Localization.string(.settingsActivationSingleClickDetail, language: lang))
+                }
 
-                Toggle(
-                    Localization.string(.settingsActivationPaste, language: lang),
-                    isOn: activationBinding(\.paste)
-                )
-                Text(Localization.string(.settingsActivationPasteDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: activationBinding(\.paste)) {
+                    Text(Localization.string(.settingsActivationPaste, language: lang))
+                    Text(Localization.string(.settingsActivationPasteDetail, language: lang))
+                }
 
-                Toggle(
-                    Localization.string(.settingsActivationFocus, language: lang),
-                    isOn: activationBinding(\.focusPreviousApp)
-                )
-                Text(Localization.string(.settingsActivationFocusDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: activationBinding(\.focusPreviousApp)) {
+                    Text(Localization.string(.settingsActivationFocus, language: lang))
+                    Text(Localization.string(.settingsActivationFocusDetail, language: lang))
+                }
 
-                Toggle(
-                    Localization.string(.settingsActivationCloseWindow, language: lang),
-                    isOn: activationBinding(\.closeWindow)
-                )
-                Text(Localization.string(.settingsActivationCloseWindowDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: activationBinding(\.closeWindow)) {
+                    Text(Localization.string(.settingsActivationCloseWindow, language: lang))
+                    Text(Localization.string(.settingsActivationCloseWindowDetail, language: lang))
+                }
 
-                Toggle(
-                    Localization.string(.settingsActivationMoveToTop, language: lang),
-                    isOn: activationBinding(\.moveToTop)
-                )
-                Text(Localization.string(.settingsActivationMoveToTopDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: activationBinding(\.moveToTop)) {
+                    Text(Localization.string(.settingsActivationMoveToTop, language: lang))
+                    Text(Localization.string(.settingsActivationMoveToTopDetail, language: lang))
+                }
             }
 
-            Section {
-                Toggle(
-                    Localization.string(.settingsLaunchAtLoginToggle, language: lang),
-                    isOn: launchAtLoginBinding
-                )
-                .disabled(model.launchAtLogin.isUnavailable)
-                Text(launchAtLoginDetail)
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-                if let problem = model.launchAtLoginProblem {
-                    Text(Localization.runtimeMessage(problem, language: lang))
-                        .font(DesignTokens.Typography.callout)
-                        .foregroundStyle(DesignTokens.Colors.destructive)
-                }
-                if model.launchAtLogin == .requiresApproval {
-                    Button(Localization.string(.settingsOpenLoginItemsButton, language: lang)) {
-                        model.openLoginItemsSettings()
+            Section(Localization.string(.settingsSectionStartupAndStorage, language: lang)) {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.small) {
+                    Toggle(isOn: launchAtLoginBinding) {
+                        Text(Localization.string(.settingsLaunchAtLoginToggle, language: lang))
+                        Text(launchAtLoginDetail)
+                    }
+                    .disabled(model.launchAtLogin.isUnavailable)
+
+                    if let problem = model.launchAtLoginProblem {
+                        Text(Localization.runtimeMessage(problem, language: lang))
+                            .font(DesignTokens.Typography.callout)
+                            .foregroundStyle(DesignTokens.Colors.destructive)
+                    }
+                    if model.launchAtLogin == .requiresApproval {
+                        Button(Localization.string(.settingsOpenLoginItemsButton, language: lang)) {
+                            model.openLoginItemsSettings()
+                        }
                     }
                 }
-            }
 
-            Section {
-                HStack {
-                    Text(Localization.string(.settingsStoredItemsLabel, language: lang))
-                    Spacer()
+                LabeledContent(Localization.string(.settingsStoredItemsLabel, language: lang)) {
                     Text("\(model.totalEntryCount)")
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -533,6 +528,7 @@ struct FontPreferenceRow: View {
                         step: 1
                     )
                     .labelsHidden()
+                    .accessibilityLabel(Text("\(label) \(Localization.string(.settingsFontSizeLabel, language: language))"))
                     .help(Localization.string(.settingsFontSizeLabel, language: language))
                 }
                 .frame(width: 78, alignment: .trailing)
@@ -594,17 +590,16 @@ private struct IgnoredAppsPreferences: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section {
+            Section(Localization.string(.settingsSectionPrivacy, language: lang)) {
                 Toggle(
-                    Localization.string(.settingsAPIKeyGuardToggle, language: lang),
                     isOn: Binding(
                         get: { model.preferences.apiKeyGuardEnabled },
                         set: { model.setAPIKeyGuardEnabled($0) }
                     )
-                )
-                Text(Localization.string(.settingsAPIKeyGuardDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                ) {
+                    Text(Localization.string(.settingsAPIKeyGuardToggle, language: lang))
+                    Text(Localization.string(.settingsAPIKeyGuardDetail, language: lang))
+                }
             }
 
             Section(Localization.string(.settingsIgnoredAppsHeader, language: lang)) {
@@ -719,21 +714,20 @@ private struct TabsPreferences: View {
                 .labelsHidden()
             }
 
-            Section {
+            Section(Localization.string(.settingsSectionFolderSync, language: lang)) {
                 Text(Localization.string(.settingsSyncFolderBehaviorDetail, language: lang))
                     .font(DesignTokens.Typography.callout)
                     .foregroundStyle(.secondary)
 
                 Toggle(
-                    Localization.string(.settingsPauseSyncToggle, language: lang),
                     isOn: Binding(
                         get: { model.preferences.syncPaused },
                         set: { model.setSyncPaused($0) }
                     )
-                )
-                Text(Localization.string(.settingsPauseSyncDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
+                ) {
+                    Text(Localization.string(.settingsPauseSyncToggle, language: lang))
+                    Text(Localization.string(.settingsPauseSyncDetail, language: lang))
+                }
             }
 
             Section(Localization.string(.settingsTabsListHeader, language: lang)) {
@@ -821,15 +815,22 @@ struct TabSettingsRow: View {
                 Text(tab.name).fontWeight(.medium)
                 if tab.isDefault {
                     Text(Localization.string(.settingsTabCaptureBadge, language: lang))
-                        .font(DesignTokens.Typography.caption2)
+                        .font(DesignTokens.Typography.caption2.weight(.semibold))
                         .padding(.horizontal, DesignTokens.Spacing.small)
                         .padding(.vertical, DesignTokens.Spacing.hairline)
-                        .background(Capsule().fill(.tint.opacity(0.2)))
+                        .background(
+                            RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
+                                .fill(themeAccent.color.opacity(0.14))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
+                                .strokeBorder(themeAccent.color.opacity(0.30), lineWidth: DesignTokens.ControlMetrics.borderWidth)
+                        )
                 }
                 Spacer()
                 Button(Localization.string(.settingsTabRenameButton, language: lang), action: onRename)
                     .buttonStyle(.hover)
-                Button {
+                Button(role: .destructive) {
                     model.removeTab(tab)
                 } label: {
                     Image(systemName: "trash")
@@ -846,12 +847,14 @@ struct TabSettingsRow: View {
                     Localization.string(.settingsTabSyncFolderPlaceholder, language: lang),
                     text: $syncFolder
                 )
+                .font(DesignTokens.Typography.subheadline.monospaced())
                 .textFieldStyle(.roundedBorder)
                 .focused($syncFolderFocused)
                 // Return commits and drops focus; the change itself also
                 // commits after the debounce below.
                 .onSubmit { syncFolderFocused = false; commitPendingSyncFolder() }
             }
+            .padding(.leading, 28)
 
             Text(
                 (tab.syncFolder ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -860,6 +863,7 @@ struct TabSettingsRow: View {
             )
             .font(DesignTokens.Typography.callout)
             .foregroundStyle(.secondary)
+            .padding(.leading, 28)
         }
         .padding(.vertical, DesignTokens.Spacing.xSmall)
         .onAppear(perform: syncFromTab)
@@ -1007,49 +1011,44 @@ private struct ShortcutPreferences: View {
     var body: some View {
         let lang = model.preferences.language
         Form {
-            Section {
-                Text(
-                    Localization.format(
-                        .settingsPlainTextShortcutHeader,
-                        language: lang,
-                        Localization.hotKeyLabel(
-                            model.preferences.plainTextHotKeyDisplayLabel,
-                            language: lang
-                        )
+            Section(
+                Localization.format(
+                    .settingsPlainTextShortcutHeader,
+                    language: lang,
+                    Localization.hotKeyLabel(
+                        model.preferences.plainTextHotKeyDisplayLabel,
+                        language: lang
                     )
                 )
-                .font(DesignTokens.Typography.headline)
-                HStack {
-                    Text(Localization.string(.settingsRecordLabel, language: lang))
+            ) {
+                LabeledContent {
                     HotKeyRecorderView(
                         shortcut: HotKeyShortcut.plainText(from: model.preferences),
                         language: lang,
                         onChange: applyPlainText
                     )
                     .frame(width: 200, height: 26)
-                }
-                Text(Localization.string(.settingsPlainTextShortcutDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
-                if let problem = model.plainTextHotKeyProblem {
-                    Text(problem.message(language: lang))
-                        .font(DesignTokens.Typography.callout)
-                        .foregroundStyle(DesignTokens.Colors.destructive)
+                } label: {
+                    Text(Localization.string(.settingsRecordLabel, language: lang))
+                    Text(Localization.string(.settingsPlainTextShortcutDetail, language: lang))
+                    if let problem = model.plainTextHotKeyProblem {
+                        Text(problem.message(language: lang))
+                            .font(DesignTokens.Typography.callout)
+                            .foregroundStyle(DesignTokens.Colors.destructive)
+                    }
                 }
             }
 
-            Section {
-                Text(
-                    Localization.format(
-                        .settingsSummonShortcutHeader,
-                        language: lang,
-                        Localization.hotKeyLabel(
-                            model.preferences.hotKeyDisplayLabel,
-                            language: lang
-                        )
+            Section(
+                Localization.format(
+                    .settingsSummonShortcutHeader,
+                    language: lang,
+                    Localization.hotKeyLabel(
+                        model.preferences.hotKeyDisplayLabel,
+                        language: lang
                     )
                 )
-                .font(DesignTokens.Typography.headline)
+            ) {
                 Picker(
                     Localization.string(.settingsPresetLabel, language: lang),
                     selection: presetBinding
@@ -1059,21 +1058,18 @@ private struct ShortcutPreferences: View {
                     }
                     Text(Localization.string(.settingsPresetCustom, language: lang)).tag("custom")
                 }
-            }
 
-            Section {
-                HStack {
-                    Text(Localization.string(.settingsRecordLabel, language: lang))
+                LabeledContent {
                     HotKeyRecorderView(
                         shortcut: HotKeyShortcut(preferences: model.preferences),
                         language: lang,
                         onChange: apply
                     )
                     .frame(width: 200, height: 26)
+                } label: {
+                    Text(Localization.string(.settingsRecordLabel, language: lang))
+                    Text(Localization.string(.settingsShortcutRecordDetail, language: lang))
                 }
-                Text(Localization.string(.settingsShortcutRecordDetail, language: lang))
-                    .font(DesignTokens.Typography.callout)
-                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

@@ -1569,4 +1569,17 @@ func registerLocalizationTests() {
             expect(en != zh, "palette \(palette.number) Simplified Chinese name must not be raw English")
         }
     }
+
+    TestRunner.add("settings section headers and Shortcuts tab label are localized") {
+        expectEqual(Localization.string(.settingsTabShortcut, language: .english), "Shortcuts")
+        expectEqual(Localization.string(.settingsTabShortcut, language: .simplifiedChinese), "快捷键")
+        expectEqual(Localization.string(.settingsSectionHistoryAndSearch, language: .english), "History & Search")
+        expectEqual(Localization.string(.settingsSectionHistoryAndSearch, language: .simplifiedChinese), "历史与搜索")
+        expectEqual(Localization.string(.settingsSectionStartupAndStorage, language: .english), "Startup & Storage")
+        expectEqual(Localization.string(.settingsSectionStartupAndStorage, language: .simplifiedChinese), "启动与存储")
+        expectEqual(Localization.string(.settingsSectionFolderSync, language: .english), "Folder Sync")
+        expectEqual(Localization.string(.settingsSectionFolderSync, language: .simplifiedChinese), "文件夹同步")
+        expectEqual(Localization.string(.settingsSectionPrivacy, language: .english), "Privacy")
+        expectEqual(Localization.string(.settingsSectionPrivacy, language: .simplifiedChinese), "隐私")
+    }
 }
