@@ -15,10 +15,10 @@ func registerSidebarWidthTests() {
 
     // MARK: - Clamping and Constraints
 
-    TestRunner.add("SidebarLayout clamping enforces 160...260 range") {
+    TestRunner.add("SidebarLayout clamping enforces 160...300 range") {
         expectEqual(SidebarLayout.defaultWidth, 200)
         expectEqual(SidebarLayout.minWidth, 160)
-        expectEqual(SidebarLayout.maxWidth, 260)
+        expectEqual(SidebarLayout.maxWidth, 300)
 
         // Below minimum
         expectEqual(SidebarLayout.clampWidth(159), 160)
@@ -27,15 +27,15 @@ func registerSidebarWidthTests() {
         expectEqual(SidebarLayout.clampWidth(-50), 160)
 
         // Above maximum
-        expectEqual(SidebarLayout.clampWidth(261), 260)
-        expectEqual(SidebarLayout.clampWidth(500), 260)
-        expectEqual(SidebarLayout.clampWidth(1000), 260)
+        expectEqual(SidebarLayout.clampWidth(301), 300)
+        expectEqual(SidebarLayout.clampWidth(500), 300)
+        expectEqual(SidebarLayout.clampWidth(1000), 300)
 
         // In range
         expectEqual(SidebarLayout.clampWidth(160), 160)
         expectEqual(SidebarLayout.clampWidth(200), 200)
         expectEqual(SidebarLayout.clampWidth(255.5), 255.5)
-        expectEqual(SidebarLayout.clampWidth(260), 260)
+        expectEqual(SidebarLayout.clampWidth(300), 300)
     }
 
     // MARK: - Preferences Default & Serialization
@@ -58,7 +58,7 @@ func registerSidebarWidthTests() {
 
         let jsonHigh = #"{"sidebarWidth":750.0}"#
         let decodedHigh = try JSONDecoder().decode(Preferences.self, from: Data(jsonHigh.utf8))
-        expectEqual(decodedHigh.sidebarWidth, 260, "above-maximum width is clamped to 260")
+        expectEqual(decodedHigh.sidebarWidth, 300, "above-maximum width is clamped to 300")
 
         let jsonValid = #"{"sidebarWidth":220.0}"#
         let decodedValid = try JSONDecoder().decode(Preferences.self, from: Data(jsonValid.utf8))
@@ -87,7 +87,7 @@ func registerSidebarWidthTests() {
         var prefs = Preferences.defaultValue
         prefs.sidebarWidth = 999
         let sanitizedHigh = prefs.sanitized()
-        expectEqual(sanitizedHigh.sidebarWidth, 260)
+        expectEqual(sanitizedHigh.sidebarWidth, 300)
 
         prefs.sidebarWidth = 20
         let sanitizedLow = prefs.sanitized()

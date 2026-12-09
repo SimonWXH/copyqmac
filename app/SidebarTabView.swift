@@ -47,7 +47,17 @@ struct SidebarTabView: View {
         .controlSize(.regular)
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
-            model.setSidebarFocused(focused)
+            // SwiftUI can hand focus back to the sidebar while the search
+            // field is being focused from type-to-search. Explicit sidebar
+            // interaction claims the model focus through the row tap and the
+            // selection binding, so a late focus-state change must not steal
+            // the keyboard from the filter.
+            guard focused else {
+                model.setSidebarFocused(false)
+                return
+            }
+            guard model.keyboardFocus != .filter else { return }
+            model.setSidebarFocused(true)
         }
     }
 
@@ -87,5 +97,55 @@ struct SidebarTabView: View {
                 model.moveTab(tab, delta: step)
             }
         }
+    }
+}
+
+// MARK: - Selection highlight
+
+/// Turns off the native selection fill behind a sidebar tab row.
+///
+/// `List(selection:)` always paints its own selection band under the row's
+/// content, and `.listRowBackground(Color.clear)` only clears the row's
+/// background, not that band. The selected row draws its own accent pill, so
+/// the band has to be turned off on the table that hosts the list. The style is
+/// a table-level property, and the representable walks up from inside a row to
+/// that table, so it can never reach another list's table in the window.
+struct SidebarSelectionHighlightSuppressor: NSViewRepresentable {
+    /// A view that exists only to reach the table: it must never take a click
+    /// away from the row's own SwiftUI gestures and context menu.
+    final class UntouchableView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = UntouchableView(frame: .zero)
+        DispatchQueue.main.async { Self.apply(from: view) }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        Self.apply(from: nsView)
+    }
+
+    static func apply(from view: NSView) {
+        guard let table = enclosingTable(from: view), table.selectionHighlightStyle != .none else { return }
+        table.selectionHighlightStyle = .none
+    }
+
+    static func enclosingTable(from view: NSView) -> NSTableView? {
+        var current: NSView? = view
+        while let candidate = current {
+            if let table = firstTable(in: candidate) { return table }
+            current = candidate.superview
+        }
+        return nil
+    }
+
+    private static func firstTable(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for subview in view.subviews {
+            if let found = firstTable(in: subview) { return found }
+        }
+        return nil
     }
 }

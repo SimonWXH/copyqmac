@@ -1,11 +1,10 @@
-// The transient banner's lifetime and the Accessibility status-bar item.
+// The transient banner's lifetime.
 //
 // The regression these tests guard: the window's banner stayed on screen until
-// the user dismissed it - a move summary hung over the tab strip - and the
-// missing-permission explanation only existed as that banner. The banner now
-// fades out on its own, a newer message replaces it instead of stacking a
-// second timer, and the status bar carries the permission item while it is
-// missing, taking over once the banner fades.
+// the user dismissed it - a move summary hung over the tab strip. The banner
+// now fades out on its own, a newer message replaces it instead of stacking a
+// second timer, and a failure keeps its record in the list's notice strip once
+// the banner goes.
 
 import AppKit
 import Foundation
@@ -64,74 +63,9 @@ private final class NoticeFixture {
 }
 
 func registerTransientNoticeTests() {
-    // MARK: - Status-bar visibility
-
-    TestRunner.add("the status-bar item is shown only while the permission is missing") {
-        expectEqual(AccessibilityNoticePolicy.showsStatusItem(trusted: false, permissionBannerVisible: false), true)
-        expectEqual(AccessibilityNoticePolicy.showsStatusItem(trusted: false, permissionBannerVisible: true), false)
-        expectEqual(AccessibilityNoticePolicy.showsStatusItem(trusted: true, permissionBannerVisible: false), false)
-        expectEqual(AccessibilityNoticePolicy.showsStatusItem(trusted: true, permissionBannerVisible: true), false)
-    }
-
-    TestRunner.add("a granted app shows no Accessibility text in the status bar") {
-        MainActor.assumeIsolated {
-            do {
-                let fixture = try NoticeFixture(trusted: true)
-                expectEqual(fixture.model.showsAccessibilityStatusItem, false)
-                fixture.model.notice = AccessibilityNoticePolicy.pasteNeedsPermission
-                expectEqual(
-                    fixture.model.showsAccessibilityStatusItem,
-                    false,
-                    "a granted app must not show the Accessibility item, even beside a stale banner"
-                )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
-    TestRunner.add("the permission banner hands over to the status-bar item once it fades") {
-        MainActor.assumeIsolated {
-            do {
-                let fixture = try NoticeFixture(trusted: false)
-                fixture.model.notice = AccessibilityNoticePolicy.pasteNeedsPermission
-                expectEqual(
-                    fixture.model.showsAccessibilityStatusItem,
-                    false,
-                    "the banner already explains the missing permission"
-                )
-                fixture.timers.fireAll()
-                expectNil(fixture.model.notice, "the banner fades on its own")
-                expectEqual(
-                    fixture.model.showsAccessibilityStatusItem,
-                    true,
-                    "the status bar takes over after the banner fades"
-                )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
-    TestRunner.add("an unrelated banner does not hide the status-bar item") {
-        MainActor.assumeIsolated {
-            do {
-                let fixture = try NoticeFixture(trusted: false)
-                fixture.model.notice = "Moved the item to the tab and moved 1 sync file group."
-                expectEqual(
-                    fixture.model.showsAccessibilityStatusItem,
-                    true,
-                    "only the permission banner duplicates the status-bar item"
-                )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
     // MARK: - Failure notices
 
-    TestRunner.add("a failure notice leaves a status-bar record and reaches the app log") {
+    TestRunner.add("a failure notice leaves a notice-strip record and reaches the app log") {
         MainActor.assumeIsolated {
             do {
                 let fixture = try NoticeFixture(trusted: true)

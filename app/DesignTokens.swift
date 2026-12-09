@@ -174,6 +174,10 @@ public enum DesignTokens {
         public static let compactHitTarget: CGFloat = 24
         /// Standard macOS toolbar control size (28pt).
         public static let toolbarControlSize: CGFloat = 28
+        /// Height of the sidebar header row (32pt). A 28pt control centred in
+        /// it sits on the traffic lights' real centre, 16pt below the window
+        /// top.
+        public static let sidebarHeaderHeight: CGFloat = 32
         /// Large empty-state symbol size (30pt).
         public static let iconLarge: CGFloat = 30
         /// Standard 1pt border / separator stroke width.
@@ -189,7 +193,7 @@ public enum DesignTokens {
         public static let xxSmall: CGFloat = 2
         /// 4pt: Extra small spacing (inner padding, compact gaps).
         public static let xSmall: CGFloat = 4
-        /// 5pt: Compact inset for chips, the status bar, and the editing toolbar.
+        /// 5pt: Compact inset for chips and the editing toolbar.
         public static let compact: CGFloat = 5
         /// 6pt: Small gap between related inline items.
         public static let small: CGFloat = 6
@@ -199,8 +203,6 @@ public enum DesignTokens {
         public static let card: CGFloat = 10
         /// 12pt: Section separation.
         public static let large: CGFloat = 12
-        /// 14pt: Horizontal inset of the status bar.
-        public static let bar: CGFloat = 14
         /// 16pt: Window edge inset.
         public static let xLarge: CGFloat = 16
         /// 20pt: Sheet padding.
@@ -370,6 +372,74 @@ extension ButtonStyle where Self == HoverButtonStyle {
     /// Unified hover button style using `DesignTokens.Radius.tag`.
     public static var hover: HoverButtonStyle {
         HoverButtonStyle()
+    }
+}
+
+// MARK: - Push Button Style
+
+/// A bordered push button: the window background at rest, a 1 pt separator
+/// border, and the shared hover and pressed fills under the pointer, at the
+/// prototype's 6 pt radius and 28 pt height.
+public struct PushButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        PushButtonBody(configuration: configuration)
+    }
+
+    private struct PushButtonBody: View {
+        let configuration: Configuration
+
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var isHovering = false
+
+        private var fill: Color {
+            guard isEnabled else { return DesignTokens.Colors.windowBackground }
+            if configuration.isPressed {
+                return DesignTokens.Colors.hoverPressed
+            } else if isHovering {
+                return DesignTokens.Colors.hover
+            }
+            return DesignTokens.Colors.windowBackground
+        }
+
+        var body: some View {
+            configuration.label
+                .font(DesignTokens.Typography.body.weight(.medium))
+                .foregroundStyle(DesignTokens.Colors.label)
+                .padding(.horizontal, DesignTokens.Spacing.large)
+                .frame(height: DesignTokens.ControlMetrics.toolbarControlSize)
+                .background(
+                    RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
+                        .fill(fill)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
+                        .strokeBorder(
+                            DesignTokens.Surface.separator,
+                            lineWidth: DesignTokens.ControlMetrics.borderWidth
+                        )
+                )
+                .opacity(isEnabled ? 1 : 0.5)
+                .scaleEffect(configuration.isPressed && isEnabled ? DesignTokens.Motion.pressScale : 1)
+                .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous))
+                .onHover { hovering in
+                    guard isEnabled else {
+                        if isHovering { isHovering = false }
+                        return
+                    }
+                    isHovering = hovering
+                }
+                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
+                .animation(.easeOut(duration: DesignTokens.Motion.pressDuration), value: configuration.isPressed)
+        }
+    }
+}
+
+extension ButtonStyle where Self == PushButtonStyle {
+    /// The prototype's bordered push button at `DesignTokens.Radius.media`.
+    public static var push: PushButtonStyle {
+        PushButtonStyle()
     }
 }
 

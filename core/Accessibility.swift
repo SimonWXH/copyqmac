@@ -53,7 +53,8 @@ public struct AccessibilityPermission: Equatable, Sendable {
     }
 
     /// Records that a prompt was requested explicitly, for example by the
-    /// status-bar Accessibility item, so a later paste does not prompt again.
+    /// sidebar's Accessibility indicator, so a later paste does not prompt
+    /// again.
     public mutating func markRequested() { promptRequested = true }
 
     /// Forgets an earlier prompt now that the process is trusted, so a grant
@@ -130,8 +131,8 @@ public struct PasteTrustSession: Equatable, Sendable {
         grantLooksStale = false
     }
 
-    /// The user asked for the permission explicitly (the status-bar affordance
-    /// or the notice's button), so a paste must not prompt again first.
+    /// The user asked for the permission explicitly (the sidebar indicator or
+    /// the notice's button), so a paste must not prompt again first.
     public mutating func notePromptRequestedByUser() {
         permission.markRequested()
     }
@@ -174,16 +175,6 @@ public enum AccessibilityNoticePolicy {
     /// The permission notice to show for the trust state the app is in.
     public static func permissionNotice(grantLooksStale: Bool) -> String {
         grantLooksStale ? pasteNeedsPermissionStaleGrant : pasteNeedsPermission
-    }
-
-    /// Whether the status bar carries the Accessibility item.
-    ///
-    /// The status bar is the persistent surface for a missing permission: it is
-    /// shown while the permission is missing and gone while it is granted. The
-    /// banner that announces the same thing is transient, so the two must not be
-    /// on screen together; the status-bar item takes over once the banner fades.
-    public static func showsStatusItem(trusted: Bool, permissionBannerVisible: Bool) -> Bool {
-        !trusted && !permissionBannerVisible
     }
 
     /// The notice to keep after the permission state was re-read.

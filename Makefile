@@ -52,7 +52,7 @@ TEST_APP_SOURCES := app/AppModel.swift app/EntryListView.swift app/EntryFileProm
                     app/SidebarTabView.swift app/SidebarTabRowView.swift app/TabContextMenuView.swift \
                     app/InspectorMetadataBlockView.swift app/InspectorPreviewPaneView.swift \
                     app/InspectorNotePaneView.swift app/InspectorDividerView.swift \
-                    app/ItemListView.swift app/StatusBarView.swift \
+                    app/ItemListView.swift \
                     app/TextEditSheetView.swift app/RichTextToolbarView.swift
 SYNC_SOURCES  := core/QtCompression.swift $(wildcard core/CopyQSync/Sources/CopyQSync/*.swift)
 

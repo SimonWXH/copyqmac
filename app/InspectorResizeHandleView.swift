@@ -5,6 +5,9 @@ import SwiftUI
 
 /// A drag handle pinned to the inspector column's leading edge.
 ///
+/// It draws the boundary hairline between the list column and the inspector,
+/// 1 pt at rest and the accent's 2 pt while hovered or dragged.
+///
 /// Dragging updates the rendered width immediately, clamped to the allowed
 /// range (240...560 pt) and the available container width, so the item list
 /// keeps at least 320 pt whenever the container allows it and the inspector
@@ -21,43 +24,55 @@ struct InspectorResizeHandle: View {
     let debouncer: ColumnWidthDebouncer<InspectorColumnLayout>
     let onCommit: @MainActor (Double) -> Void
 
+    @Environment(\.themeAccent) private var themeAccent
+    @State private var isHovering = false
+
+    private var isActive: Bool { isHovering || dragBase != nil }
+
     var body: some View {
-        Color.clear
-            .frame(width: 8)
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                if hovering {
-                    NSCursor.resizeLeftRight.set()
-                } else {
-                    NSCursor.arrow.set()
-                }
+        ZStack {
+            Color.clear
+            Rectangle()
+                .fill(isActive ? themeAccent.color : DesignTokens.Surface.separator)
+                .frame(width: isActive ? 2 : DesignTokens.Spacing.hairline)
+                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isActive)
+        }
+        .frame(width: DesignTokens.Spacing.medium)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering {
+                NSCursor.resizeLeftRight.set()
+            } else {
+                NSCursor.arrow.set()
             }
-            .gesture(
-                DragGesture(minimumDistance: 1)
-                    .onChanged { value in
-                        let base = dragBase ?? renderedWidth
-                        dragBase = base
-                        let proposed = InspectorColumnLayout.width(
-                            baseWidth: Double(base),
-                            translationX: value.translation.width,
-                            containerWidth: containerWidth
-                        )
-                        width = CGFloat(proposed)
-                        debouncer.handleWidthChange(
-                            measuredWidth: proposed,
-                            isVisible: isVisible,
-                            currentStoredWidth: storedWidth,
-                            containerWidth: containerWidth,
-                            onCommit: onCommit
-                        )
+        }
+        .gesture(
+            DragGesture(minimumDistance: 1)
+                .onChanged { value in
+                    let base = dragBase ?? renderedWidth
+                    dragBase = base
+                    let proposed = InspectorColumnLayout.width(
+                        baseWidth: Double(base),
+                        translationX: value.translation.width,
+                        containerWidth: containerWidth
+                    )
+                    width = CGFloat(proposed)
+                    debouncer.handleWidthChange(
+                        measuredWidth: proposed,
+                        isVisible: isVisible,
+                        currentStoredWidth: storedWidth,
+                        containerWidth: containerWidth,
+                        onCommit: onCommit
+                    )
+                }
+                .onEnded { _ in
+                    if !debouncer.hasPendingCommit {
+                        width = nil
                     }
-                    .onEnded { _ in
-                        if !debouncer.hasPendingCommit {
-                            width = nil
-                        }
-                        dragBase = nil
-                    }
-            )
-            .accessibilityLabel(Text("Resize Inspector"))
+                    dragBase = nil
+                }
+        )
+        .accessibilityLabel(Text("Resize Inspector"))
     }
 }

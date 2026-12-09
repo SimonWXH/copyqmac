@@ -49,8 +49,8 @@ per value the interface draws, removed when nothing uses it.
 | --- | --- | --- |
 | `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
-| `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
-| `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
+| `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `sidebarHeaderHeight` (32), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
+| `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `xLarge` 16, `xxLarge` 20 | The spacing scale |
 | `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
 | `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
 | `Motion` | `hoverDuration` 0.12, `pressDuration` 0.08, `panelToggleDuration` 0.18, `pressScale` 0.97 | Interaction timing |
@@ -180,32 +180,32 @@ uses Indigo hour's accents as the example.
 
 ## Window chrome
 
-The window is one continuous canvas: the sidebar's column runs from the
-window's top edge to its bottom edge, the way Mail and NetNewsWire present a
-sidebar, and the toolbar belongs to the detail column.
+The window is one canvas: a floating sidebar card at the leading edge, the list
+column beside it, and the inspector as a column of its own at the trailing
+edge.
 
-- **The sidebar is a column, not a floating panel.** macOS 26 presents a
-  sidebar as a glass panel inset 8 pt inside the window, its rounded top corner
-  sitting below the toolbar. This app's sidebar is the continuous kind: its
-  material reaches the window's top, bottom, and leading edges, and the traffic
-  lights sit over it; collapsing the column leaves nothing of the sidebar in the
-  window and hands the whole width to the detail column. `SidebarColumnChrome`
-  in `app/MainWindowController.swift` applies that presentation; its mechanism
-  is in [Architecture](architecture.md#ui-composition).
-- **The toolbar lays out over the detail column only.** The window's content
-  runs behind the title bar (`.fullSizeContentView`), and the toolbar's sidebar
-  tracking separator splits the title bar at the column boundary, so the window
-  title and the toolbar's controls never cross the sidebar. The system sidebar
-  toggle stays with the sidebar, at its trailing edge.
-- **One hairline marks the boundary.** It runs the window's full height at the
-  sidebar's trailing edge and meets the toolbar's bottom edge in line, with no
-  step, gap, or doubled line. It uses `separatorColor`, the hairline AppKit
-  draws between split panes and under a title bar, and it never takes a click.
-- **The status bar belongs to the detail column** and does not run under the
-  sidebar.
-- **Row geometry does not change.** The sidebar list keeps an 8 pt leading
-  inset, so rows and their 32 pt band sit where they did inside the old panel;
-  the material now fills the column behind them.
+- **The sidebar is a floating card.** It keeps an 8 pt leading and bottom
+  inset and a 10 pt corner radius, so it reads as a plate inside the window
+  rather than a column cut out of it. The header row starts at the window's top
+  edge and is 32 pt tall, so its 28x28 New Tab and collapse buttons centre on
+  the traffic lights' real centre, 16 pt below the top. Collapsing the card
+  hands the whole width to the detail column; a `SidebarResizeHandle` with a
+  2 pt accent indicator sits between the columns.
+- **The toolbar lays out over the list column only.** The window's content
+  runs behind the title bar (`.fullSizeContentView`), and the list column's
+  own 48 pt toolbar holds its two-line title block, the capsule filter field
+  with the scope picker, and the inspector toggle at its trailing edge. Nothing
+  of the toolbar crosses the sidebar card or the inspector.
+- **The inspector is a full-height column.** It starts at the window's top
+  edge, so its metadata block needs no toolbar above it, and an
+  `InspectorResizeHandle` draws the permanent 1 pt separator between it and the
+  list column, 2 pt in the accent while hovered or dragged.
+- **The list column owns the notice strip.** A translucent capsule floats at
+  the bottom centre of the list column: the backup export's progress while a
+  backup runs, or the last failure with its dismiss control until the user
+  dismisses it. When both are present the failure wins.
+- **The old chrome is gone.** There is no continuous full-height sidebar
+  column, no sidebar boundary hairline, and no bottom status bar.
 
 ## Sidebar
 
@@ -216,9 +216,8 @@ because the only meaningful partition would be sync state and reordering must
 not change sync settings.
 
 - **Structure.** A SwiftUI `List(selection:)` with `.listStyle(.sidebar)`: the
-  system draws the selection highlight, keyboard navigation, scrolling, and the
-  reorder gap indicator. Rows are custom `Label`-style content inside that list,
-  not a custom list.
+  system draws keyboard navigation, scrolling, and the reorder gap indicator.
+  Rows are custom `Label`-style content inside that list, not a custom list.
 - **Row metrics.** Row content measures 24 pt: icon slot 16x16 pt holding a
   12 pt regular symbol in the accent colour, switching to the label colour
   while its row is selected; 8 pt between icon and name; name at 13 pt in
@@ -227,8 +226,15 @@ not change sync settings.
   horizontal padding. The app never fixes the row height: on macOS 26 the
   `.sidebar` list draws that content in a 32 pt band at `.controlSize(.regular)`,
   and that system band is the shipped row height.
-- **Selection.** The system's full-row rounded highlight (about 6 pt radius,
-  4 pt inset). The selected row does not also bold its label.
+- **Selection.** The row paints its own accent pill (8 pt radius) as a
+  two-stop gradient. For `.system` both appearances use the resolved macOS
+  accent: the accent itself to the accent lightened 30% toward white, at 28% to
+  24% in dark mode and 20% to 16% mixed over white in light mode. A named
+  palette uses its `grad-start` to `grad-end` stops at 28% to 24% in dark mode
+  and 18% to 15% over white in light mode. The list's native selection band is
+  turned off (`selectionHighlightStyle == .none`), so the pill is the only
+  selection fill. The selected row bolds its name and switches its icon to the
+  label colour.
 - **Long names.** `.lineLimit(1)` with `.truncationMode(.tail)` plus
   `.help(tab.name)` for the full name; the count keeps its trailing position
   (`.fixedSize()` on the count, layout priority on the name).

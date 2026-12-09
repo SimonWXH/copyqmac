@@ -21,7 +21,7 @@ func registerColumnWidthTests() {
             changed: 250,
             belowMin: 120,
             aboveMax: 500,
-            clampedAboveMax: 260,
+            clampedAboveMax: 300,
             containerWidth: 0
         )
         exerciseColumnWidthDraft(

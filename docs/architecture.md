@@ -778,8 +778,9 @@ has to reach.
 colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
 text styles, and motion constants, plus the
 `FontPreference.nsFont` and `chosenFont` resolution the [Fonts](#fonts) rules
-describe and the `HoverButtonStyle` the custom buttons apply as `.hover` for a
-single shared hover and pressed style. It lives in `app/`, not `core/`,
+describe and the `HoverButtonStyle` and `PushButtonStyle` the custom buttons
+apply as `.hover` and `.push` for a single shared hover and pressed style. It
+lives in `app/`, not `core/`,
 because resolving a colour or a font needs AppKit. The set is not an inventory
 of candidates: it holds the values call sites use, one entry per value, so a
 value only one surface draws may stay a literal until a second surface needs
@@ -848,11 +849,11 @@ closes the window. Two coherence rules keep the other combinations honest:
 - **A delivery that does not arrive keeps the window and the focus.** When the
   item did not arrive, the focus step and the close step are skipped, so the
   window stays on screen with the banner that explains why. Without
-  Accessibility trust the item is only copied; when that permission banner
-  fades, the Accessibility item in the status bar carries the reminder until
-  the app is trusted. An app that refused to activate is a genuine failure: it
-  is logged and its reason stays in the status bar (`reportFailure`,
-  `NoticeStatusPolicy`) until the user dismisses it. The plan also leaves the
+  Accessibility trust the item is only copied; the sidebar's Accessibility
+  indicator stays orange until the app is trusted. An app that refused to
+  activate is a genuine failure: it is logged and its reason stays in the list
+  column's notice strip (`reportFailure`, `NoticeStatusPolicy`) until the user
+  dismisses it. The plan also leaves the
   close step out when there is no previous app to deliver to at all: the copy
   has already happened, so the window shows the copy-only hint instead, and
   that hint is not kept as a failure. A manual ⌘V still works.
@@ -990,8 +991,8 @@ toggle falls back to the state macOS actually reports; the app remembers which
 direction failed, so a refresh retires that failure only when macOS reports the
 requested state (enabled after a failed enable, disabled after a failed
 disable). The close control on the banner clears the failure reason with it; the
-banner's own timeout only retires the banner, and the status-bar record of the
-failure stays until it is dismissed. A launch
+banner's own timeout only retires the banner, and the notice strip's record of
+the failure stays until it is dismissed. A launch
 that macOS starts as a login item stays in the menu bar instead of opening the
 main window; a manual launch still opens it. The two are told apart by
 `keyAEPropData == keyAELaunchedAsLogInItem` on the launch Apple event
@@ -1012,10 +1013,9 @@ paste-back attempt while the process is untrusted calls
 `AXIsProcessTrustedWithOptions` with `prompt: true` (`AccessibilityPermission`
 decides when: the first untrusted attempt, never while already trusted, and
 re-armed after a trusted check so a later revocation can ask once more). The
-status-bar Accessibility item does both halves of the same job:
-it requests the dialog and opens the pane. It is shown only while the permission
-is missing and only once the banner that announces it has faded, so the same
-explanation is never on screen twice (`AccessibilityNoticePolicy.showsStatusItem`).
+sidebar's Accessibility indicator does both halves of the same job: it requests
+the dialog and opens the pane. It is orange while the permission is missing and
+green once the app is trusted.
 The trust state is re-read whenever the window becomes key, on application
 activation, and at each paste; a notice about the missing permission disappears
 on its own once the app is trusted (`AccessibilityNoticePolicy`); other notices
@@ -1043,8 +1043,9 @@ running the binary inside the bundle is not a way to check the paste path. Under
 ad-hoc signing, the grant follows the ad-hoc code signature, so a rebuild
 invalidates it even though the System Settings toggle still looks on. Switching that old entry off and on
 again does not transfer the grant; selecting `CopyQmac`, removing it with
-**−**, adding `CopyQmac.app` back with **+** (the app's own status-bar
-Accessibility item registers the current binary), and returning to the app does.
+**−**, adding `CopyQmac.app` back with **+** (the app's own sidebar
+Accessibility indicator registers the current binary), and returning to the app
+does.
 The orange banner explains the remove-and-add step for builds whose signature
 changed and links to the pane.
 
@@ -1088,19 +1089,19 @@ never switches tabs out from under text being edited.
 
 ## UI composition
 
-- `MainWindowController` owns a standard titled `NSWindow`: a normal title bar
-  with the traffic lights where macOS puts them, an opaque content area, and a
-  frame the user can drag to resize. The style mask also carries
-  `.fullSizeContentView`, because that is what lets the sidebar column's
-  material reach the window's top edge: the split view then covers the title bar
-  area, the toolbar lays out over the detail column instead of crossing the
-  window above the sidebar, and the traffic lights sit over the sidebar's
-  material. The visual contract for that column is in
+- `MainWindowController` owns a titled `NSWindow` with an opaque content area and
+  a frame the user can drag to resize. The style mask also carries
+  `.fullSizeContentView`, and `WindowChromeConfigurator` sets
+  `titlebarAppearsTransparent = true` and `titleVisibility = .hidden` when the
+  hosting view attaches, because that is what lets the floating sidebar card's
+  header row start at the window's top edge, level with the traffic lights,
+  while the toolbar lays out over the detail column instead of crossing the
+  window above the sidebar. The visual contract for that card is in
   [Design](design.md#window-chrome). The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
-  status bar never show the desktop through them; the Liquid Glass surfaces are
-  accents inside the window (the notice banner and the inspector note pane use
-  an opaque content surface), not
+  notice strip never show the desktop through them; the Liquid Glass surfaces
+  are accents inside the window (the notice banner and the inspector note pane
+  use an opaque content surface), not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
@@ -1108,8 +1109,11 @@ never switches tabs out from under text being edited.
   (`NoticeBannerView`) floats over the top of the item list, below the toolbar:
   it never pushes it down, never covers it, and never takes focus. Over the list
   it also never contributes height; the empty list has no scroll view to
-  overlay, so there the banner sits above the empty-state content instead. It is
-  built in AppKit for one reason:
+  overlay, so there the banner sits above the empty-state content instead. The
+  same list column owns the notice strip at its bottom edge: the backup
+  export's progress while it runs, or the last failure with its dismiss
+  control until the user dismisses it, with the failure winning when both are
+  present. The banner is built in AppKit for one reason:
   `hitTest(_:)` returns nothing for the whole plate and only the banner's
   own buttons for their rects, so clicks and double clicks on the rows underneath
   reach the list while the message is up. It fades out after a few seconds
@@ -1122,28 +1126,29 @@ never switches tabs out from under text being edited.
   (`constrainFrameRect(_:to:)`) instead of reopening out of reach; a window that
   has never been placed is centred. Closing the window hides it and leaves the
   app running in the menu bar.
-- The window's sidebar arrangement is built on `NavigationSplitView`:
-  the system-provided toolbar sidebar toggle and a `View > Toggle Sidebar` menu
+- The main window's shell is `LayoutBView`, a plain `HStack`: a floating
+  sidebar card at the leading edge, a `SidebarResizeHandle` between the
+  columns, the detail column beside it, and the inspector as a full-height
+  trailing column behind an `InspectorResizeHandle` that draws the permanent
+  1pt separator line (2pt in the accent while hovered or dragged). A
+  `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
-  shortcuts). A left sidebar (default 200pt, adjustable 160...260pt via
-  `.navigationSplitViewColumnWidth`) shows the tab list with each tab's icon and
-  count plus drag-and-drop tab reordering. `SidebarColumnChrome` keeps that
-  column reading as one continuous surface: AppKit presents a sidebar column as
-  an `NSGlassEffectView` inset inside the window, so the chrome lifts the
-  column's content out of the panel, hides the panel, and adds
-  `SidebarBoundaryDivider`, a `separatorColor` hairline that draws through its
-  layer and takes no clicks, down the split item's full height. It runs on every
-  split-view resize, which is where the toggle's animation and a dragged edge
-  land, and, while the chrome is not installed, on the window's own update; both
-  steps are idempotent and best effort, so a future AppKit that stops presenting
-  the column in a glass panel is left untouched. The native `.toolbar` hosts the
-  `+` New Tab button, the `.searchable` filter field, the scope picker (Current
-  tab / All tabs), and the inspector toggle button (Cmd-Opt-I; animated on
-  pointer clicks, instant on keyboard shortcuts). A centre column displays the
-  item list at full available height with responsive primary text wrapping up to
-  the configurable per-item line limit (`Preferences.itemListMaxLines`, default
-  3, range 1...20; tail ellipsis beyond); and a trailing `.inspector(isPresented:)`
-  column (default 280pt, range 240...560pt via `.inspectorColumnWidth`) provides
+  shortcuts) collapses the card and `View > Toggle Inspector` (Cmd-Opt-I) hides
+  the inspector. The sidebar (default 200pt, adjustable 160...300pt) keeps an
+  8pt leading and bottom inset around its card. Its header row starts at the
+  window's top edge and is 32pt tall, so the 28x28 New Tab and collapse buttons
+  centre on the traffic lights' real centre, 16pt below the top. Below the
+  header, the tab list shows each tab's icon and count plus drag-and-drop tab
+  reordering; the list turns off the system's own selection band
+  (`selectionHighlightStyle == .none`) because each row draws the prototype's
+  translucent accent pill itself. The detail column's own 48pt toolbar holds
+  the two-line title block, the capsule filter field with the scope picker
+  (Current tab / All tabs), and the inspector toggle button. A centre column
+  displays the item list at full available height with responsive primary text
+  wrapping up to the configurable per-item line limit
+  (`Preferences.itemListMaxLines`, default 3, range 1...20; tail ellipsis
+  beyond); and the trailing inspector column (default 280pt, range 240...560pt)
+  starts at the window's top edge and provides
   a top metadata block (flavour tag, line count, byte size, timestamp) and
   preview/note panes sharing the remaining height across a 7pt horizontal drag
   divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during drag,
@@ -1366,7 +1371,7 @@ Some displayed text is assembled by `core/` rather than looked up: failure
 records, sync diagnostics, relocation errors, and launch-at-login reasons built
 from typed errors, file names, and counts. `Localization.runtimeMessage` is the
 display boundary for those; it translates the framing prose while keeping a file
-name or a system error string verbatim. The status-bar record, each notice-banner
+name or a system error string verbatim. The notice strip's record, each notice-banner
 clause (translated one at a time, so a record made of several clauses still
 renders), the launch-at-login reason, and the text editor sheet's save-failure
 notice - which the sheet keeps unresolved in its state, so a language switch made
@@ -1393,7 +1398,7 @@ the system locale, so a German system locale does not put German month names
 into an English window.
 
 Localized in this build: the menu bar, the status item and its menu, the
-in-window status bar, the preferences window, the confirmation, report,
+list column's notice strip, the preferences window, the confirmation, report,
 compare, and help dialogs, the file panels, the notice banner's message
 controls, the main window's own content (the toolbar search field, the empty
 states, the entry-row help and content-kind badge, the row and tab context

@@ -761,7 +761,7 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("system sidebar toggle is in the toolbar and toggles sidebar visibility") {
+    TestRunner.add("Layout B sidebar toggles via View menu notification") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .layoutB)
@@ -769,32 +769,14 @@ func registerWindowLayoutTests() {
                 harness.settle(0.4)
 
                 expect(!harness.isSidebarCollapsed, "the sidebar starts expanded")
-                expectEqual(
-                    harness.sidebarToggleToolbarItems.count,
-                    0,
-                    "custom SidebarToggleButton is removed from the toolbar"
-                )
-                guard let toggleItem = harness.automaticSidebarToggleItem,
-                      let splitController = harness.sidebarSplitViewController
-                else {
-                    TestRunner.fail("could not find the system-provided sidebar toggle toolbar item or split controller")
-                    return
-                }
-                _ = toggleItem
 
-                expect(
-                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil),
-                    "the system sidebar toggle action dispatches"
-                )
+                NotificationCenter.default.post(name: .copyQmacToggleSidebar, object: nil)
                 harness.settle(0.4)
-                expect(harness.isSidebarCollapsed, "triggering the system sidebar toggle collapses the sidebar")
+                expect(harness.isSidebarCollapsed, "first toggle collapses the sidebar")
 
-                expect(
-                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil),
-                    "the system sidebar toggle action dispatches again"
-                )
+                NotificationCenter.default.post(name: .copyQmacToggleSidebar, object: nil)
                 harness.settle(0.4)
-                expect(!harness.isSidebarCollapsed, "triggering the system sidebar toggle expands the sidebar")
+                expect(!harness.isSidebarCollapsed, "second toggle expands the sidebar")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -804,7 +786,7 @@ func registerWindowLayoutTests() {
     TestRunner.add("Layout B renders the sidebar column at the stored width on first layout") {
         MainActor.assumeIsolated {
             do {
-                for stored in [160.0, 200.0, 240.0, 260.0] {
+                for stored in [160.0, 200.0, 240.0, 300.0] {
                     let harness = try LayoutBWindowHarness(root: .layoutB, sidebarWidth: stored)
                     defer { harness.close() }
                     harness.settle(0.4)
@@ -824,17 +806,17 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("Layout B toolbar hosts New Tab, Scope Picker, and Inspector Toggle") {
+    TestRunner.add("Layout B shell hosts sidebar, capsule search field, and inspector without legacy NSToolbar") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .layoutB)
                 defer { harness.close() }
                 harness.settle(0.4)
 
-                let ids = Set(harness.toolbarItems.map(\.itemIdentifier.rawValue))
-                expect(ids.contains { $0.contains("NewTabButton") }, "toolbar includes New Tab button")
-                expect(ids.contains { $0.contains("ScopePicker") }, "toolbar includes Scope Picker")
-                expect(ids.contains { $0.contains("InspectorToggleButton") }, "toolbar includes Inspector Toggle button")
+                expectNotNil(harness.sidebarTable, "sidebar flat list is rendered")
+                expectNotNil(harness.capsuleSearchField, "toolbar includes capsule search text field")
+                expectNotNil(harness.divider, "inspector split divider is rendered")
+                expectEqual(harness.toolbarItems.count, 0, "legacy NSToolbar is removed in favor of custom main toolbar")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -910,201 +892,162 @@ func registerWindowLayoutTests() {
         }
     }
 
-    // MARK: - Window chrome: a full-height sidebar column
+    // MARK: - Window chrome: floating sidebar card
 
-    TestRunner.add("the sidebar column runs from the window's top edge to its bottom edge") {
+    TestRunner.add("MainWindowView configures transparent titlebar and full-size content view") {
         MainActor.assumeIsolated {
             do {
-                let harness = try MainWindowChromeHarness()
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
                 defer { harness.close() }
-
-                guard let content = harness.window.contentView,
-                      let pane = harness.sidebarPane,
-                      let column = harness.sidebarColumn,
-                      harness.isSidebarFullHeight
-                else {
-                    TestRunner.fail("the app's window did not install a full-height sidebar column")
-                    return
-                }
+                harness.settle(0.4)
 
                 expect(
                     harness.window.styleMask.contains(.fullSizeContentView),
-                    "the window's content runs behind the title bar so the column can reach the top edge"
+                    "the window's content runs behind the title bar for the floating sidebar shell"
                 )
-                let paneFrame = pane.convert(pane.bounds, to: nil)
-                expectEqual(Double(paneFrame.minY), 0, accuracy: 0.5, "the sidebar column starts at the window's bottom edge")
-                expectEqual(
-                    Double(paneFrame.maxY),
-                    Double(content.bounds.height),
-                    accuracy: 0.5,
-                    "the sidebar column reaches the window's top edge"
-                )
-                expectEqual(Double(column.frame.height), Double(pane.bounds.height), accuracy: 0.5)
-                expectEqual(Double(column.frame.minY), 0, accuracy: 0.5, "the column's content fills the split item")
                 expect(
-                    harness.glassPanels.allSatisfy(\.isHidden),
-                    "the floating panel AppKit wraps the sidebar in is out of the way"
+                    harness.window.titlebarAppearsTransparent,
+                    "the titlebar appears transparent for the floating sidebar shell"
                 )
-            } catch {
-                TestRunner.fail("threw \(error)")
-            }
-        }
-    }
-
-    TestRunner.add("one hairline marks the sidebar boundary over the window's full height") {
-        MainActor.assumeIsolated {
-            do {
-                let harness = try MainWindowChromeHarness()
-                defer { harness.close() }
-
-                guard let pane = harness.sidebarPane,
-                      let divider = harness.sidebarDivider,
-                      let content = harness.window.contentView
-                else {
-                    TestRunner.fail("the app's window did not draw a boundary hairline")
-                    return
-                }
-                let frame = divider.convert(divider.bounds, to: nil)
-                expectEqual(Double(frame.minY), 0, accuracy: 0.5, "the hairline starts at the window's bottom edge")
                 expectEqual(
-                    Double(frame.maxY),
-                    Double(content.bounds.height),
-                    accuracy: 0.5,
-                    "the hairline continues to the window's top edge, in line with the toolbar's bottom edge"
+                    harness.window.titleVisibility,
+                    .hidden,
+                    "the system title text is hidden so the custom two-line toolbar title owns the header"
                 )
-                expectEqual(Double(frame.width), Double(SidebarColumnChrome.dividerWidth), accuracy: 0.5)
-                expectEqual(Double(frame.minX), Double(pane.convert(pane.bounds, to: nil).maxX) - 1, accuracy: 0.5)
-                expect(divider.hitTest(NSPoint(x: 0.5, y: 0.5)) == nil, "the hairline never takes a click")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
         }
     }
 
-    TestRunner.add("the toolbar lays out over the detail column, not over the sidebar") {
+    TestRunner.add("floating sidebar card is inset from the window's leading edge and its header sits on the traffic lights' line") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
                 defer { harness.close() }
                 harness.settle(0.3)
 
-                guard let pane = harness.sidebarPane else {
-                    TestRunner.fail("the window did not lay out a sidebar column")
+                guard let table = harness.sidebarTable,
+                      let closeButton = harness.window.standardWindowButton(.closeButton)
+                else {
+                    TestRunner.fail("the window did not lay out a sidebar table and its traffic lights")
                     return
                 }
-                let boundary = pane.convert(pane.bounds, to: nil).maxX
-                var detailItems: [String] = []
-                for item in harness.toolbarItems where !harness.isSidebarChromeToolbarItem(item) {
-                    guard let view = harness.contentView(ofToolbarItem: item) else { continue }
-                    let frame = view.convert(view.bounds, to: nil)
-                    detailItems.append(item.itemIdentifier.rawValue)
-                    expect(
-                        frame.minX >= boundary - 0.5,
-                        "\(item.itemIdentifier.rawValue) starts at \(frame.minX), left of the sidebar boundary \(boundary)"
+                let tableFrame = table.convert(table.bounds, to: nil)
+                expect(tableFrame.minX >= 7.5, "the floating sidebar card is inset at least 8 pt from the window's leading edge (got \(tableFrame.minX))")
+
+                // The header row above the list is what holds the two 28pt
+                // buttons. Its centre has to land on the traffic lights' real
+                // centre, which AppKit places 16pt below the window's top edge.
+                let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
+                let headerCentre = tableFrame.maxY + DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
+                expectEqual(
+                    headerCentre,
+                    closeFrame.midY,
+                    accuracy: 1.0,
+                    "the sidebar header's centre (\(headerCentre)) sits on the traffic lights' centre (\(closeFrame.midY))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the sidebar list draws no native selection band beneath its own selection pill") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let table = harness.sidebarTable else {
+                    TestRunner.fail("the window did not lay out a sidebar table")
+                    return
+                }
+                _ = harness.clickSidebarRow(at: 1)
+                harness.settle(0.3)
+                expectEqual(table.selectedRow, 1, "the click selects the second tab's row")
+                expectEqual(
+                    table.selectionHighlightStyle,
+                    .none,
+                    "the sidebar list leaves the selection band to the row's own pill"
+                )
+                table.enumerateAvailableRowViews { rowView, _ in
+                    expectEqual(
+                        rowView.selectionHighlightStyle,
+                        .none,
+                        "every realized sidebar row leaves the selection band to the row's own pill"
                     )
                 }
-                expect(detailItems.count >= 3, "the toolbar's controls were measured, not skipped")
-                expect(
-                    detailItems.contains { $0.contains("search") },
-                    "the filter field belongs to the detail column"
-                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
         }
     }
 
-    TestRunner.add("the boundary hairline follows the window's appearance") {
-        MainActor.assumeIsolated {
-            let divider = SidebarBoundaryDivider(frame: NSRect(x: 0, y: 0, width: 1, height: 100))
-            let window = KeyableWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 200, height: 200),
-                styleMask: [.titled],
-                backing: .buffered,
-                defer: false
-            )
-            window.isReleasedWhenClosed = false
-            let container = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
-            window.contentView = container
-            container.addSubview(divider)
-
-            divider.appearance = NSAppearance(named: .darkAqua)
-            divider.displayIfNeeded()
-            let dark = divider.layer?.backgroundColor?.components ?? []
-
-            divider.appearance = NSAppearance(named: .aqua)
-            divider.displayIfNeeded()
-            let light = divider.layer?.backgroundColor?.components ?? []
-
-            expectEqual(dark.count, 4, "the hairline is drawn as a resolved colour")
-            expectEqual(light.count, 4)
-            if dark.count == 4, light.count == 4 {
-                expect(dark[0] > 0.5, "the hairline is light in the dark appearance")
-                expect(light[0] < 0.5, "the hairline is dark in the light appearance")
-                expectEqual(Double(dark[3]), 0.098, accuracy: 0.01, "the hairline stays a subtle separator")
-                expectEqual(Double(light[3]), 0.098, accuracy: 0.01)
-            }
-            window.contentView = nil
-        }
-    }
-
-    TestRunner.add("collapsing the sidebar hands the whole window to the detail column and expanding it brings the column back") {
+    TestRunner.add("selected sidebar tab row renders a distinct selection pill for system and curated palettes") {
         MainActor.assumeIsolated {
             do {
-                let harness = try MainWindowChromeHarness()
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
                 defer { harness.close() }
-                guard let splitController = harness.sidebarSplitViewController,
-                      let column = harness.sidebarColumn
-                else {
-                    TestRunner.fail("the app's window did not install a full-height sidebar column")
-                    return
+                let firstTab = try unwrap(harness.model.tabs.first)
+
+                @MainActor
+                func rowPixels(selected: Bool, palette: ThemePaletteID) -> [UInt8]? {
+                    harness.model.selectTab(selected ? firstTab.id : harness.secondTab.id)
+                    let row = SidebarTabRow(model: harness.model, tab: firstTab)
+                        .frame(width: 200, height: 32)
+                        .themeAccent(paletteID: palette, colorScheme: .light, increaseContrast: false)
+                    let renderer = ImageRenderer(content: row)
+                    renderer.scale = 2
+                    return renderer.cgImage.flatMap(pixelBytes(of:))
                 }
 
-                expect(
-                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil)
-                )
-                harness.settle(0.4)
-                expect(harness.isSidebarCollapsed, "the sidebar is collapsed")
-                expect(
-                    column.isHiddenOrHasHiddenAncestor,
-                    "the collapsed column leaves nothing of the sidebar in the window"
-                )
-
-                expect(
-                    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: splitController, from: nil)
-                )
-                harness.settle(0.4)
-                expect(!harness.isSidebarCollapsed, "the sidebar is expanded again")
-                expect(harness.isSidebarFullHeight, "the expanded column runs the window's full height again")
-                expect(harness.sidebarDivider != nil, "the boundary hairline is back with the column")
+                for palette in [ThemePaletteID.system, .indigoHour] {
+                    let selected = try unwrap(rowPixels(selected: true, palette: palette))
+                    let unselected = try unwrap(rowPixels(selected: false, palette: palette))
+                    expect(
+                        selected != unselected,
+                        "selected row must render a distinct pill for palette \(palette.rawValue)"
+                    )
+                }
             } catch {
                 TestRunner.fail("threw \(error)")
             }
         }
     }
 
-    TestRunner.add("the column is whole again when AppKit shows the floating panel after it was installed") {
+    TestRunner.add("list feedback strip shows persistent failure notice after banner dismisses until dismissFailureNotice clears it") {
         MainActor.assumeIsolated {
             do {
-                let harness = try MainWindowChromeHarness()
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 620))
                 defer { harness.close() }
-                guard let panel = harness.glassPanels.first,
-                      let column = harness.sidebarColumn
-                else {
-                    TestRunner.fail("the app's window did not install a full-height sidebar column")
-                    return
+                harness.settle(0.3)
+
+                func snapshotBytes() -> [UInt8]? {
+                    guard let contentView = harness.window.contentView,
+                          let rep = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds)
+                    else {
+                        return nil
+                    }
+                    contentView.cacheDisplay(in: contentView.bounds, to: rep)
+                    return rep.cgImage.flatMap(pixelBytes(of:))
                 }
 
-                // AppKit can present the panel again for a column SwiftUI
-                // rebuilds in place, and by then the panel no longer holds the
-                // column's content.
-                panel.isHidden = false
-                harness.resize(to: NSSize(width: 960, height: 720))
+                let baseline = try unwrap(snapshotBytes())
+                harness.model.reportFailure("Backup failed: disk is full")
+                harness.model.dismissNotice()
+                harness.settle(0.3)
 
-                expect(panel.isHidden, "the panel is hidden again")
-                expect(harness.sidebarColumn === column, "the already adopted column is the one on screen")
-                expect(harness.isSidebarFullHeight, "the column still runs the window's full height")
-                expect(harness.sidebarDivider != nil, "the boundary hairline is still there")
+                expect(harness.model.showsFailureStatusItem, "failure notice persists after banner is dismissed")
+                let withFailure = try unwrap(snapshotBytes())
+                expect(withFailure != baseline, "list feedback strip renders the persistent failure notice")
+
+                harness.model.dismissFailureNotice()
+                harness.settle(0.3)
+                expect(!harness.model.showsFailureStatusItem, "dismissFailureNotice clears the failure status")
+                let afterDismiss = try unwrap(snapshotBytes())
+                expectEqual(afterDismiss, baseline, "dismissing failure notice removes the feedback strip")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1342,11 +1285,17 @@ private final class LayoutBWindowHarness {
             hosting = NSHostingView(rootView: AnyView(LayoutBRoot(model: model)))
         }
         hosting.frame = NSRect(origin: .zero, size: size)
+        // The main window root has to earn the full-size content view from the
+        // shipped WindowChromeConfigurator, so its window starts without it. The
+        // Layout B root is hosted on its own, so the harness supplies what that
+        // configurator would have done.
+        var styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+        if root == .layoutB {
+            styleMask.insert(.fullSizeContentView)
+        }
         window = KeyableWindow(
             contentRect: NSRect(origin: .zero, size: size),
-            // The app's window runs the content behind the title bar, which is
-            // what lets the sidebar column reach the window's top edge.
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
@@ -1383,23 +1332,6 @@ private final class LayoutBWindowHarness {
         hosting.layoutSubtreeIfNeeded()
     }
 
-    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
-
-    /// The system sidebar toggle and the tracking separator are the sidebar's
-    /// own toolbar chrome; everything else belongs to the detail column.
-    func isSidebarChromeToolbarItem(_ item: NSToolbarItem) -> Bool {
-        let identifier = item.itemIdentifier.rawValue
-        return identifier.range(of: "toggleSidebar", options: .caseInsensitive) != nil
-            || identifier.contains("splitViewSeparator")
-    }
-
-    /// The view a toolbar item lays its content out in, including a search
-    /// item, whose view is its search field.
-    func contentView(ofToolbarItem item: NSToolbarItem) -> NSView? {
-        if let view = item.view { return view }
-        return (item as? NSSearchToolbarItem)?.searchField
-    }
-
     /// Every item in the window's toolbar, including the subitems of item
     /// groups, counted once each.
     var toolbarItems: [NSToolbarItem] {
@@ -1415,47 +1347,30 @@ private final class LayoutBWindowHarness {
         return items
     }
 
-    var sidebarToggleToolbarItems: [NSToolbarItem] {
-        toolbarItems.filter { $0.itemIdentifier.rawValue == "SidebarToggleButton" }
-    }
-
-    /// The automatic sidebar toggle SwiftUI inserts unless the view removes it.
-    /// AppKit names its item `NSToolbarToggleSidebarItem`, while the item a
-    /// `NavigationSplitView` inserts carries a framework-scoped identifier that
-    /// still ends in `toggleSidebar`, so match both spellings case-insensitively.
-    var automaticSidebarToggleItem: NSToolbarItem? {
-        toolbarItems.first {
-            $0.itemIdentifier.rawValue.range(of: "toggleSidebar", options: .caseInsensitive) != nil
-        }
-    }
-
     var divider: InspectorDividerNSView? { Self.firstDivider(in: hosting) }
 
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
 
     var sidebarTable: NSTableView? { Self.firstTableView(in: hosting) }
 
-    /// Whether the split item that hosts the sidebar is collapsed. The split
-    /// item reports the `NavigationSplitView` state directly, while
-    /// The rendered width of the Layout B sidebar content, measured through the
-    /// AppKit split view that backs NavigationSplitView. The sidebar is the
-    /// first split item. NavigationSplitView insets its content behind a glass
-    /// effect border, so the content width is the pane width minus that inset
-    /// on both sides; the inset is derived from the live view tree.
     var renderedSidebarWidth: CGFloat? {
-        guard let contentView = window.contentView,
-              let splitView = Self.firstSplitView(in: contentView),
-              let pane = splitView.arrangedSubviews.first
-        else { return nil }
-        func firstInsetX(_ view: NSView) -> CGFloat? {
+        sidebarTable?.enclosingScrollView?.frame.width
+    }
+
+    /// The capsule filter field, identified by the placeholder it asks for
+    /// rather than by being any text field in the window.
+    var capsuleSearchField: NSTextField? {
+        let placeholder = Localization.string(.filterItemsPlaceholder, language: model.preferences.language)
+        func firstMatching(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.placeholderString == placeholder {
+                return field
+            }
             for subview in view.subviews {
-                if subview.frame.origin.x > 0.5 { return subview.frame.origin.x }
-                if let found = firstInsetX(subview) { return found }
+                if let found = firstMatching(in: subview) { return found }
             }
             return nil
         }
-        guard let inset = firstInsetX(pane) else { return pane.frame.width }
-        return pane.frame.width - inset
+        return firstMatching(in: hosting)
     }
 
     /// The rendered width of the Layout B inspector column, measured via the
@@ -1464,17 +1379,8 @@ private final class LayoutBWindowHarness {
         divider?.frame.width
     }
 
-    /// `NSSplitView.isSubviewCollapsed` stays false until the collapse animation
-    /// completes, which an unshown window never does.
-    var sidebarSplitViewController: NSSplitViewController? {
-        guard let contentView = window.contentView,
-              let splitView = Self.firstSplitView(in: contentView)
-        else { return nil }
-        return Self.splitViewController(for: splitView)
-    }
-
     var isSidebarCollapsed: Bool {
-        sidebarSplitViewController?.splitViewItems.first?.isCollapsed ?? false
+        sidebarTable == nil
     }
 
     var isInspectorCollapsed: Bool {
@@ -1490,17 +1396,6 @@ private final class LayoutBWindowHarness {
             current = view.superview
         }
         return dividerView.visibleRect.isEmpty
-    }
-
-    @discardableResult
-    func clickSidebarToggle() -> Bool {
-        guard let view = sidebarToggleToolbarItems.first?.view,
-              let events = click(on: view)
-        else { return false }
-        window.sendEvent(events.down)
-        window.sendEvent(events.up)
-        settle(0.3)
-        return true
     }
 
     @discardableResult
@@ -1636,14 +1531,6 @@ private final class LayoutBWindowHarness {
         return nil
     }
 
-    private static func firstSplitView(in view: NSView) -> NSSplitView? {
-        if let splitView = view as? NSSplitView { return splitView }
-        for subview in view.subviews {
-            if let found = firstSplitView(in: subview) { return found }
-        }
-        return nil
-    }
-
     private static func firstTableView(in view: NSView) -> NSTableView? {
         if let table = view as? NSTableView, !(table is EntryTableView) { return table }
         for subview in view.subviews {
@@ -1658,111 +1545,6 @@ private final class LayoutBWindowHarness {
         }
         for subview in view.subviews {
             if let found = firstEditableTextView(in: subview) { return found }
-        }
-        return nil
-    }
-}
-
-// MARK: - Main window chrome harness
-
-/// The shipped main window controller over an in-memory store, so a test sees
-/// the chrome the window installs itself instead of one the harness applies.
-@MainActor
-private final class MainWindowChromeHarness {
-    let model: AppModel
-    let controller: MainWindowController
-    let window: NSWindow
-
-    init(size: NSSize = NSSize(width: 900, height: 700)) throws {
-        _ = NSApplication.shared
-        let store = try ClipboardStore(inMemory: true)
-        let history = ClipboardHistory(store: store)
-        _ = try history.record([Fixtures.text("main window chrome sample")])
-        model = AppModel(history: history)
-        model.bootstrap()
-        let controller = MainWindowController(
-            model: model,
-            tracker: FrontmostAppTracker(),
-            activationPolicy: ActivationPolicyController(applyPolicy: { _ in })
-        )
-        self.controller = controller
-        guard let window = NSApp.windows.first(where: { $0.delegate === controller }) else {
-            throw UnwrapFailure()
-        }
-        self.window = window
-        window.setContentSize(size)
-        window.makeKeyAndOrderFront(nil)
-        settle(0.6)
-    }
-
-    /// Runs the window's own update cycle, which is what installs the chrome.
-    func settle(_ seconds: TimeInterval) {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
-            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        window.contentView?.layoutSubtreeIfNeeded()
-    }
-
-    func resize(to size: NSSize) {
-        window.setContentSize(size)
-        settle(0.4)
-    }
-
-    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
-
-    var sidebarColumn: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.columnIdentifier }
-    }
-
-    var sidebarDivider: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.dividerIdentifier }
-    }
-
-    var glassPanels: [NSGlassEffectView] {
-        sidebarPane?.subviews.compactMap { $0 as? NSGlassEffectView } ?? []
-    }
-
-    var isSidebarFullHeight: Bool {
-        guard let content = window.contentView,
-              let pane = sidebarPane,
-              !pane.isHidden,
-              let column = sidebarColumn
-        else { return false }
-        let paneFrame = pane.convert(pane.bounds, to: nil)
-        return abs(paneFrame.minY) < 0.5
-            && abs(paneFrame.maxY - content.bounds.height) < 0.5
-            && abs(column.frame.height - pane.bounds.height) < 0.5
-    }
-
-    var sidebarSplitViewController: NSSplitViewController? {
-        guard let contentView = window.contentView,
-              let splitView = Self.firstSplitView(in: contentView)
-        else { return nil }
-        return Self.splitViewController(for: splitView)
-    }
-
-    var isSidebarCollapsed: Bool {
-        sidebarSplitViewController?.splitViewItems.first?.isCollapsed ?? false
-    }
-
-    func close() {
-        window.contentView = nil
-    }
-
-    private static func splitViewController(for view: NSView) -> NSSplitViewController? {
-        var responder: NSResponder? = view
-        while let current = responder {
-            if let controller = current as? NSSplitViewController { return controller }
-            responder = current.nextResponder
-        }
-        return nil
-    }
-
-    private static func firstSplitView(in view: NSView) -> NSSplitView? {
-        if let splitView = view as? NSSplitView { return splitView }
-        for subview in view.subviews {
-            if let found = firstSplitView(in: subview) { return found }
         }
         return nil
     }
