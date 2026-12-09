@@ -26,13 +26,16 @@ struct MainWindowView: View {
             onDismiss: onDismiss
         )
         .background(WindowBackground())
-        .background(WindowChromeConfigurator())
+        .background(WindowChromeConfigurator(title: model.selectedTab?.name ?? "CopyQmac"))
         .themeAccent(
             paletteID: model.preferences.themePalette,
             colorScheme: colorScheme,
             increaseContrast: colorSchemeContrast == .increased
         )
-        .navigationTitle(model.selectedTab?.name ?? "CopyQmac")
+        // The two-line title in the detail column's toolbar is the only
+        // visible title. A SwiftUI navigation title would make AppKit draw
+        // the name again in the sidebar's header row; keep the string on the
+        // window for accessibility and the window menu, but never render it.
         // The smallest size the layout can take. The window uses it as its
         // minimum size, so it cannot be dragged into a shape the list, the
         // preview pane, and the note editor do not fit in.
@@ -99,15 +102,28 @@ private struct WindowBackground: View {
 /// shell: transparent titlebar, hidden title text, and full-size content view
 /// so the real traffic lights sit inside the custom sidebar header or toolbar.
 private struct WindowChromeConfigurator: NSViewRepresentable {
+    let title: String
+
     func makeNSView(context: Context) -> ChromeView {
-        ChromeView()
+        ChromeView(title: title)
     }
 
     func updateNSView(_ nsView: ChromeView, context: Context) {
+        nsView.title = title
         nsView.configureIfNeeded()
     }
 
     final class ChromeView: NSView {
+        var title: String
+
+        init(title: String) {
+            self.title = title
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init(coder: NSCoder) { fatalError("init(coder:) is not available") }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             configureIfNeeded()
@@ -123,6 +139,9 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
                 // hosting view stays a titlebar short and the sidebar header
                 // sits below the traffic lights instead of on their line.
                 window.contentView?.frame = NSRect(origin: .zero, size: window.frame.size)
+            }
+            if window.title != title {
+                window.title = title
             }
             if !window.titlebarAppearsTransparent {
                 window.titlebarAppearsTransparent = true
