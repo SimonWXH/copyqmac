@@ -21,6 +21,9 @@ struct LayoutBView: View {
     @State private var inspectorWidth: CGFloat?
     @State private var inspectorDragBase: CGFloat?
     @State private var inspectorDebouncer = ColumnWidthDebouncer<InspectorColumnLayout>()
+    /// The live close button's centre in SwiftUI's top-down layout space.
+    /// Defaults to the header's own centre so the first frame is neutral.
+    @State private var trafficLightCentreY: CGFloat = DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
 
     private var isSidebarVisible: Bool {
         columnVisibility != .detailOnly
@@ -50,7 +53,8 @@ struct LayoutBView: View {
                 if isSidebarVisible {
                     floatingSidebar(language: lang)
                         .ignoresSafeArea(edges: .top)
-                        .frame(minWidth: resolvedSidebarWidth, maxWidth: resolvedSidebarWidth, maxHeight: .infinity, alignment: .top)
+                        .offset(y: trafficLightCentreY - DesignTokens.ControlMetrics.sidebarHeaderHeight / 2)
+                        .frame(width: resolvedSidebarWidth)
                         .padding(.leading, DesignTokens.Spacing.medium)
                         .padding(.bottom, DesignTokens.Spacing.medium)
 
@@ -89,6 +93,7 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(TrafficLightLineReader(centreY: $trafficLightCentreY))
         .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -595,5 +600,65 @@ struct LayoutBView: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.35))
+    }
+}
+
+// MARK: - Traffic light line
+
+/// Reads the live close button's centre into SwiftUI's top-down layout space.
+/// A desktop session and a headless runner can give the hosting window a
+/// different content-view origin, so the sidebar header is aligned to the
+/// button AppKit actually drew rather than to an assumed titlebar inset.
+struct TrafficLightLineReader: NSViewRepresentable {
+    @Binding var centreY: CGFloat
+
+    func makeNSView(context: Context) -> ReaderView {
+        ReaderView(centreY: $centreY)
+    }
+
+    func updateNSView(_ nsView: ReaderView, context: Context) {
+        nsView.centreY = $centreY
+        nsView.publishCentre()
+    }
+
+    final class ReaderView: NSView {
+        var centreY: Binding<CGFloat>
+
+        init(centreY: Binding<CGFloat>) {
+            self.centreY = centreY
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init(coder: NSCoder) { fatalError("init(coder:) is not available") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            publishCentre()
+        }
+
+        override func layout() {
+            super.layout()
+            publishCentre()
+        }
+
+        /// Converts the button's bounds through AppKit's coordinate spaces
+        /// into the content view's top-down space used by SwiftUI layout.
+        func publishCentre() {
+            guard let window,
+                  let contentView = window.contentView,
+                  let closeButton = window.standardWindowButton(.closeButton)
+            else { return }
+            // NSHostingView is flipped: its bounds y already runs top-down,
+            // which is the same space SwiftUI lays out the sidebar in.
+            let rect = closeButton.convert(closeButton.bounds, to: contentView)
+            let centre = rect.midY
+            // Publishing from layout would re-enter the SwiftUI update; defer
+            // it and only write when the measured line actually moved.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, abs(self.centreY.wrappedValue - centre) > 0.5 else { return }
+                self.centreY.wrappedValue = centre
+            }
+        }
     }
 }

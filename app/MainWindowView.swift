@@ -117,6 +117,12 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
             guard let window else { return }
             if !window.styleMask.contains(.fullSizeContentView) {
                 window.styleMask.insert(.fullSizeContentView)
+                // The system resizes an already-installed content view when
+                // this style is set at window creation, but not reliably when
+                // it is inserted afterwards. Without an explicit resize the
+                // hosting view stays a titlebar short and the sidebar header
+                // sits below the traffic lights instead of on their line.
+                window.contentView?.frame = NSRect(origin: .zero, size: window.frame.size)
             }
             if !window.titlebarAppearsTransparent {
                 window.titlebarAppearsTransparent = true

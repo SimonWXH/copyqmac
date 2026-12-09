@@ -941,8 +941,6 @@ func registerWindowLayoutTests() {
                 // centre, which AppKit places 16pt below the window's top edge.
                 let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
                 let headerCentre = tableFrame.maxY + DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
-                let scrollView = table.enclosingScrollView
-                print("DEBUGLAYOUT table=\(tableFrame) close=\(closeFrame) scroll=\(scrollView.map { String(describing: $0.frame) } ?? "nil") insets=\(scrollView.map { String(describing: $0.contentInsets) } ?? "nil") host=\(String(describing: harness.window.contentView?.frame)) header=\(headerCentre)")
                 expectEqual(
                     headerCentre,
                     closeFrame.midY,
