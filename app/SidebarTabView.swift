@@ -101,8 +101,14 @@ struct SidebarTabView: View {
 /// a table-level property, and the representable walks up from inside a row to
 /// that table, so it can never reach another list's table in the window.
 struct SidebarSelectionHighlightSuppressor: NSViewRepresentable {
+    /// A view that exists only to reach the table: it must never take a click
+    /// away from the row's own SwiftUI gestures and context menu.
+    final class UntouchableView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
     func makeNSView(context: Context) -> NSView {
-        let view = NSView(frame: .zero)
+        let view = UntouchableView(frame: .zero)
         DispatchQueue.main.async { Self.apply(from: view) }
         return view
     }

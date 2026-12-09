@@ -125,14 +125,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     /// The short menu-bar notice shown when the API-key guard dropped a capture.
     case statusItemAPIKeyNotSaved
 
-    // Status Bar (In-window footer)
+    // Status Bar (list notice strip)
     case statusBarItemCountSingle
     case statusBarItemCountPlural
-    case statusBarCaptureTab
-    case statusBarTab
     case statusBarDismissTooltip
-    case statusBarAccessibilityNotGranted
-    case statusBarAccessibilityHelp
     case statusBarExportingBackup
     case statusBarExportingItems
     case statusBarExportingTab
@@ -495,8 +491,11 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     // Main Window: Search field and empty state
     case filterItemsPlaceholder
     case emptyStateNoItems
+    case emptyStateNoItemsSubtitle
     case emptyStateNoMatches
+    case emptyStateNoMatchesSubtitle
     case emptyStateCreateItem
+    case emptyStateClearFilter
 
     // Main Window: Entry rows and their context menu
     case rowNoteBadge
@@ -836,16 +835,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "%d item"
         case .statusBarItemCountPlural:
             return "%d items"
-        case .statusBarCaptureTab:
-            return "capture tab: %@"
-        case .statusBarTab:
-            return "tab: %@"
         case .statusBarDismissTooltip:
             return "%@\nClick to dismiss."
-        case .statusBarAccessibilityNotGranted:
-            return "Accessibility permission not granted"
-        case .statusBarAccessibilityHelp:
-            return "Needed to paste automatically into the previous app. Click to open System Settings \u{25B8} Privacy & Security \u{25B8} Accessibility."
         case .statusBarExportingBackup:
             return "Exporting backup\u{2026}"
         case .statusBarExportingItems:
@@ -1516,10 +1507,16 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Filter items"
         case .emptyStateNoItems:
             return "No items in this tab yet"
+        case .emptyStateNoItemsSubtitle:
+            return "Press \u{2318}N to create an item"
         case .emptyStateNoMatches:
             return "No matching items"
+        case .emptyStateNoMatchesSubtitle:
+            return "No items match your filter."
         case .emptyStateCreateItem:
-            return "Press \u{2318}N to create an item"
+            return "Create Item"
+        case .emptyStateClearFilter:
+            return "Clear Filter"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:
@@ -2019,16 +2016,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "%d 个条目"
         case .statusBarItemCountPlural:
             return "%d 个条目"
-        case .statusBarCaptureTab:
-            return "捕获标签页: %@"
-        case .statusBarTab:
-            return "标签页: %@"
         case .statusBarDismissTooltip:
             return "%@\n点击关闭。"
-        case .statusBarAccessibilityNotGranted:
-            return "辅助功能权限未授予"
-        case .statusBarAccessibilityHelp:
-            return "自动粘贴到上一个应用程序时需要此权限。点击打开“系统设置 \u{25B8} 隐私与安全性 \u{25B8} 辅助功能”。"
         case .statusBarExportingBackup:
             return "正在导出备份\u{2026}"
         case .statusBarExportingItems:
@@ -2699,10 +2688,16 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "筛选条目"
         case .emptyStateNoItems:
             return "此标签页尚无条目"
+        case .emptyStateNoItemsSubtitle:
+            return "按 \u{2318}N 创建条目"
         case .emptyStateNoMatches:
             return "无匹配条目"
+        case .emptyStateNoMatchesSubtitle:
+            return "没有条目符合当前筛选条件。"
         case .emptyStateCreateItem:
-            return "按 \u{2318}N 创建条目"
+            return "创建条目"
+        case .emptyStateClearFilter:
+            return "清除筛选"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:

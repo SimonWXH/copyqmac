@@ -48,7 +48,7 @@ func registerLocalizationTests() {
         }
     }
 
-    TestRunner.add("switching language preference changes resolved string for menu, status bar, and settings") {
+    TestRunner.add("switching language preference changes resolved string for menu, sidebar surface, and settings") {
         var preferences = Preferences.defaultValue
         expectEqual(preferences.language, .english)
 
@@ -56,9 +56,9 @@ func registerLocalizationTests() {
         let menuTitleEn = Localization.string(.menuFile, language: preferences.language)
         expectEqual(menuTitleEn, "File")
 
-        // 2. Representative status-bar string
-        let statusBarEn = Localization.string(.statusBarAccessibilityNotGranted, language: preferences.language)
-        expectEqual(statusBarEn, "Accessibility permission not granted")
+        // 2. Representative sidebar surface string
+        let indicatorEn = Localization.string(.accessibilityIndicatorNotGranted, language: preferences.language)
+        expectEqual(indicatorEn, "Accessibility: Not granted")
         let itemCountEn = Localization.itemCount(2, language: preferences.language)
         expectEqual(itemCountEn, "2 items")
 
@@ -74,10 +74,10 @@ func registerLocalizationTests() {
         expectEqual(menuTitleZh, "文件")
         expect(menuTitleEn != menuTitleZh, "menu title changes when language changes")
 
-        // 2. Representative status-bar string changed
-        let statusBarZh = Localization.string(.statusBarAccessibilityNotGranted, language: preferences.language)
-        expectEqual(statusBarZh, "辅助功能权限未授予")
-        expect(statusBarEn != statusBarZh, "status bar text changes when language changes")
+        // 2. Representative sidebar surface string changed
+        let indicatorZh = Localization.string(.accessibilityIndicatorNotGranted, language: preferences.language)
+        expectEqual(indicatorZh, "辅助功能：未授权")
+        expect(indicatorEn != indicatorZh, "the sidebar indicator text changes when language changes")
         let itemCountZh = Localization.itemCount(2, language: preferences.language)
         expectEqual(itemCountZh, "2 个条目")
 
@@ -1051,8 +1051,9 @@ func registerLocalizationTests() {
         let mainWindowKeys: [CatalogKey] = [
             .tabBarNewTabHelp, .tabContextMoveUp,
             .tabContextMoveDown, .tabContextCompareSyncFolder,
-            .filterItemsPlaceholder, .emptyStateNoItems, .emptyStateNoMatches,
-            .emptyStateCreateItem, .scopeCurrentTabShort, .scopeAllTabsShort,
+            .filterItemsPlaceholder, .emptyStateNoItems, .emptyStateNoItemsSubtitle,
+            .emptyStateNoMatches, .emptyStateNoMatchesSubtitle,
+            .emptyStateCreateItem, .emptyStateClearFilter, .scopeCurrentTabShort, .scopeAllTabsShort,
             .searchClearHelp, .sidebarGlobalHotKeyTooltip,
             .accessibilityIndicatorGranted, .accessibilityIndicatorNotGranted,
             .rowNoteBadge, .rowPinnedHelp, .rowDeleteHelp,
@@ -1083,6 +1084,16 @@ func registerLocalizationTests() {
         expectEqual(Localization.string(.filterItemsPlaceholder, language: .simplifiedChinese), "筛选条目")
         expectEqual(Localization.string(.emptyStateNoItems, language: .english), "No items in this tab yet")
         expectEqual(Localization.string(.emptyStateNoItems, language: .simplifiedChinese), "此标签页尚无条目")
+        expectEqual(Localization.string(.emptyStateNoItemsSubtitle, language: .english), "Press \u{2318}N to create an item")
+        expectEqual(Localization.string(.emptyStateNoItemsSubtitle, language: .simplifiedChinese), "按 \u{2318}N 创建条目")
+        expectEqual(Localization.string(.emptyStateCreateItem, language: .english), "Create Item")
+        expectEqual(Localization.string(.emptyStateCreateItem, language: .simplifiedChinese), "创建条目")
+        expectEqual(Localization.string(.emptyStateNoMatches, language: .english), "No matching items")
+        expectEqual(Localization.string(.emptyStateNoMatches, language: .simplifiedChinese), "无匹配条目")
+        expectEqual(Localization.string(.emptyStateNoMatchesSubtitle, language: .english), "No items match your filter.")
+        expectEqual(Localization.string(.emptyStateNoMatchesSubtitle, language: .simplifiedChinese), "没有条目符合当前筛选条件。")
+        expectEqual(Localization.string(.emptyStateClearFilter, language: .english), "Clear Filter")
+        expectEqual(Localization.string(.emptyStateClearFilter, language: .simplifiedChinese), "清除筛选")
         expectEqual(Localization.string(.previewSelectPrompt, language: .english), "Select an item to preview it")
         expectEqual(Localization.string(.previewSelectPrompt, language: .simplifiedChinese), "选择条目以预览")
         expectEqual(Localization.string(.previewNoteLabel, language: .english), "Note")

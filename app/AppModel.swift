@@ -203,15 +203,6 @@ final class AppModel: ObservableObject {
     /// also keeps a paste that worked as evidence, so a grant macOS reports
     /// late (or not at all for a rebuilt binary) still retires the notice.
     @Published private(set) var accessibilityGranted: Bool
-    /// Whether a separate Accessibility reminder is needed. It is hidden while
-    /// the permission banner is still on screen, because the banner already
-    /// says the same thing, and takes over once the banner fades.
-    var showsAccessibilityStatusItem: Bool {
-        AccessibilityNoticePolicy.showsStatusItem(
-            trusted: accessibilityGranted,
-            permissionBannerVisible: AccessibilityNoticePolicy.isPermissionNotice(notice)
-        )
-    }
     /// The per-launch Accessibility trust state. Shared with the paste service,
     /// so the notice and the paste path cannot disagree about trust.
     let trust: PasteTrust

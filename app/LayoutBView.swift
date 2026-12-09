@@ -37,26 +37,55 @@ struct LayoutBView: View {
 
     var body: some View {
         let lang = model.preferences.language
-        HStack(spacing: 0) {
-            if isSidebarVisible {
-                floatingSidebar(language: lang)
-                    .frame(width: resolvedSidebarWidth)
-                    .padding(.leading, DesignTokens.Spacing.medium)
-                    .padding(.bottom, DesignTokens.Spacing.medium)
+        GeometryReader { geo in
+            let containerWidth = max(0, geo.size.width - sidebarOccupiedWidth)
+            let clampedInspector = CGFloat(
+                InspectorColumnLayout.clampWidth(
+                    Double(inspectorWidth ?? CGFloat(model.preferences.inspectorColumnWidth)),
+                    containerWidth: containerWidth
+                )
+            )
 
-                SidebarResizeHandle(
-                    width: $sidebarWidth,
-                    dragBase: $sidebarDragBase,
-                    storedWidth: model.preferences.sidebarWidth,
-                    isVisible: isSidebarVisible,
-                    debouncer: sidebarDebouncer
-                ) { committed in
-                    model.updatePreferences { $0.sidebarWidth = committed }
+            HStack(spacing: 0) {
+                if isSidebarVisible {
+                    floatingSidebar(language: lang)
+                        .frame(width: resolvedSidebarWidth)
+                        .padding(.leading, DesignTokens.Spacing.medium)
+                        .padding(.bottom, DesignTokens.Spacing.medium)
+
+                    SidebarResizeHandle(
+                        width: $sidebarWidth,
+                        dragBase: $sidebarDragBase,
+                        storedWidth: model.preferences.sidebarWidth,
+                        isVisible: isSidebarVisible,
+                        debouncer: sidebarDebouncer
+                    ) { committed in
+                        model.updatePreferences { $0.sidebarWidth = committed }
+                    }
+                }
+
+                detailColumn(language: lang)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if isInspectorVisible {
+                    InspectorResizeHandle(
+                        width: $inspectorWidth,
+                        dragBase: $inspectorDragBase,
+                        renderedWidth: clampedInspector,
+                        storedWidth: model.preferences.inspectorColumnWidth,
+                        isVisible: isInspectorVisible,
+                        containerWidth: containerWidth,
+                        debouncer: inspectorDebouncer
+                    ) { committed in
+                        model.updatePreferences { $0.inspectorColumnWidth = committed }
+                    }
+
+                    inspectorContent(language: lang)
+                        .frame(width: clampedInspector)
+                        .frame(maxHeight: .infinity)
                 }
             }
-
-            detailColumn(language: lang)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.container, edges: .top)
@@ -68,6 +97,14 @@ struct LayoutBView: View {
         }
         .onChange(of: model.focusNoteToken) { _, _ in noteFocused = true }
         .onChange(of: model.noteBlurToken) { _, _ in noteFocused = false }
+    }
+
+    /// The width the sidebar card and its trailing handle take out of the
+    /// window, so the inspector's clamp measures the container it shares with
+    /// the item list rather than the whole window.
+    private var sidebarOccupiedWidth: CGFloat {
+        guard isSidebarVisible else { return 0 }
+        return resolvedSidebarWidth + DesignTokens.Spacing.medium * 2
     }
 
     // MARK: - Floating Sidebar Card
@@ -139,7 +176,7 @@ struct LayoutBView: View {
         let tooltip = Localization.string(tooltipKey, language: language)
 
         HStack(spacing: DesignTokens.Spacing.medium) {
-            Text(model.preferences.hotKeyDisplayLabel)
+            Text(Localization.hotKeyLabel(model.preferences.hotKeyDisplayLabel, language: language))
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .help(Localization.string(.sidebarGlobalHotKeyTooltip, language: language))
@@ -231,44 +268,14 @@ struct LayoutBView: View {
         VStack(spacing: 0) {
             mainToolbar(language: language)
 
-            GeometryReader { geo in
-                let containerWidth = geo.size.width
-                let clampedInspector = CGFloat(
-                    InspectorColumnLayout.clampWidth(
-                        Double(inspectorWidth ?? CGFloat(model.preferences.inspectorColumnWidth)),
-                        containerWidth: containerWidth
-                    )
-                )
-
-                HStack(spacing: 0) {
-                    ItemListView(
-                        model: model,
-                        maxTextLines: model.preferences.itemListMaxLines,
-                        onDismiss: onDismiss
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .bottom) {
-                        listFeedbackStrip(language: language)
-                    }
-
-                    if isInspectorVisible {
-                        InspectorResizeHandle(
-                            width: $inspectorWidth,
-                            dragBase: $inspectorDragBase,
-                            renderedWidth: clampedInspector,
-                            storedWidth: model.preferences.inspectorColumnWidth,
-                            isVisible: isInspectorVisible,
-                            containerWidth: containerWidth,
-                            debouncer: inspectorDebouncer
-                        ) { committed in
-                            model.updatePreferences { $0.inspectorColumnWidth = committed }
-                        }
-
-                        inspectorContent(language: language)
-                            .frame(width: clampedInspector)
-                            .frame(maxHeight: .infinity)
-                    }
-                }
+            ItemListView(
+                model: model,
+                maxTextLines: model.preferences.itemListMaxLines,
+                onDismiss: onDismiss
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                listFeedbackStrip(language: language)
             }
         }
     }

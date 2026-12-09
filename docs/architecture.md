@@ -778,8 +778,9 @@ has to reach.
 colours, surfaces, control metrics, the spacing scale, the radius hierarchy,
 text styles, and motion constants, plus the
 `FontPreference.nsFont` and `chosenFont` resolution the [Fonts](#fonts) rules
-describe and the `HoverButtonStyle` the custom buttons apply as `.hover` for a
-single shared hover and pressed style. It lives in `app/`, not `core/`,
+describe and the `HoverButtonStyle` and `PushButtonStyle` the custom buttons
+apply as `.hover` and `.push` for a single shared hover and pressed style. It
+lives in `app/`, not `core/`,
 because resolving a colour or a font needs AppKit. The set is not an inventory
 of candidates: it holds the values call sites use, one entry per value, so a
 value only one surface draws may stay a literal until a second surface needs
@@ -1127,7 +1128,10 @@ never switches tabs out from under text being edited.
   app running in the menu bar.
 - The main window's shell is `LayoutBView`, a plain `HStack`: a floating
   sidebar card at the leading edge, a `SidebarResizeHandle` between the
-  columns, and the detail column beside it. A `View > Toggle Sidebar` menu
+  columns, the detail column beside it, and the inspector as a full-height
+  trailing column behind an `InspectorResizeHandle` that draws the permanent
+  1pt separator line (2pt in the accent while hovered or dragged). A
+  `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts) collapses the card and `View > Toggle Inspector` (Cmd-Opt-I) hides
   the inspector. The sidebar (default 200pt, adjustable 160...300pt) keeps an
@@ -1143,7 +1147,8 @@ never switches tabs out from under text being edited.
   displays the item list at full available height with responsive primary text
   wrapping up to the configurable per-item line limit
   (`Preferences.itemListMaxLines`, default 3, range 1...20; tail ellipsis
-  beyond); and a trailing column (default 280pt, range 240...560pt) provides
+  beyond); and the trailing inspector column (default 280pt, range 240...560pt)
+  starts at the window's top edge and provides
   a top metadata block (flavour tag, line count, byte size, timestamp) and
   preview/note panes sharing the remaining height across a 7pt horizontal drag
   divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during drag,

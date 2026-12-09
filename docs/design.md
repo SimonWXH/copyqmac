@@ -50,7 +50,7 @@ per value the interface draws, removed when nothing uses it.
 | `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `sidebarHeaderHeight` (32), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
-| `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
+| `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `xLarge` 16, `xxLarge` 20 | The spacing scale |
 | `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
 | `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
 | `Motion` | `hoverDuration` 0.12, `pressDuration` 0.08, `panelToggleDuration` 0.18, `pressScale` 0.97 | Interaction timing |
@@ -180,8 +180,9 @@ uses Indigo hour's accents as the example.
 
 ## Window chrome
 
-The window is one canvas: a floating sidebar card at the leading edge and the
-detail column beside it, each owning its own header.
+The window is one canvas: a floating sidebar card at the leading edge, the list
+column beside it, and the inspector as a column of its own at the trailing
+edge.
 
 - **The sidebar is a floating card.** It keeps an 8 pt leading and bottom
   inset and a 10 pt corner radius, so it reads as a plate inside the window
@@ -190,17 +191,21 @@ detail column beside it, each owning its own header.
   the traffic lights' real centre, 16 pt below the top. Collapsing the card
   hands the whole width to the detail column; a `SidebarResizeHandle` with a
   2 pt accent indicator sits between the columns.
-- **The toolbar lays out over the detail column only.** The window's content
-  runs behind the title bar (`.fullSizeContentView`), and the detail column's
+- **The toolbar lays out over the list column only.** The window's content
+  runs behind the title bar (`.fullSizeContentView`), and the list column's
   own 48 pt toolbar holds its two-line title block, the capsule filter field
-  with the scope picker, and the inspector toggle. Nothing of the toolbar
-  crosses the sidebar card.
+  with the scope picker, and the inspector toggle at its trailing edge. Nothing
+  of the toolbar crosses the sidebar card or the inspector.
+- **The inspector is a full-height column.** It starts at the window's top
+  edge, so its metadata block needs no toolbar above it, and an
+  `InspectorResizeHandle` draws the permanent 1 pt separator between it and the
+  list column, 2 pt in the accent while hovered or dragged.
 - **The list column owns the notice strip.** A translucent capsule floats at
   the bottom centre of the list column: the backup export's progress while a
   backup runs, or the last failure with its dismiss control until the user
   dismisses it. When both are present the failure wins.
 - **The old chrome is gone.** There is no continuous full-height sidebar
-  column, no boundary hairline, and no bottom status bar.
+  column, no sidebar boundary hairline, and no bottom status bar.
 
 ## Sidebar
 

@@ -36,20 +36,30 @@ struct ItemListView: View {
                                 Localization.string(.emptyStateNoItems, language: lang),
                                 systemImage: "clipboard"
                             )
+                        } description: {
+                            Text(Localization.string(.emptyStateNoItemsSubtitle, language: lang))
                         } actions: {
                             Button(Localization.string(.emptyStateCreateItem, language: lang)) {
                                 model.requestNewItem()
                             }
-                            .buttonStyle(.link)
-                            .font(DesignTokens.Typography.callout)
+                            .buttonStyle(.push)
                             .disabled(!model.canCreateNewItem)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        ContentUnavailableView(
-                            Localization.string(.emptyStateNoMatches, language: lang),
-                            systemImage: "magnifyingglass"
-                        )
+                        ContentUnavailableView {
+                            Label(
+                                Localization.string(.emptyStateNoMatches, language: lang),
+                                systemImage: "magnifyingglass"
+                            )
+                        } description: {
+                            Text(Localization.string(.emptyStateNoMatchesSubtitle, language: lang))
+                        } actions: {
+                            Button(Localization.string(.emptyStateClearFilter, language: lang)) {
+                                model.searchText = ""
+                            }
+                            .buttonStyle(.push)
+                        }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }

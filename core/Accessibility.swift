@@ -177,16 +177,6 @@ public enum AccessibilityNoticePolicy {
         grantLooksStale ? pasteNeedsPermissionStaleGrant : pasteNeedsPermission
     }
 
-    /// Whether a separate Accessibility reminder is needed.
-    ///
-    /// It is shown while the permission is missing and gone while it is
-    /// granted. The banner that announces the same thing is transient, so the
-    /// two must not be on screen together; the reminder takes over once the
-    /// banner fades.
-    public static func showsStatusItem(trusted: Bool, permissionBannerVisible: Bool) -> Bool {
-        !trusted && !permissionBannerVisible
-    }
-
     /// The notice to keep after the permission state was re-read.
     ///
     /// The permission notice disappears as soon as the app is trusted; any

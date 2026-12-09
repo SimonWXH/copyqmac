@@ -568,12 +568,14 @@ Tools. `tests/` contains a small assertion harness and the suites:
   active tab name and following tab switches; and a click on a sidebar row
   leaving the model on the tab it had until the next main-loop turn, when the
   clicked tab lands and the list keeps drawing the clicked row
-- window chrome, in `WindowLayoutTests.swift`: the shipped
-  `MainWindowController`'s window earning `.fullSizeContentView`, a transparent
-  titlebar, and a hidden title text from its configurator; the floating sidebar
-  card inset from the window's leading edge with its 32pt header centred on the
-  traffic lights' real centre; and the sidebar list turning off the native
-  selection band so the row's own accent pill is the only selection fill
+- window chrome, in `WindowLayoutTests.swift`: `MainWindowView` hosted in a
+  harness window that starts without `.fullSizeContentView` earning that mask,
+  a transparent titlebar, and a hidden title text from the shipped
+  `WindowChromeConfigurator` when the hosting view attaches; the floating
+  sidebar card inset from the window's leading edge with its 32pt header
+  centred on the traffic lights' real centre; and the sidebar list turning off
+  the native selection band so the row's own accent pill is the only selection
+  fill
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at
   the minimum, default, and maximum sidebar widths, a reorder through the
   shipped `.onMove` handler keeping every row full width, a moved row left at
