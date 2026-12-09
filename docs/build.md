@@ -556,10 +556,11 @@ Tools. `tests/` contains a small assertion harness and the suites:
   column, and whose double-click stores and redraws the default ratio; the
   empty-selection column keeping its preview and note shares with the note
   editor disabled, and the item list ending at the 1pt separator slot so the
-  inspector's resize hot zone stays out of its scroller gutter; the same
-  view hosted short enough for the 60pt pane minimum, where the drawn ratio has
-  to differ from the stored one; and the sidebar taking keyboard focus
-  from a real click on a tab row, with the window's key monitor turning
+  inspector's resize hot zone stays out of its scroller gutter; Command-E
+  focusing that note editor in a window where it does not start focused; the
+  same view hosted short enough for the 60pt pane minimum, where the drawn
+  ratio has to differ from the stored one; and the sidebar taking keyboard
+  focus from a real click on a tab row, with the window's key monitor turning
   Page/Home/End into tab selection and leaving Up/Down to the list, while Return
   never pastes and Escape still reaches the window; the sidebar's tab badges read
   the stored per-tab totals counted in one grouped query and refreshed with the

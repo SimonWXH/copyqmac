@@ -458,7 +458,12 @@ General ship in batch 4 (PR4).
   backgrounds for exactly that reason.
 - Increase Contrast resolves the accent towards the label colour; Reduce
   Transparency leaves selection fills opaque.
-- Every icon-only control has an accessibility label and a tooltip.
+- Every icon-only control has an accessibility label and a tooltip. The label
+  is a localized interface-language string, never the SF Symbol's name, and a
+  header or toolbar button that also has a help tooltip passes the same string
+  to both. A decorative glyph beside text - the search field's magnifier, the
+  metadata row's disk, count, and clock icons, its separator dot - is hidden
+  from accessibility rather than announced.
 
 ## Appendix A: the twenty palettes
 

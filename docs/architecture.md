@@ -1347,7 +1347,7 @@ never switches tabs out from under text being edited.
 - Glass surfaces come from `glassSurface(...)` and use `.glassEffect` directly
   on the macOS 26 minimum supported version; the opaque content-layer surface
   (the notice banner) uses `contentSurface(...)`. The inspector is the one
-  surface built from `.ultraThinMaterial` under a tinted gradient instead, so
+  surface built from `.ultraThinMaterial` over a tinted gradient instead, so
   its tone follows the theme palette (or the resolved system accent) while the
   opaque window body stays what the user sees through it; the numbers are in
   [Design](design.md#inspector).
