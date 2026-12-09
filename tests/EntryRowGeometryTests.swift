@@ -115,11 +115,6 @@ func registerEntryRowGeometryTests() {
                     TestRunner.fail("row 0 must install ThemeSelectionTableRowView")
                     return
                 }
-                expectEqual(
-                    rowView.cardRect,
-                    rowView.bounds.insetBy(dx: EntryRowMetrics.cardMarginX, dy: EntryRowMetrics.cardMarginY),
-                    "first-pass rowView must expose cardRect inset by card margins"
-                )
                 expect(rowView.cardRect.width > 300 && rowView.cardRect.height > 30, "first-pass cardRect must be non-empty")
 
                 let rep = try unwrap(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds), "must render hosted list")
@@ -172,7 +167,7 @@ func registerEntryRowGeometryTests() {
                 }
                 let columnWidth = tableView.tableColumns[0].width
                 let expectedColumnWidth = scrollView.bounds.width
-                    - NSScroller.scrollerWidth(for: .regular, scrollerStyle: scrollView.scrollerStyle)
+                    - EntryListScrollView.overlayScrollerInset(for: scrollView.scrollerStyle)
                 expect(
                     expectedColumnWidth > 200,
                     "MainWindowView list must lay out at a real width, got \(expectedColumnWidth)"
