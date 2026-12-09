@@ -48,15 +48,17 @@ struct InspectorResizeHandle: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
+            // The clear child owns the wide hit region; the parent's layout
+            // width is only the hairline, so the list's edge meets the
+            // inspector at the separator with no empty slot.
             Color.clear
+                .frame(width: InspectorResizeHandleMetrics.hitWidth)
             Rectangle()
                 .fill(isActive ? themeAccent.color : DesignTokens.Surface.separator)
                 .frame(width: isActive ? 2 : InspectorResizeHandleMetrics.hairlineWidth)
                 .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isActive)
         }
-        .frame(width: InspectorResizeHandleMetrics.hitWidth, alignment: .leading)
-        .contentShape(Rectangle())
-        .padding(.trailing, -InspectorResizeHandleMetrics.inspectorOverhang)
+        .frame(width: InspectorResizeHandleMetrics.hairlineWidth, alignment: .leading)
         .onHover { hovering in
             isHovering = hovering
             if hovering {

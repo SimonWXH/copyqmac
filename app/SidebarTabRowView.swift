@@ -173,20 +173,19 @@ struct SidebarTabRow: View {
                         return (Color(nsColor: c1), Color(nsColor: c2))
                     }
                 } else {
-                    let accent = DesignTokens.Colors.resolvedAccentNSColor(
-                        for: .system,
-                        appearance: NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance(),
-                        increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-                    )
-                    let stops = DesignTokens.Colors.systemSelectionAccentStops(for: accent)
+                    // Following the system accent still leaves the default
+                    // pill a near-neutral blue; the design's pill is the
+                    // prototype's blue-to-cyan pair.
+                    let start = DesignTokens.Colors.sidebarSelectionStartNSColor
+                    let end = DesignTokens.Colors.sidebarSelectionEndNSColor
                     if isDark {
                         return (
-                            Color(nsColor: stops.start.withAlphaComponent(0.28)),
-                            Color(nsColor: stops.end.withAlphaComponent(0.24))
+                            Color(nsColor: start.withAlphaComponent(0.28)),
+                            Color(nsColor: end.withAlphaComponent(0.24))
                         )
                     }
-                    let c1 = DesignTokens.Colors.colorMix(stops.start, fraction: 0.20, over: .white, backgroundOpacity: 0.24)
-                    let c2 = DesignTokens.Colors.colorMix(stops.end, fraction: 0.16, over: .white, backgroundOpacity: 0.18)
+                    let c1 = DesignTokens.Colors.colorMix(start, fraction: 0.20, over: .white, backgroundOpacity: 0.24)
+                    let c2 = DesignTokens.Colors.colorMix(end, fraction: 0.16, over: .white, backgroundOpacity: 0.18)
                     return (Color(nsColor: c1), Color(nsColor: c2))
                 }
             }()

@@ -1025,33 +1025,45 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("floating sidebar card is inset from the window's leading edge and its header sits on the traffic lights' line") {
+    TestRunner.add("floating sidebar card clears the window edges and keeps its header buttons inside") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
                 defer { harness.close() }
-                harness.settle(0.3)
+                harness.settle(0.4)
 
-                guard let table = harness.sidebarTable,
+                guard let card = harness.sidebarCardFrame,
                       let closeButton = harness.window.standardWindowButton(.closeButton)
                 else {
-                    TestRunner.fail("the window did not lay out a sidebar table and its traffic lights")
+                    TestRunner.fail("the window did not lay out a sidebar card and its traffic lights")
                     return
                 }
-                let tableFrame = table.convert(table.bounds, to: nil)
-                expect(tableFrame.minX >= 7.5, "the floating sidebar card is inset at least 8 pt from the window's leading edge (got \(tableFrame.minX))")
-
-                // The header row above the list is what holds the two 28pt
-                // buttons. Its centre has to land on the traffic lights' real
-                // centre, which AppKit places 16pt below the window's top edge.
+                let margin = Double(DesignTokens.Spacing.large)
+                let contentHeight = harness.window.contentView?.bounds.height ?? harness.window.frame.height
+                let topStrip = Double(max(0, contentHeight - harness.window.contentLayoutRect.maxY))
                 let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
-                let headerCentre = tableFrame.maxY + DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
+
+                expectEqual(Double(card.minX), margin, accuracy: 1.0, "the card's leading edge keeps the token inset")
                 expectEqual(
-                    headerCentre,
-                    closeFrame.midY,
+                    Double(contentHeight - card.maxY),
+                    topStrip + margin,
                     accuracy: 1.0,
-                    "the sidebar header's centre (\(headerCentre)) sits on the traffic lights' centre (\(closeFrame.midY))"
+                    "the card's top edge sits the token inset below the window's titlebar strip"
                 )
+                expectEqual(Double(card.minY), margin, accuracy: 1.0, "the card's bottom edge keeps the token inset")
+                expect(
+                    card.maxY < closeFrame.minY,
+                    "the card's top edge (\(card.maxY)) is below the traffic lights (\(closeFrame.minY))"
+                )
+
+                let buttonFrames = harness.sidebarHeaderButtonFrames
+                expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons")
+                for frame in buttonFrames {
+                    expect(
+                        frame.minX >= card.minX && frame.maxX <= card.maxX,
+                        "a header button (\(frame)) stays horizontally inside the card (\(card))"
+                    )
+                }
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1461,6 +1473,43 @@ private final class LayoutBWindowHarness {
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
 
     var sidebarTable: NSTableView? { Self.firstTableView(in: hosting) }
+
+    /// The card's real frame in window coordinates, exposed by the clear
+    /// marker the sidebar overlays.
+    var sidebarCardFrame: NSRect? {
+        func find(in view: NSView) -> NSRect? {
+            if view.identifier == SidebarCardFrameMarker.identifier {
+                return view.convert(view.bounds, to: nil)
+            }
+            for subview in view.subviews {
+                if let found = find(in: subview) { return found }
+            }
+            return nil
+        }
+        return find(in: hosting)
+    }
+
+    /// The two 28x28 header controls, measured in window coordinates.
+    /// SwiftUI renders custom button styles as proxy views rather than
+    /// `NSButton`, so the contract is their drawn frame.
+    var sidebarHeaderButtonFrames: [NSRect] {
+        guard let card = sidebarCardFrame else { return [] }
+        let size = DesignTokens.ControlMetrics.toolbarControlSize
+        var frames: [NSRect] = []
+        var seen = Set<String>()
+        func walk(_ view: NSView) {
+            let frame = view.convert(view.bounds, to: nil)
+            let inHeader = frame.minY >= card.maxY - DesignTokens.ControlMetrics.sidebarHeaderHeight - 1
+                && frame.maxY <= card.maxY + 1
+            if abs(frame.width - size) <= 1, abs(frame.height - size) <= 1, inHeader {
+                let key = "\(Int(frame.minX)),\(Int(frame.minY)),\(Int(frame.width)),\(Int(frame.height))"
+                if seen.insert(key).inserted { frames.append(frame) }
+            }
+            for subview in view.subviews { walk(subview) }
+        }
+        walk(hosting)
+        return frames
+    }
 
     var entryListScrollView: NSScrollView? {
         var found: NSScrollView?
