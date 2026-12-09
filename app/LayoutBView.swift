@@ -50,7 +50,7 @@ struct LayoutBView: View {
                 if isSidebarVisible {
                     floatingSidebar(language: lang)
                         .ignoresSafeArea(edges: .top)
-                        .frame(width: resolvedSidebarWidth)
+                        .frame(minWidth: resolvedSidebarWidth, maxWidth: resolvedSidebarWidth, maxHeight: .infinity, alignment: .top)
                         .padding(.leading, DesignTokens.Spacing.medium)
                         .padding(.bottom, DesignTokens.Spacing.medium)
 
