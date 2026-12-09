@@ -47,7 +47,17 @@ struct SidebarTabView: View {
         .controlSize(.regular)
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
-            model.setSidebarFocused(focused)
+            // SwiftUI can hand focus back to the sidebar while the search
+            // field is being focused from type-to-search. Explicit sidebar
+            // interaction claims the model focus through the row tap and the
+            // selection binding, so a late focus-state change must not steal
+            // the keyboard from the filter.
+            guard focused else {
+                model.setSidebarFocused(false)
+                return
+            }
+            guard model.keyboardFocus != .filter else { return }
+            model.setSidebarFocused(true)
         }
     }
 

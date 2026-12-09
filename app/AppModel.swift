@@ -702,6 +702,10 @@ final class AppModel: ObservableObject {
     /// keyboard to that field so the rest of the phrase lands there as usual.
     func beginTypeToSearch(with text: String) {
         searchText.append(text)
+        // Claim the keyboard in the model first: the sidebar's focus binding
+        // can settle after the window routes typing here, and a late focus
+        // state change must not take the field back.
+        setFilterFocused(true)
         focusSearch()
     }
 

@@ -49,6 +49,7 @@ struct LayoutBView: View {
             HStack(spacing: 0) {
                 if isSidebarVisible {
                     floatingSidebar(language: lang)
+                        .ignoresSafeArea(edges: .top)
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, DesignTokens.Spacing.medium)
                         .padding(.bottom, DesignTokens.Spacing.medium)
@@ -88,7 +89,7 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
         }
