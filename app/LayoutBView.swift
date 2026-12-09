@@ -449,6 +449,11 @@ struct LayoutBView: View {
         .fixedSize()
         .help(Localization.string(.scopePickerLabel, language: language))
         .accessibilityIdentifier("SearchScopeButton")
+        .background(
+            Capsule()
+                .fill(DesignTokens.Colors.label.opacity(0.06))
+        )
+        .clipShape(Capsule())
     }
 
     // MARK: - List Feedback
