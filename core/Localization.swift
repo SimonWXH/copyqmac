@@ -494,6 +494,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case emptyStateNoItemsSubtitle
     case emptyStateNoMatches
     case emptyStateNoMatchesSubtitle
+    case emptyStateNoMatchesQuerySubtitle
     case emptyStateCreateItem
     case emptyStateClearFilter
 
@@ -1513,6 +1514,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "No matching items"
         case .emptyStateNoMatchesSubtitle:
             return "No items match your filter."
+        case .emptyStateNoMatchesQuerySubtitle:
+            return "No items match \"%@\"."
         case .emptyStateCreateItem:
             return "Create Item"
         case .emptyStateClearFilter:
@@ -2694,6 +2697,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "无匹配条目"
         case .emptyStateNoMatchesSubtitle:
             return "没有条目符合当前筛选条件。"
+        case .emptyStateNoMatchesQuerySubtitle:
+            return "没有匹配“%@”的条目"
         case .emptyStateCreateItem:
             return "创建条目"
         case .emptyStateClearFilter:

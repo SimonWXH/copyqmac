@@ -53,7 +53,11 @@ struct ItemListView: View {
                                 systemImage: "magnifyingglass"
                             )
                         } description: {
-                            Text(Localization.string(.emptyStateNoMatchesSubtitle, language: lang))
+                            if model.searchText.isEmpty {
+                                Text(Localization.string(.emptyStateNoMatchesSubtitle, language: lang))
+                            } else {
+                                Text(Localization.format(.emptyStateNoMatchesQuerySubtitle, language: lang, model.searchText))
+                            }
                         } actions: {
                             Button(Localization.string(.emptyStateClearFilter, language: lang)) {
                                 model.searchText = ""

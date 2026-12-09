@@ -1052,7 +1052,7 @@ func registerLocalizationTests() {
             .tabBarNewTabHelp, .tabContextMoveUp,
             .tabContextMoveDown, .tabContextCompareSyncFolder,
             .filterItemsPlaceholder, .emptyStateNoItems, .emptyStateNoItemsSubtitle,
-            .emptyStateNoMatches, .emptyStateNoMatchesSubtitle,
+            .emptyStateNoMatches, .emptyStateNoMatchesSubtitle, .emptyStateNoMatchesQuerySubtitle,
             .emptyStateCreateItem, .emptyStateClearFilter, .scopeCurrentTabShort, .scopeAllTabsShort,
             .searchClearHelp, .sidebarGlobalHotKeyTooltip,
             .accessibilityIndicatorGranted, .accessibilityIndicatorNotGranted,
@@ -1092,6 +1092,8 @@ func registerLocalizationTests() {
         expectEqual(Localization.string(.emptyStateNoMatches, language: .simplifiedChinese), "无匹配条目")
         expectEqual(Localization.string(.emptyStateNoMatchesSubtitle, language: .english), "No items match your filter.")
         expectEqual(Localization.string(.emptyStateNoMatchesSubtitle, language: .simplifiedChinese), "没有条目符合当前筛选条件。")
+        expectEqual(Localization.format(.emptyStateNoMatchesQuerySubtitle, language: .english, "foo"), "No items match \"foo\".")
+        expectEqual(Localization.format(.emptyStateNoMatchesQuerySubtitle, language: .simplifiedChinese, "foo"), "没有匹配“foo”的条目")
         expectEqual(Localization.string(.emptyStateClearFilter, language: .english), "Clear Filter")
         expectEqual(Localization.string(.emptyStateClearFilter, language: .simplifiedChinese), "清除筛选")
         expectEqual(Localization.string(.previewSelectPrompt, language: .english), "Select an item to preview it")
