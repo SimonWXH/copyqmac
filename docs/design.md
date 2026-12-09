@@ -49,7 +49,7 @@ per value the interface draws, removed when nothing uses it.
 | --- | --- | --- |
 | `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
-| `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
+| `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `sidebarHeaderHeight` (32), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
 | `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
 | `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |

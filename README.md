@@ -99,7 +99,7 @@ approximation of it.
 
 ### Window and appearance
 
-- Collapsible tab sidebar, a native toolbar and a trailing inspector whose preview and
+- Floating collapsible tab sidebar, a unified toolbar and a trailing inspector whose preview and
   note share one column through a draggable divider. Item text wraps to fit a narrower
   list, showing 3 lines by default; Preferences ▸ General sets the limit from 1 to 20.
 - Light and dark appearance, either following the system or pinned manually.

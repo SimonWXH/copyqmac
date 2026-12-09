@@ -2,23 +2,25 @@
 
 Detailed reference for CopyQ Mac features, implementation behaviours, and data model.
 
-- **Main window**, in the shape of the CopyQ window: a standard macOS title
-  bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
-  / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
-  a numbered card list - borderless rounded plates on a tinted canvas, with a
+- **Main window**, in the shape of the CopyQ window: a transparent full-size
+  title bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
+  / Item / Tabs / Window / Help), a floating collapsible tab sidebar, a unified 48 pt
+  toolbar, a numbered card list - borderless rounded plates on a tinted canvas, with a
   two-tone rounded selection fill and 1 pt inner accent ring (using the
   resolved system accent's lightened pair or each named palette's own gradient
-  stops) - and a trailing inspector with its preview and note, above a status
-  bar. The window
+  stops) - and a trailing inspector with its preview and note, plus a floating
+  bottom notice strip for export progress and persistent failure notices. The window
   remembers its size and position between launches; a saved frame whose display
   is no longer attached is pulled back onto an attached screen so it cannot
   reopen out of reach. The same window
   follows the active Space when summoned from the hotkey or menu-bar icon, and
   the app has no Dock icon while its windows are closed.
-- **One window layout.** The app keeps a single arrangement: a native
-  collapsible tab sidebar with each tab's name and per-tab count, a native
-  toolbar holding the New Tab button, search field, scope picker, and inspector
-  toggle alongside the system sidebar toggle, the item list in the centre with
+- **One window layout.** The app keeps a single arrangement: a floating
+  collapsible tab sidebar with each tab's name and per-tab count (plus New Tab
+  and sidebar-collapse buttons in its header, and the global shortcut and
+  accessibility indicator in its footer), a unified toolbar holding the
+  two-line tab title and item count, capsule search field with scope selector,
+  and inspector toggle, the item list in the centre with
   responsive primary text wrapping up to the configurable per-item line limit
   (3 lines by default, adjustable from 1 to 20 in Preferences ▸ General), and a
   trailing native inspector with entry metadata above a resizable preview and
@@ -33,9 +35,10 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   partition would be sync state and reordering must not change a tab's sync
   settings. Each row shows the tab's icon, its name, and its entry count at the
   trailing edge in a secondary monospaced-digit label; a long name truncates
-  with its full text in a tooltip while the count keeps its place. Selection,
-  keyboard navigation, and the reorder gap indicator come from the system list;
-  dragging entries onto a tab shows a static accent outline.
+  with its full text in a tooltip while the count keeps its place. Selection
+  draws the row's own translucent accent pill (with the system selection band
+  suppressed), while keyboard navigation and the reorder gap indicator come from
+  the system list; dragging entries onto a tab shows a static accent outline.
 - **Theme colour.** Settings offers a palette picker, in the Appearance section,
   defaulting to following the system accent and otherwise offering all twenty
   palettes. Those are the twenty in the

@@ -1088,10 +1088,11 @@ never switches tabs out from under text being edited.
 
 ## UI composition
 
-- `MainWindowController` owns a standard titled `NSWindow`: a normal title bar
-  with the traffic lights where macOS puts them, an opaque content area, and a
-  frame the user can drag to resize. The style mask also carries
-  `.fullSizeContentView`, because that is what lets the floating sidebar card's
+- `MainWindowController` owns a titled `NSWindow` with an opaque content area and
+  a frame the user can drag to resize. The style mask also carries
+  `.fullSizeContentView`, and `WindowChromeConfigurator` sets
+  `titlebarAppearsTransparent = true` and `titleVisibility = .hidden` when the
+  hosting view attaches, because that is what lets the floating sidebar card's
   header row start at the window's top edge, level with the traffic lights,
   while the toolbar lays out over the detail column instead of crossing the
   window above the sidebar. The visual contract for that card is in

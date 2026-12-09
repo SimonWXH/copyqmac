@@ -27,8 +27,6 @@ enum SidebarTabRowMetrics {
     static let dropOutlineRadius: CGFloat = DesignTokens.Radius.media
     /// 8 pt corner radius on the row selection/hover pill.
     static let panelRadius: CGFloat = DesignTokens.Radius.panel
-    /// 32 pt band height.
-    static let bandHeight: CGFloat = 32
 }
 
 // MARK: - Sidebar Tab Row

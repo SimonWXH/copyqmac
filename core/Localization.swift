@@ -497,9 +497,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case emptyStateNoItems
     case emptyStateNoMatches
     case emptyStateCreateItem
-    case emptyStateCreateButton
-    case emptyStateNoMatchesSubtitle
-    case emptyStateClearFilterButton
 
     // Main Window: Entry rows and their context menu
     case rowNoteBadge
@@ -1523,12 +1520,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "No matching items"
         case .emptyStateCreateItem:
             return "Press \u{2318}N to create an item"
-        case .emptyStateCreateButton:
-            return "Create Item"
-        case .emptyStateNoMatchesSubtitle:
-            return "No items match your filter."
-        case .emptyStateClearFilterButton:
-            return "Clear Filter"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:
@@ -2712,12 +2703,6 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "无匹配条目"
         case .emptyStateCreateItem:
             return "按 \u{2318}N 创建条目"
-        case .emptyStateCreateButton:
-            return "创建条目"
-        case .emptyStateNoMatchesSubtitle:
-            return "没有符合筛选条件的条目。"
-        case .emptyStateClearFilterButton:
-            return "清除筛选"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:
@@ -3190,12 +3175,6 @@ public enum Localization {
     /// Joins report clauses into one sentence with the language's terminator.
     public static func joinedSummarySentence(_ clauses: [String], language: AppLanguage) -> String {
         joinedSummaryClauses(clauses, language: language) + string(.reportTerminator, language: language)
-    }
-
-    /// Formatted status-bar tab name label.
-    public static func tabInfo(name: String, isDefault: Bool, language: AppLanguage) -> String {
-        let key: CatalogKey = isDefault ? .statusBarCaptureTab : .statusBarTab
-        return format(key, language: language, name)
     }
 
     /// Renders a stored shortcut label in the target language: modifier glyphs and

@@ -49,11 +49,10 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         super.init()
 
         window.title = model.selectedTab?.name ?? "CopyQmac"
-        // A standard window: an opaque body that hides the desktop and a
-        // normal title bar, so the traffic lights sit where macOS puts them.
+        // An opaque body that hides the desktop. `WindowChromeConfigurator`
+        // configures the transparent titlebar and hidden title when attached.
         window.isOpaque = true
         window.backgroundColor = .windowBackgroundColor
-        window.titlebarAppearsTransparent = false
         window.isReleasedWhenClosed = false
         window.minSize = Self.minimumSize
         window.delegate = self

@@ -985,6 +985,75 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("selected sidebar tab row renders a distinct selection pill for system and curated palettes") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                let firstTab = try unwrap(harness.model.tabs.first)
+
+                @MainActor
+                func rowPixels(selected: Bool, palette: ThemePaletteID) -> [UInt8]? {
+                    harness.model.selectTab(selected ? firstTab.id : harness.secondTab.id)
+                    let row = SidebarTabRow(model: harness.model, tab: firstTab)
+                        .frame(width: 200, height: 32)
+                        .themeAccent(paletteID: palette, colorScheme: .light, increaseContrast: false)
+                    let renderer = ImageRenderer(content: row)
+                    renderer.scale = 2
+                    return renderer.cgImage.flatMap(pixelBytes(of:))
+                }
+
+                for palette in [ThemePaletteID.system, .indigoHour] {
+                    let selected = try unwrap(rowPixels(selected: true, palette: palette))
+                    let unselected = try unwrap(rowPixels(selected: false, palette: palette))
+                    expect(
+                        selected != unselected,
+                        "selected row must render a distinct pill for palette \(palette.rawValue)"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("list feedback strip shows persistent failure notice after banner dismisses until dismissFailureNotice clears it") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 620))
+                defer { harness.close() }
+                harness.settle(0.3)
+
+                func snapshotBytes() -> [UInt8]? {
+                    guard let contentView = harness.window.contentView,
+                          let rep = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds)
+                    else {
+                        return nil
+                    }
+                    contentView.cacheDisplay(in: contentView.bounds, to: rep)
+                    return rep.cgImage.flatMap(pixelBytes(of:))
+                }
+
+                let baseline = try unwrap(snapshotBytes())
+                harness.model.reportFailure("Backup failed: disk is full")
+                harness.model.dismissNotice()
+                harness.settle(0.3)
+
+                expect(harness.model.showsFailureStatusItem, "failure notice persists after banner is dismissed")
+                let withFailure = try unwrap(snapshotBytes())
+                expect(withFailure != baseline, "list feedback strip renders the persistent failure notice")
+
+                harness.model.dismissFailureNotice()
+                harness.settle(0.3)
+                expect(!harness.model.showsFailureStatusItem, "dismissFailureNotice clears the failure status")
+                let afterDismiss = try unwrap(snapshotBytes())
+                expectEqual(afterDismiss, baseline, "dismissing failure notice removes the feedback strip")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("sidebar toggle button Control-Command-S shortcut toggles the sidebar") {
         MainActor.assumeIsolated {
             let harness = SidebarToggleHarness()
@@ -1278,10 +1347,6 @@ private final class LayoutBWindowHarness {
         return items
     }
 
-    var sidebarToggleToolbarItems: [NSToolbarItem] {
-        toolbarItems.filter { $0.itemIdentifier.rawValue == "SidebarToggleButton" }
-    }
-
     var divider: InspectorDividerNSView? { Self.firstDivider(in: hosting) }
 
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
@@ -1331,17 +1396,6 @@ private final class LayoutBWindowHarness {
             current = view.superview
         }
         return dividerView.visibleRect.isEmpty
-    }
-
-    @discardableResult
-    func clickSidebarToggle() -> Bool {
-        guard let view = sidebarToggleToolbarItems.first?.view,
-              let events = click(on: view)
-        else { return false }
-        window.sendEvent(events.down)
-        window.sendEvent(events.up)
-        settle(0.3)
-        return true
     }
 
     @discardableResult
