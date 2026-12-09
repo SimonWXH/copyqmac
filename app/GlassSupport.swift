@@ -26,7 +26,8 @@ extension View {
         modifier(GlassSurface(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
     }
 
-    /// Opaque content-layer surface with a 1pt separator border (used instead of Liquid Glass for editors and cards).
+    /// Opaque content-layer surface with a 1pt separator border (the notice
+    /// banner's plate; the inspector draws its own tinted material instead).
     func contentSurface(
         cornerRadius: CGFloat = DesignTokens.Radius.panel,
         fill: Color = DesignTokens.Surface.contentBackground

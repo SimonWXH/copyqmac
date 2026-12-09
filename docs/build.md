@@ -553,7 +553,10 @@ Tools. `tests/` contains a small assertion harness and the suites:
   release, a double-click asking for the default ratio without starting a drag,
   and the shipped window hosted with a stored split ratio: the metadata block
   above a split column whose preview pane, 7pt divider, and note pane fill the
-  column, and whose double-click stores and redraws the default ratio; the same
+  column, and whose double-click stores and redraws the default ratio; the
+  empty-selection column keeping its preview and note shares with the note
+  editor disabled, and the item list ending at the 1pt separator slot so the
+  inspector's resize hot zone stays out of its scroller gutter; the same
   view hosted short enough for the 60pt pane minimum, where the drawn ratio has
   to differ from the stored one; and the sidebar taking keyboard focus
   from a real click on a tab row, with the window's key monitor turning

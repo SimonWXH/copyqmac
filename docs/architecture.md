@@ -1100,8 +1100,8 @@ never switches tabs out from under text being edited.
   [Design](design.md#window-chrome). The SwiftUI root draws the window body in
   the standard window background colour, so the list, the preview pane, and the
   notice strip never show the desktop through them; the Liquid Glass surfaces
-  are accents inside the window (the notice banner and the inspector note pane
-  use an opaque content surface), not
+  are accents inside the window (the notice banner's plate and the inspector
+  column's tinted material), not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
@@ -1130,8 +1130,11 @@ never switches tabs out from under text being edited.
   sidebar card at the leading edge, a `SidebarResizeHandle` between the
   columns, the detail column beside it, and the inspector as a full-height
   trailing column behind an `InspectorResizeHandle` that draws the permanent
-  1pt separator line (2pt in the accent while hovered or dragged). A
-  `View > Toggle Sidebar` menu
+  1pt separator line (2pt in the accent while hovered or dragged), with its
+  8pt hit region biased into the inspector so the list's trailing scroller
+  gutter stays live ([Design](design.md#inspector)). The inspector's `NSView`
+  split divider carries the `.splitter` accessibility role and a localized
+  label. A `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts) collapses the card and `View > Toggle Inspector` (Cmd-Opt-I) hides
   the inspector. The sidebar (default 200pt, adjustable 160...300pt) keeps an
@@ -1153,7 +1156,9 @@ never switches tabs out from under text being edited.
   preview/note panes sharing the remaining height across a 7pt horizontal drag
   divider (grip line 22x2pt, `NSCursor.resizeUpDown` on hover and during drag,
   60pt minimum height per pane, double-click reset to 0.55). The split ratio is
-  persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The main window
+  persisted as `inspectorSplitRatio` (clamped to 0.20...0.80). The column's
+  surface gradient, resize hot zone, and note-pane states are in
+  [Design](design.md#inspector). The main window
   title displays the active tab name and follows tab switches. The `List`
   reports a selection from inside SwiftUI's own update of the sidebar, and
   selecting a tab publishes that tab's entries, so the model's `selectTab` runs
@@ -1340,8 +1345,12 @@ never switches tabs out from under text being edited.
   editor or search field), editing shortcuts (Copy, Paste, Delete) defer to the
   first responder rather than operating on history entries.
 - Glass surfaces come from `glassSurface(...)` and use `.glassEffect` directly
-  on the macOS 26 minimum supported version; opaque content-layer surfaces (such
-  as the inspector note editor and the notice banner) use `contentSurface(...)`.
+  on the macOS 26 minimum supported version; the opaque content-layer surface
+  (the notice banner) uses `contentSurface(...)`. The inspector is the one
+  surface built from `.ultraThinMaterial` under a tinted gradient instead, so
+  its tone follows the theme palette (or the resolved system accent) while the
+  opaque window body stays what the user sees through it; the numbers are in
+  [Design](design.md#inspector).
 
 ## Interface language
 
