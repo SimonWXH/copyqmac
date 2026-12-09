@@ -18,17 +18,30 @@ struct SidebarResizeHandle: View {
     let debouncer: ColumnWidthDebouncer<SidebarLayout>
     let onCommit: @MainActor (Double) -> Void
 
+    @Environment(\.themeAccent) private var themeAccent
+    @State private var isHovering = false
+
+    private var isActive: Bool { isHovering || dragBase != nil }
+
     var body: some View {
-        Color.clear
-            .frame(width: 8)
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                if hovering {
-                    NSCursor.resizeLeftRight.set()
-                } else {
-                    NSCursor.arrow.set()
-                }
+        ZStack {
+            Color.clear
+            RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
+                .fill(isActive ? themeAccent.color : Color.clear)
+                .frame(width: 2, height: 48)
+                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isActive)
+        }
+        .frame(width: DesignTokens.Spacing.medium)
+        .padding(.vertical, DesignTokens.Spacing.medium)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering {
+                NSCursor.resizeLeftRight.set()
+            } else {
+                NSCursor.arrow.set()
             }
+        }
             .gesture(
                 DragGesture(minimumDistance: 1)
                     .onChanged { value in

@@ -497,6 +497,9 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case emptyStateNoItems
     case emptyStateNoMatches
     case emptyStateCreateItem
+    case emptyStateCreateButton
+    case emptyStateNoMatchesSubtitle
+    case emptyStateClearFilterButton
 
     // Main Window: Entry rows and their context menu
     case rowNoteBadge
@@ -515,8 +518,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case scopePickerLabel
     case scopeCurrentTab
     case scopeAllTabs
+    case scopeCurrentTabShort
+    case scopeAllTabsShort
+    case searchClearHelp
     case inspectorToggleHelp
     case sidebarToggleHelp
+    case sidebarGlobalHotKeyTooltip
+    case accessibilityIndicatorGranted
+    case accessibilityIndicatorNotGranted
 
     // Main Window: Text edit sheet and styled toolbar
     case textEditTitleEdit
@@ -1514,6 +1523,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "No matching items"
         case .emptyStateCreateItem:
             return "Press \u{2318}N to create an item"
+        case .emptyStateCreateButton:
+            return "Create Item"
+        case .emptyStateNoMatchesSubtitle:
+            return "No items match your filter."
+        case .emptyStateClearFilterButton:
+            return "Clear Filter"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:
@@ -1544,10 +1559,22 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Current tab"
         case .scopeAllTabs:
             return "All tabs"
+        case .scopeCurrentTabShort:
+            return "Current"
+        case .scopeAllTabsShort:
+            return "All tabs"
+        case .searchClearHelp:
+            return "Clear filter"
         case .inspectorToggleHelp:
             return "Toggle Inspector (\u{2325}\u{2318}I)"
         case .sidebarToggleHelp:
             return "Toggle Sidebar (\u{2303}\u{2318}S)"
+        case .sidebarGlobalHotKeyTooltip:
+            return "Global summon shortcut"
+        case .accessibilityIndicatorGranted:
+            return "Accessibility: Granted"
+        case .accessibilityIndicatorNotGranted:
+            return "Accessibility: Not granted"
 
         // Main Window: Text edit sheet and styled toolbar
         case .textEditTitleEdit:
@@ -2685,6 +2712,12 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "无匹配条目"
         case .emptyStateCreateItem:
             return "按 \u{2318}N 创建条目"
+        case .emptyStateCreateButton:
+            return "创建条目"
+        case .emptyStateNoMatchesSubtitle:
+            return "没有符合筛选条件的条目。"
+        case .emptyStateClearFilterButton:
+            return "清除筛选"
 
         // Main Window: Entry rows and their context menu
         case .rowNoteBadge:
@@ -2715,10 +2748,22 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "当前标签页"
         case .scopeAllTabs:
             return "所有标签页"
+        case .scopeCurrentTabShort:
+            return "当前"
+        case .scopeAllTabsShort:
+            return "全部"
+        case .searchClearHelp:
+            return "清除筛选"
         case .inspectorToggleHelp:
             return "切换检查器 (\u{2325}\u{2318}I)"
         case .sidebarToggleHelp:
             return "切换侧边栏 (\u{2303}\u{2318}S)"
+        case .sidebarGlobalHotKeyTooltip:
+            return "全局唤起快捷键"
+        case .accessibilityIndicatorGranted:
+            return "辅助功能：已授权"
+        case .accessibilityIndicatorNotGranted:
+            return "辅助功能：未授权"
 
         // Main Window: Text edit sheet and styled toolbar
         case .textEditTitleEdit:

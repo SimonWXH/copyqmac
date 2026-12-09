@@ -26,6 +26,7 @@ struct MainWindowView: View {
             onDismiss: onDismiss
         )
         .background(WindowBackground())
+        .background(WindowChromeConfigurator())
         .themeAccent(
             paletteID: model.preferences.themePalette,
             colorScheme: colorScheme,
@@ -91,5 +92,38 @@ struct MainWindowView: View {
 private struct WindowBackground: View {
     var body: some View {
         DesignTokens.Colors.windowBackground
+    }
+}
+
+/// Configures the hosting `NSWindow` for the full-height floating-sidebar
+/// shell: transparent titlebar, hidden title text, and full-size content view
+/// so the real traffic lights sit inside the custom sidebar header or toolbar.
+private struct WindowChromeConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> ChromeView {
+        ChromeView()
+    }
+
+    func updateNSView(_ nsView: ChromeView, context: Context) {
+        nsView.configureIfNeeded()
+    }
+
+    final class ChromeView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            configureIfNeeded()
+        }
+
+        func configureIfNeeded() {
+            guard let window else { return }
+            if !window.styleMask.contains(.fullSizeContentView) {
+                window.styleMask.insert(.fullSizeContentView)
+            }
+            if !window.titlebarAppearsTransparent {
+                window.titlebarAppearsTransparent = true
+            }
+            if window.titleVisibility != .hidden {
+                window.titleVisibility = .hidden
+            }
+        }
     }
 }

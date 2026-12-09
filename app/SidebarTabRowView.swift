@@ -25,6 +25,10 @@ enum SidebarTabRowMetrics {
     static let dropOutlineWidth: CGFloat = 2
     /// 6 pt corner radius on that outline.
     static let dropOutlineRadius: CGFloat = DesignTokens.Radius.media
+    /// 8 pt corner radius on the row selection/hover pill.
+    static let panelRadius: CGFloat = DesignTokens.Radius.panel
+    /// 32 pt band height.
+    static let bandHeight: CGFloat = 32
 }
 
 // MARK: - Sidebar Tab Row
@@ -33,10 +37,12 @@ struct SidebarTabRow: View {
     @ObservedObject var model: AppModel
     let tab: ClipboardTab
     @State private var isDropTarget = false
+    @State private var isHovering = false
     /// The accent the row draws. Reading it from the environment is what makes
     /// a palette change repaint the row: the value changes, and SwiftUI
     /// invalidates every view that read it, without a selection change.
     @Environment(\.themeAccent) private var themeAccent
+    @Environment(\.colorScheme) private var colorScheme
 
     private var acceptsDrop: Bool { model.canMoveSelection(toTabID: tab.id) }
     private var count: Int { model.tabEntryCounts[tab.id] ?? 0 }
@@ -52,7 +58,10 @@ struct SidebarTabRow: View {
                 .frame(width: SidebarTabRowMetrics.iconSlot, height: SidebarTabRowMetrics.iconSlot)
 
             Text(tab.name)
-                .font(.system(size: SidebarTabRowMetrics.nameSize))
+                .font(.system(
+                    size: SidebarTabRowMetrics.nameSize,
+                    weight: isSelected ? .semibold : .regular
+                ))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 // The name is the row's elastic element: it takes the width the
@@ -64,15 +73,26 @@ struct SidebarTabRow: View {
                 .help(tab.name)
 
             Text("\(count)")
-                .font(.system(size: SidebarTabRowMetrics.countSize).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.system(
+                    size: SidebarTabRowMetrics.countSize,
+                    weight: isSelected ? .semibold : (count == 0 ? .regular : .medium)
+                ).monospacedDigit())
+                .foregroundStyle(isSelected ? DesignTokens.Colors.label : .secondary)
                 // The count keeps its measured width, so a two-digit count
                 // never squeezes it into an ellipsis.
                 .fixedSize()
         }
         .padding(.vertical, SidebarTabRowMetrics.verticalPadding)
         .padding(.horizontal, SidebarTabRowMetrics.horizontalPadding)
+        .background(
+            rowBackground
+                .clipShape(RoundedRectangle(cornerRadius: SidebarTabRowMetrics.panelRadius, style: .continuous))
+        )
         .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
         .overlay(
             RoundedRectangle(
                 cornerRadius: SidebarTabRowMetrics.dropOutlineRadius,
@@ -84,6 +104,8 @@ struct SidebarTabRow: View {
             )
             .allowsHitTesting(false)
         )
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(Self.accessibilityLabel(for: tab, count: count, language: lang)))
         .onTapGesture {
@@ -133,6 +155,47 @@ struct SidebarTabRow: View {
                 model.removeTab(tab)
             }
             .disabled(model.tabs.count <= 1)
+        }
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        let isDark = colorScheme == .dark
+        let palette = ThemePalettes.palette(for: themeAccent.paletteID)
+        if isSelected {
+            let stops: (Color, Color) = {
+                if let palette {
+                    let grad = palette.listGradientStops(isDark: isDark)
+                    if isDark {
+                        return (grad.start.color.opacity(0.28), grad.end.color.opacity(0.24))
+                    } else {
+                        let c1 = DesignTokens.Colors.colorMix(grad.start.nsColor, fraction: 0.18, over: .white, backgroundOpacity: 0.22)
+                        let c2 = DesignTokens.Colors.colorMix(grad.end.nsColor, fraction: 0.15, over: .white, backgroundOpacity: 0.16)
+                        return (Color(nsColor: c1), Color(nsColor: c2))
+                    }
+                } else if isDark {
+                    let accent = NSColor(themeAccent.color)
+                    return (Color(nsColor: accent.withAlphaComponent(0.28)), Color(nsColor: accent.withAlphaComponent(0.24)))
+                } else {
+                    let c1 = DesignTokens.Colors.colorMix(NSColor(srgbRed: 0, green: 122.0 / 255.0, blue: 1, alpha: 1), fraction: 0.20, over: .white, backgroundOpacity: 0.24)
+                    let c2 = DesignTokens.Colors.colorMix(NSColor(srgbRed: 90.0 / 255.0, green: 200.0 / 255.0, blue: 250.0 / 255.0, alpha: 1), fraction: 0.16, over: .white, backgroundOpacity: 0.18)
+                    return (Color(nsColor: c1), Color(nsColor: c2))
+                }
+            }()
+            LinearGradient(
+                colors: [stops.0, stops.1],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        } else if isHovering {
+            let midColor: NSColor = palette.map { $0.listGradientStops(isDark: isDark).mid.nsColor } ?? NSColor(themeAccent.color)
+            let hoverBase = DesignTokens.Colors.hoverNSColor
+            let mixed: NSColor = isDark
+                ? DesignTokens.Colors.colorMix(midColor, fraction: 0.12, over: hoverBase)
+                : DesignTokens.Colors.colorMix(midColor, fraction: 0.09, over: DesignTokens.Colors.colorMix(.white, fraction: 0.24, over: hoverBase))
+            Color(nsColor: mixed)
+        } else {
+            Color.clear
         }
     }
 

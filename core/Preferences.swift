@@ -200,9 +200,9 @@ public enum InspectorSplitLayout {
 public enum SidebarLayout {
     public static let defaultWidth: Double = 200
     public static let minWidth: Double = 160
-    public static let maxWidth: Double = 260
+    public static let maxWidth: Double = 300
 
-    /// Clamps a sidebar width to the allowed 160...260 range.
+    /// Clamps a sidebar width to the allowed 160...300 range.
     public static func clampWidth(_ width: Double) -> Double {
         min(max(width, minWidth), maxWidth)
     }
