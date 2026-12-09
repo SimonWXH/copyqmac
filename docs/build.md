@@ -525,9 +525,12 @@ Tools. `tests/` contains a small assertion harness and the suites:
   beside the glyph while a click 2 pt past the target activates the row
   instead, the pin's clearance of 69 pt from
   the viewport's trailing edge (the row content's trailing inset, the number
-  slot, the gap, and the scroller gutter), and the list's right content inset at
+  slot, the gap, and the scroller gutter), the list's right content inset at
   the overlay scroller's width and zero in the legacy style that already reserves
-  that column
+  that column, and the shipped main window hosted at a real size: both entries
+  realized on the first layout pass, the column sized clear of the scroller
+  gutter in either scroller style, and the drawn plate starting and ending at
+  the 10 pt side margins
 - card pointer behaviour: the card-only hit test (a point inside the plate is
   the row; a point in the margin, in the gap, or outside a rounded corner is
   not), a click on the canvas or in the scroller gutter clearing the selection

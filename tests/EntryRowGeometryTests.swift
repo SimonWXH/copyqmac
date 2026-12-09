@@ -97,13 +97,6 @@ func registerEntryRowGeometryTests() {
                 drainMainQueue()
                 window.layoutIfNeeded()
 
-                func findTable(in view: NSView) -> EntryTableView? {
-                    if let table = view as? EntryTableView { return table }
-                    for subview in view.subviews {
-                        if let table = findTable(in: subview) { return table }
-                    }
-                    return nil
-                }
                 guard let tableView = findTable(in: hosting) else {
                     TestRunner.fail("EntryListView must install EntryTableView")
                     return
@@ -122,11 +115,6 @@ func registerEntryRowGeometryTests() {
                     TestRunner.fail("row 0 must install ThemeSelectionTableRowView")
                     return
                 }
-                expectEqual(
-                    rowView.cardRect,
-                    rowView.bounds.insetBy(dx: EntryRowMetrics.cardMarginX, dy: EntryRowMetrics.cardMarginY),
-                    "first-pass rowView must expose cardRect inset by card margins"
-                )
                 expect(rowView.cardRect.width > 300 && rowView.cardRect.height > 30, "first-pass cardRect must be non-empty")
 
                 let rep = try unwrap(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds), "must render hosted list")
@@ -135,6 +123,92 @@ func registerEntryRowGeometryTests() {
                 let marginColor = rep.colorAt(x: Int(4 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
                 let plateColor = rep.colorAt(x: Int(160 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
                 expect(marginColor != nil && plateColor != nil && marginColor != plateColor, "first-pass render must paint card plates over the canvas")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("MainWindowView installs card row views with inset plate rect at real width on first layout pass") {
+        MainActor.assumeIsolated {
+            do {
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                _ = try history.record([Fixtures.text("First card item")])
+                let secondOutcome = try history.record([Fixtures.text("Second card item")])
+                if case .inserted(let second) = secondOutcome {
+                    _ = try history.setPinned(second.id, true)
+                }
+
+                let model = AppModel(history: history)
+                model.bootstrap()
+
+                let windowSize = NSSize(width: 900, height: 620)
+                let hosting = NSHostingView(rootView: MainWindowView(model: model, onDismiss: {}))
+                hosting.sizingOptions = [.minSize]
+
+                guard let window = testWindow(for: hosting, size: windowSize) else {
+                    print("SKIP: no window service for MainWindowView first-paint card test")
+                    return
+                }
+                window.layoutIfNeeded()
+                drainMainQueue()
+                window.layoutIfNeeded()
+
+                guard let tableView = findTable(in: hosting) else {
+                    TestRunner.fail("MainWindowView must install EntryTableView")
+                    return
+                }
+                expectEqual(tableView.numberOfRows, 2, "MainWindowView list must realize both entries")
+
+                guard let scrollView = tableView.enclosingScrollView as? EntryListScrollView else {
+                    TestRunner.fail("MainWindowView list must be enclosed in EntryListScrollView")
+                    return
+                }
+                let columnWidth = tableView.tableColumns[0].width
+                let expectedColumnWidth = scrollView.bounds.width
+                    - EntryListScrollView.overlayScrollerInset(for: scrollView.scrollerStyle)
+                expect(
+                    expectedColumnWidth > 200,
+                    "MainWindowView list must lay out at a real width, got \(expectedColumnWidth)"
+                )
+                expectEqual(
+                    Double(columnWidth),
+                    Double(expectedColumnWidth),
+                    accuracy: 1.0,
+                    "the first layout pass must size the list column clear of the scroller, got \(columnWidth) in \(scrollView.bounds.width)"
+                )
+
+                guard let rowView = tableView.rowView(atRow: 0, makeIfNecessary: false) as? ThemeSelectionTableRowView else {
+                    TestRunner.fail("MainWindowView row 0 must install ThemeSelectionTableRowView")
+                    return
+                }
+                expect(
+                    rowView.bounds.width >= columnWidth - 1,
+                    "MainWindowView row 0 width (\(rowView.bounds.width)) must match list column (\(columnWidth))"
+                )
+
+                let rendered = try render(rowView)
+                let sampleY = rowView.bounds.midY
+                var plateMinX: CGFloat?
+                for x in stride(from: CGFloat(0), through: 30, by: 0.5) where !rendered.isClear(x: x, y: sampleY) {
+                    plateMinX = x
+                    break
+                }
+                expect(
+                    plateMinX.map { abs($0 - 10) <= 1.5 } ?? false,
+                    "the drawn card plate must start at the 10 pt canvas margin, measured \(String(describing: plateMinX))"
+                )
+                var plateMaxX: CGFloat?
+                for x in stride(from: rowView.bounds.width, through: rowView.bounds.width - 30, by: -0.5)
+                where !rendered.isClear(x: x, y: sampleY) {
+                    plateMaxX = x
+                    break
+                }
+                expect(
+                    plateMaxX.map { abs($0 - (rowView.bounds.width - 10)) <= 1.5 } ?? false,
+                    "the drawn card plate must end at the 10 pt trailing margin, measured \(String(describing: plateMaxX))"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1201,6 +1275,16 @@ func registerEntryRowGeometryTests() {
 
     // MARK: - Fixtures
 
+    /// The list's table view inside a laid-out view tree.
+    @MainActor
+    func findTable(in view: NSView) -> EntryTableView? {
+        if let table = view as? EntryTableView { return table }
+        for subview in view.subviews {
+            if let table = findTable(in: subview) { return table }
+        }
+        return nil
+    }
+
     @MainActor
     func makeListView(
         rows: [EntryRow],
@@ -1323,10 +1407,13 @@ func registerEntryRowGeometryTests() {
     }
 
     @MainActor
-    func testWindow(for view: NSView) -> NSWindow? {
+    func testWindow(
+        for view: NSView,
+        size: NSSize = NSSize(width: 420, height: 320)
+    ) -> NSWindow? {
         _ = NSApplication.shared
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 320),
+            contentRect: NSRect(x: 0, y: 0, width: size.width, height: size.height),
             styleMask: [.titled],
             backing: .buffered,
             defer: false
