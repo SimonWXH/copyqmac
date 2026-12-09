@@ -141,6 +141,95 @@ func registerEntryRowGeometryTests() {
         }
     }
 
+    TestRunner.add("MainWindowView installs card row views with inset plate rect at real width on first layout pass") {
+        MainActor.assumeIsolated {
+            do {
+                _ = NSApplication.shared
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                _ = try history.record([Fixtures.text("First card item")])
+                let secondOutcome = try history.record([Fixtures.text("Second card item")])
+                if case .inserted(let second) = secondOutcome {
+                    _ = try history.setPinned(second.id, true)
+                }
+
+                let model = AppModel(history: history)
+                model.bootstrap()
+
+                let windowSize = NSSize(width: 900, height: 620)
+                let hosting = NSHostingView(rootView: MainWindowView(model: model, onDismiss: {}))
+                hosting.sizingOptions = [.minSize]
+                hosting.frame = NSRect(origin: .zero, size: windowSize)
+
+                let window = NSWindow(
+                    contentRect: NSRect(origin: .zero, size: windowSize),
+                    styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                    backing: .buffered,
+                    defer: false
+                )
+                window.isReleasedWhenClosed = false
+                window.contentView = hosting
+                window.setContentSize(windowSize)
+                window.layoutIfNeeded()
+                guard window.contentView === hosting else {
+                    print("SKIP: no window service for MainWindowView first-paint card test")
+                    return
+                }
+                drainMainQueue()
+                window.layoutIfNeeded()
+
+                func findTable(in view: NSView) -> EntryTableView? {
+                    if let table = view as? EntryTableView { return table }
+                    for subview in view.subviews {
+                        if let table = findTable(in: subview) { return table }
+                    }
+                    return nil
+                }
+                guard let tableView = findTable(in: hosting) else {
+                    TestRunner.fail("MainWindowView must install EntryTableView")
+                    return
+                }
+                expectEqual(tableView.numberOfRows, 2, "MainWindowView list must realize both entries")
+                let columnWidth = tableView.tableColumns[0].width
+                expect(columnWidth > 200, "MainWindowView list column must have a real width, got \(columnWidth)")
+
+                guard let rowView = tableView.rowView(atRow: 0, makeIfNecessary: false) as? ThemeSelectionTableRowView else {
+                    TestRunner.fail("MainWindowView row 0 must install ThemeSelectionTableRowView")
+                    return
+                }
+                expectEqual(
+                    rowView.cardRect,
+                    rowView.bounds.insetBy(dx: EntryRowMetrics.cardMarginX, dy: EntryRowMetrics.cardMarginY),
+                    "MainWindowView row 0 cardRect must be inset by card margins"
+                )
+                expect(
+                    rowView.cardRect.width > 200 && rowView.cardRect.height > 30,
+                    "MainWindowView row 0 cardRect must have non-empty card dimensions, got \(rowView.cardRect)"
+                )
+                expect(
+                    rowView.bounds.width >= columnWidth - 1,
+                    "MainWindowView row 0 width (\(rowView.bounds.width)) must match list column (\(columnWidth))"
+                )
+
+                guard let scrollView = tableView.enclosingScrollView as? EntryListScrollView else {
+                    TestRunner.fail("MainWindowView list must be enclosed in EntryListScrollView")
+                    return
+                }
+                let rep = try unwrap(scrollView.bitmapImageRepForCachingDisplay(in: scrollView.bounds), "must render window list")
+                scrollView.cacheDisplay(in: scrollView.bounds, to: rep)
+                let scale = CGFloat(rep.pixelsWide) / scrollView.bounds.width
+                let marginColor = rep.colorAt(x: Int(4 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
+                let plateColor = rep.colorAt(x: Int(160 * scale), y: Int(20 * scale))?.usingColorSpace(.sRGB)
+                expect(
+                    marginColor != nil && plateColor != nil && marginColor != plateColor,
+                    "MainWindowView first-pass render must paint card plates over the canvas"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("the measured row height is the height the card's content asks for") {
         MainActor.assumeIsolated {
             var rows = [unpinnedRow(), pinnedRow()]
