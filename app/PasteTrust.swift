@@ -80,8 +80,8 @@ final class PasteTrust {
         session.notePasteSucceeded()
     }
 
-    /// The status-bar affordance or the notice's button: show the system dialog
-    /// once and let the caller open the Accessibility pane.
+    /// The sidebar's Accessibility indicator or the notice's button: show the
+    /// system dialog once and let the caller open the Accessibility pane.
     func requestFromUser() {
         let processTrusted = readProcessTrusted()
         guard !session.isTrusted(processTrusted: processTrusted) else {

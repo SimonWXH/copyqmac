@@ -35,19 +35,12 @@ struct LayoutBView: View {
         return model.entries.first { $0.id == id }
     }
 
-    private var banner: NoticeBannerContent? {
-        let parts = model.noticeParts
-        guard !parts.isEmpty else { return nil }
-        return NoticeBannerContent(parts: parts, language: model.preferences.language)
-    }
-
     var body: some View {
         let lang = model.preferences.language
         HStack(spacing: 0) {
             if isSidebarVisible {
                 floatingSidebar(language: lang)
                     .frame(width: resolvedSidebarWidth)
-                    .padding(.top, DesignTokens.Spacing.medium)
                     .padding(.leading, DesignTokens.Spacing.medium)
                     .padding(.bottom, DesignTokens.Spacing.medium)
 
@@ -66,6 +59,7 @@ struct LayoutBView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(.container, edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
         }
@@ -105,7 +99,7 @@ struct LayoutBView: View {
             }
             .padding(.leading, DesignTokens.Spacing.large)
             .padding(.trailing, DesignTokens.Spacing.card)
-            .frame(height: 40)
+            .frame(height: DesignTokens.ControlMetrics.sidebarHeaderHeight)
 
             // Flat tab list with no group header.
             SidebarTabView(model: model)
@@ -247,8 +241,15 @@ struct LayoutBView: View {
                 )
 
                 HStack(spacing: 0) {
-                    listOrEmptyState(language: language)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ItemListView(
+                        model: model,
+                        maxTextLines: model.preferences.itemListMaxLines,
+                        onDismiss: onDismiss
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottom) {
+                        listFeedbackStrip(language: language)
+                    }
 
                     if isInspectorVisible {
                         InspectorResizeHandle(
@@ -440,74 +441,64 @@ struct LayoutBView: View {
         )
     }
 
-    // MARK: - List or Empty State
+    // MARK: - List Feedback
 
+    /// The list column's floating notice strip: the backup export's progress
+    /// while it runs, or the last failure until the user dismisses it. A
+    /// failure wins over an export, so a progress line can never hide why
+    /// something failed.
     @ViewBuilder
-    private func listOrEmptyState(language: AppLanguage) -> some View {
-        if model.entries.isEmpty {
-            VStack(spacing: 0) {
-                if let banner = banner {
-                    NoticeBannerHost(
-                        content: banner,
-                        accent: themeAccent,
-                        onAction: { model.grantAccessibility() },
-                        onDismiss: { model.dismissNotice() }
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, DesignTokens.Spacing.large)
-                    .padding(.top, DesignTokens.Spacing.medium)
-                }
+    private func listFeedbackStrip(language: AppLanguage) -> some View {
+        if model.showsFailureStatusItem, let failure = model.failureNotice {
+            HStack(spacing: DesignTokens.Spacing.xSmall) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(DesignTokens.Colors.destructive)
 
-                if model.searchText.isEmpty {
-                    ContentUnavailableView {
-                        Label(
-                            Localization.string(.emptyStateNoItems, language: language),
-                            systemImage: "clipboard"
-                        )
-                    } description: {
-                        Text(Localization.string(.emptyStateCreateItem, language: language))
-                    } actions: {
-                        EmptyStatePushButton(
-                            title: Localization.string(.emptyStateCreateButton, language: language),
-                            action: { model.requestNewItem() }
-                        )
-                        .disabled(!model.canCreateNewItem)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ContentUnavailableView {
-                        Label(
-                            Localization.string(.emptyStateNoMatches, language: language),
-                            systemImage: "magnifyingglass"
-                        )
-                    } description: {
-                        Text(Localization.string(.emptyStateNoMatchesSubtitle, language: language))
-                    } actions: {
-                        EmptyStatePushButton(
-                            title: Localization.string(.emptyStateClearFilterButton, language: language),
-                            action: { model.searchText = "" }
-                        )
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(failure)
+                    .font(DesignTokens.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Button {
+                    model.dismissFailureNotice()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                 }
+                .buttonStyle(.plain)
+                .help(Localization.format(.statusBarDismissTooltip, language: language, failure))
+                .accessibilityLabel(Text(Localization.string(.bannerDismiss, language: language)))
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(DesignTokens.Surface.contentBackground)
-            .contextMenu {
-                if model.searchText.isEmpty && model.canCreateNewItem {
-                    Button(Localization.string(.menuItemNewItem, language: language)) {
-                        model.requestNewItem()
-                    }
-                }
-            }
-        } else {
-            ItemListView(
-                model: model,
-                maxTextLines: model.preferences.itemListMaxLines,
-                onDismiss: onDismiss
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, DesignTokens.Spacing.card)
+            .padding(.vertical, DesignTokens.Spacing.xSmall)
+            .background(feedbackStripBackground)
+            .padding(DesignTokens.Spacing.medium)
+        } else if let exportStatus = model.exportStatus {
+            Text(exportStatus)
+                .font(DesignTokens.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(exportStatus)
+                .padding(.horizontal, DesignTokens.Spacing.card)
+                .padding(.vertical, DesignTokens.Spacing.xSmall)
+                .background(feedbackStripBackground)
+                .padding(DesignTokens.Spacing.medium)
+                .allowsHitTesting(false)
         }
+    }
+
+    private var feedbackStripBackground: some View {
+        Capsule()
+            .fill(.ultraThinMaterial)
+            .overlay(
+                Capsule()
+                    .strokeBorder(DesignTokens.Surface.separator, lineWidth: DesignTokens.ControlMetrics.borderWidth)
+            )
+            .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 4)
     }
 
     // MARK: - Toggles
@@ -596,37 +587,5 @@ struct LayoutBView: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.35))
-    }
-}
-
-// MARK: - Empty State Push Button (6 pt radius)
-
-private struct EmptyStatePushButton: View {
-    let title: String
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(DesignTokens.Colors.label)
-                .padding(.horizontal, DesignTokens.Spacing.large)
-                .frame(height: DesignTokens.ControlMetrics.toolbarControlSize)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
-                        .fill(isHovering && isEnabled ? DesignTokens.Colors.hover : DesignTokens.Colors.windowBackground)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
-                        .strokeBorder(DesignTokens.Surface.separator, lineWidth: DesignTokens.ControlMetrics.borderWidth)
-                )
-                .shadow(color: Color.black.opacity(0.06), radius: 1, x: 0, y: 1)
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
-        .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
     }
 }

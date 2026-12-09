@@ -174,6 +174,10 @@ public enum DesignTokens {
         public static let compactHitTarget: CGFloat = 24
         /// Standard macOS toolbar control size (28pt).
         public static let toolbarControlSize: CGFloat = 28
+        /// Height of the sidebar header row (32pt). A 28pt control centred in
+        /// it sits on the traffic lights' real centre, 16pt below the window
+        /// top.
+        public static let sidebarHeaderHeight: CGFloat = 32
         /// Large empty-state symbol size (30pt).
         public static let iconLarge: CGFloat = 30
         /// Standard 1pt border / separator stroke width.

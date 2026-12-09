@@ -109,16 +109,16 @@ the app:
    shows its own "CopyQmac would like to control this computer using
    accessibility features" dialog. Say yes there, or open System Settings.
 2. Either way `CopyQmac` now appears in System Settings ▸ Privacy & Security ▸
-   Accessibility; switch it on. While the permission is missing, the window's
-   status bar carries an orange "Accessibility permission not granted" item;
-   clicking it shows the dialog again and opens that pane.
+   Accessibility; switch it on. While the permission is missing, the sidebar's
+   Accessibility indicator stays orange; clicking it shows the dialog again and
+   opens that pane.
 3. Paste again. Until the toggle is on, the entry is still put on the clipboard
    and the window's banner explains that a manual ⌘V works instead. The banner
-   fades out after a few seconds; the status-bar item stays as the persistent
+   fades out after a few seconds; the sidebar indicator stays as the persistent
    reminder.
 
 Once granted, the app re-reads the trust state when it becomes active
-and at each paste, so the orange banner and the status-bar item disappear
+and at each paste, so the orange banner and the sidebar indicator disappear
 without restarting the app. A paste that actually posts
 its synthetic Command-V also counts as trust for the rest of the launch: the
 notice is retired and no further system dialog is requested, even if macOS keeps
@@ -135,15 +135,15 @@ it by removing and re-adding the app:
 1. Open System Settings ▸ Privacy & Security ▸ Accessibility.
 2. Select **CopyQmac** and remove it with the **−** button.
 3. Add the app back with **+** and choose `/Applications/CopyQmac.app` (or click
-   the app's **Accessibility permission not granted** status-bar item, which
+   the app's **Accessibility permission not granted** sidebar indicator, which
    registers the current binary and opens the pane).
 4. Return to the app; the orange banner clears once the window is active or on
-   the next paste, and the status-bar item goes with it.
+   the next paste, and the sidebar indicator goes with it.
 
 The orange banner explains the remove-and-add path, distinguishes the case where
 the switch already looks on, and has a button to the pane. It fades out after a
-few seconds; while the permission is still missing, the status-bar item takes
-over as the persistent explanation.
+few seconds; while the permission is still missing, the sidebar indicator stays
+orange as the persistent explanation.
 
 When `CODESIGN_IDENTITY` (default `CopyQmac Local Code Signing`) is installed in
 the keychain, `make build` signs with it, so the designated requirement stays
@@ -430,14 +430,15 @@ Tools. `tests/` contains a small assertion harness and the suites:
   (a successful paste retires the notice for the session, a stale grant switches
   the notice to the remove-and-add text, and a trusted or already-successful
   session is never prompted).
-- transient notices, the click-through banner, and the status-bar items: the
+- transient notices, the click-through banner, and the notice strip: the
   banner's few-second lifetime on an injected timer (no test waits on the clock),
   replacement instead of stacked timers, a repeated identical message restarting
   its timer, the close control dismissing at once, the AppKit hit test that sends
   a click on the banner's plate to the list underneath while its own buttons keep
-  their clicks, failure notices leaving a status-bar record plus an app-log entry
-  that outlives the banner, and the Accessibility item's visibility given granted
-  and missing trust including its hand-over from the permission banner.
+  their clicks, failure notices leaving a notice-strip record plus an app-log
+  entry that outlives the banner, and the Accessibility reminder's visibility
+  given granted and missing trust including its hand-over from the permission
+  banner.
 - launch at login: the `SMAppService` status mapping and the toggle behaviour
   (including a failed registration, pending approval, the approval notice being
   retracted once the item is usable, a failure notice and its reason surviving
@@ -481,9 +482,9 @@ Tools. `tests/` contains a small assertion harness and the suites:
   English text apart from the app name), the language preference round trip and
   its English default, an unrecognized stored language keeping the other
   preferences, the main and status menus built in either language, the status
-  bar and settings strings resolving for the selected language (including the
-  settings section headers and the Shortcuts pane title), a status-bar
-  failure record switching with it, the permission banner and its controls
+  strip and settings strings resolving for the selected language (including the
+  settings section headers and the Shortcuts pane title), a failure record
+  switching with it, the permission banner and its controls
   rendering in it, the runtime mapping of failure and launch-at-login records,
   the relative-time wording for every interval in both languages, the row
   timestamps following a live language switch, a stored Chinese preference
@@ -559,25 +560,20 @@ Tools. `tests/` contains a small assertion harness and the suites:
   Page/Home/End into tab selection and leaving Up/Down to the list, while Return
   never pastes and Escape still reaches the window; the sidebar's tab badges read
   the stored per-tab totals counted in one grouped query and refreshed with the
-  list, so they stay correct while the visible list is capped; the
-  system-provided sidebar toggle in the toolbar toggling sidebar visibility
-  (with the custom sidebar toggle removed) and its Control-Command-S key
-  equivalent routing through a real window; the native toolbar hosting New Tab,
-  Scope Picker, and Inspector Toggle; the inspector toggling via the View menu
-  notification; the main window title displaying the active tab name and
-  following tab switches; and a click on a sidebar row leaving the model on the
-  tab it had until the next main-loop turn, when the clicked tab lands and the
-  list keeps drawing the clicked row
+  list, so they stay correct while the visible list is capped; the sidebar
+  toggle in the header toggling the card (with its Control-Command-S key
+  equivalent routing through a real window); the detail column's capsule filter
+  field identified by its placeholder and the inspector toggle; the inspector
+  toggling via the View menu notification; the main window title displaying the
+  active tab name and following tab switches; and a click on a sidebar row
+  leaving the model on the tab it had until the next main-loop turn, when the
+  clicked tab lands and the list keeps drawing the clicked row
 - window chrome, in `WindowLayoutTests.swift`: the shipped
-  `MainWindowController`'s window carrying `.fullSizeContentView` with the
-  sidebar split item spanning the window's full height and the glass panel
-  AppKit wraps it in hidden; the boundary hairline at its 1pt width, at the
-  column's trailing edge, spanning the window's height, and taking no click; the
-  toolbar's controls laid out right of the column boundary; the hairline
-  resolving the separator colour in both appearances; collapsing handing the
-  whole window to the detail column and expanding restoring the column with its
-  hairline; and a panel AppKit presents again after installation being hidden
-  again while the column already lifted out of it stays in place
+  `MainWindowController`'s window earning `.fullSizeContentView`, a transparent
+  titlebar, and a hidden title text from its configurator; the floating sidebar
+  card inset from the window's leading edge with its 32pt header centred on the
+  traffic lights' real centre; and the sidebar list turning off the native
+  selection band so the row's own accent pill is the only selection fill
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at
   the minimum, default, and maximum sidebar widths, a reorder through the
   shipped `.onMove` handler keeping every row full width, a moved row left at
@@ -607,7 +603,7 @@ Tools. `tests/` contains a small assertion harness and the suites:
   commit, out-of-range values clamped, only the latest dragged width kept, a
   cancel clearing the pending commit, rapid drag events coalescing into one
   commit after the delay that reaches `AppModel` and persists in the store); the
-  `SidebarLayout` clamp (160...260) and the `InspectorColumnLayout` clamp
+  `SidebarLayout` clamp (160...300) and the `InspectorColumnLayout` clamp
   (240...560, further capped to leave the item list 320pt whenever the container
   allows it and to hold the 240pt minimum below that, with a left drag widening
   the inspector and a right drag narrowing it, and a drag starting from a

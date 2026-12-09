@@ -29,9 +29,9 @@ public enum AppLanguage: String, Codable, CaseIterable, Sendable {
 }
 
 /// Catalog keys representing every user-visible string in the localized surfaces:
-/// the menu bar, the status item, the in-window status bar, the preferences
-/// window, the dialogs and file panels the app presents, the notice banner's
-/// controls, and the item rows' relative timestamps.
+/// the menu bar, the status item, the list column's notice strip, the
+/// preferences window, the dialogs and file panels the app presents, the notice
+/// banner's controls, and the item rows' relative timestamps.
 public enum CatalogKey: String, CaseIterable, Sendable {
     // Menu Bar: Top-level menus
     case menuAppTitle
@@ -918,7 +918,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsLanguageLabel:
             return "Interface language"
         case .settingsLanguageDetail:
-            return "Choose the language for menus, dialogs, the status bar, and settings."
+            return "Choose the language for menus, dialogs, the list's notice strip, and settings."
 
         // Settings Window: Font Section
         case .settingsSectionFonts:
@@ -972,7 +972,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsActivationCloseWindow:
             return "Close the main window"
         case .settingsActivationCloseWindowDetail:
-            return "The window stays open when a delivery does not arrive. Without Accessibility permission the status bar keeps the permission reminder until the grant is recognized; a failed paste or focus stays there until you dismiss it. With no target app, only the copy hint is shown."
+            return "The window stays open when a delivery does not arrive. Without Accessibility permission the sidebar's Accessibility indicator keeps the permission reminder until the grant is recognized; a failed paste or focus stays in the list's notice strip until you dismiss it. With no target app, only the copy hint is shown."
         case .settingsActivationMoveToTop:
             return "Move the item to the top"
         case .settingsActivationMoveToTopDetail:
@@ -2107,7 +2107,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsLanguageLabel:
             return "界面语言"
         case .settingsLanguageDetail:
-            return "选择菜单、对话框、状态栏和设置的语言。"
+            return "选择菜单、对话框、列表提示条和设置的语言。"
 
         // Settings Window: Font Section
         case .settingsSectionFonts:
@@ -2161,7 +2161,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
         case .settingsActivationCloseWindow:
             return "关闭主窗口"
         case .settingsActivationCloseWindowDetail:
-            return "当未完成传递时窗口保持打开。若未授予辅助功能权限，状态栏将一直保留权限提醒直至获得授权；粘贴或聚焦失败的提示将一直保留直到您手动关闭。若没有目标应用程序，则仅显示复制提示。"
+            return "当未完成传递时窗口保持打开。若未授予辅助功能权限，侧边栏的辅助功能指示灯将一直保留权限提醒直至获得授权；粘贴或聚焦失败的提示将留在列表提示条中直到您手动关闭。若没有目标应用程序，则仅显示复制提示。"
         case .settingsActivationMoveToTop:
             return "将条目移至顶部"
         case .settingsActivationMoveToTopDetail:

@@ -188,10 +188,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   its own permission dialog, which is also what puts `CopyQmac` in System
   Settings ▸ Privacy & Security ▸ Accessibility; until it is granted the entry is
   left on the clipboard with a banner that explains why, instead of failing
-  silently. The banner fades after a few seconds and the status bar keeps the
-  permission reminder while the permission is missing; both clear automatically
-  once the app recognizes the grant. The app re-reads the state at each paste
-  and on activation, and a paste that actually posts its Command-V counts as
+  silently. The banner fades after a few seconds and the sidebar's Accessibility
+  indicator keeps the permission reminder while the permission is missing; both
+  clear automatically once the app recognizes the grant. The app re-reads the
+  state at each paste and on activation, and a paste that actually posts its
+  Command-V counts as
   trust for the rest of the launch, so the reminder stays retired even when
   macOS keeps reporting a re-granted build as untrusted. Builds signed with the
   local self-signed identity keep the grant across ordinary rebuilds and
@@ -265,11 +266,12 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   selects. Pasting focuses the previous app as part of its own step, so "Focus
   the previous app" only changes anything with pasting off. A delivery that
   does not arrive leaves the window open with the explanation: without
-  Accessibility trust the item is only copied, and the status bar keeps the
-  permission reminder until the grant is recognized; an app that refused to
-  activate is a logged failure whose reason stays in the status bar until it
-  is dismissed. With no previous app to paste into, the item is copied and the
-  window shows a hint instead, which is not kept as a failure. The defaults are:
+  Accessibility trust the item is only copied, and the sidebar's Accessibility
+  indicator keeps the permission reminder until the grant is recognized; an app
+  that refused to activate is a logged failure whose reason stays in the list
+  column's notice strip until it is dismissed. With no previous app to paste
+  into, the item is copied and the window shows a hint instead, which is not
+  kept as a failure. The defaults are:
   a click selects, and activating pastes, focuses, and closes the window. See
   [Activation](architecture.md#activation) for the exact order.
 - **Preferences.** Four panes in a preference-toolbar window: General, Tabs,
@@ -303,8 +305,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   reports a registration failure instead of showing a stale state.
 - **Interface language.** Preferences ▸ General ▸ Language switches the interface
   between English and 简体中文, and the switch takes effect there and then: the
-  menu bar, the status item, the in-window status bar, the preferences window,
-  the dialogs and file panels the app presents, the Help dialog, the notice
+  menu bar, the status item, the list column's notice strip, the preferences
+  window, the dialogs and file panels the app presents, the Help dialog, the
+  notice
   banner's failure and permission text, the main window's own content (toolbar
   search field, empty states, row and tab context menus, preview and note
   labels, hover help, and the text editor sheet), the in-window success notices
@@ -435,9 +438,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   is not supported. Duplicate tab names are disambiguated as "Name (2)", "Name
   (3)", … and the result reports how many were renamed. Flavours larger than
   1 KiB are compressed with `qCompress` to match CopyQ's archive size. The archive
-  is written on a background queue with progress in the status bar, and a
-  destination inside a configured tab sync folder or a Syncthing folder is
-  reported as syncing to the other devices. See
+  is written on a background queue with progress in the list column's notice
+  strip, and a destination inside a configured tab sync folder or a Syncthing
+  folder is reported as syncing to the other devices. See
   [`core/CopyQSync/README.md`](../core/CopyQSync/README.md) for format details.
 - **Local storage** in a versioned SQLite schema, with flavours above 1 KiB
   zlib-compressed on disk and restored byte-for-byte for preview and paste-back,

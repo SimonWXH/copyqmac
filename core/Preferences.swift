@@ -347,7 +347,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     private var legacyWindowLayout: String?
     /// Ratio of the inspector height allocated to the preview pane (0.20...0.80). Defaults to 0.55.
     public var inspectorSplitRatio: Double
-    /// Width of the sidebar column (160...260 pt). Defaults to 200.
+    /// Width of the sidebar column (160...300 pt). Defaults to 200.
     public var sidebarWidth: Double
     /// Width of the inspector column (240...560 pt). Defaults to 280.
     public var inspectorColumnWidth: Double

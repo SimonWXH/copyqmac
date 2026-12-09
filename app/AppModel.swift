@@ -178,20 +178,21 @@ final class AppModel: ObservableObject {
         }
     }
     /// The banner's clauses. A record made from several clauses is translated
-    /// clause by clause, the same way the status bar renders it.
+    /// clause by clause, the same way the notice strip renders it.
     private(set) var noticeParts: [String] = []
     @Published private var failureNoticeParts: [String] = []
     /// The most recent failure the user has not dismissed yet.
     ///
     /// A failure explanation must not disappear with the banner: once the
-    /// banner fades the status bar carries this message, and it stays there
-    /// until the user dismisses it (`dismissFailureNotice()`).
+    /// banner fades the list's notice strip carries this message, and it stays
+    /// there until the user dismisses it (`dismissFailureNotice()`).
     var failureNotice: String? {
         guard !failureNoticeParts.isEmpty else { return nil }
         return Localization.runtimeMessage(failureNoticeParts, language: preferences.language)
     }
-    /// Whether the status bar carries the failure record. It is hidden while the
-    /// same message is still the banner, so one failure is never shown twice.
+    /// Whether the list's notice strip carries the failure record. It is hidden
+    /// while the same message is still the banner, so one failure is never shown
+    /// twice.
     var showsFailureStatusItem: Bool {
         NoticeStatusPolicy.showsFailureItem(
             failure: failureNoticeParts.isEmpty ? nil : failureNoticeParts.joined(separator: " "),
@@ -202,9 +203,9 @@ final class AppModel: ObservableObject {
     /// also keeps a paste that worked as evidence, so a grant macOS reports
     /// late (or not at all for a rebuilt binary) still retires the notice.
     @Published private(set) var accessibilityGranted: Bool
-    /// Whether the status bar carries the Accessibility item. It is hidden
-    /// while the permission banner is still on screen, because the banner
-    /// already says the same thing, and takes over once the banner fades.
+    /// Whether a separate Accessibility reminder is needed. It is hidden while
+    /// the permission banner is still on screen, because the banner already
+    /// says the same thing, and takes over once the banner fades.
     var showsAccessibilityStatusItem: Bool {
         AccessibilityNoticePolicy.showsStatusItem(
             trusted: accessibilityGranted,
@@ -312,7 +313,7 @@ final class AppModel: ObservableObject {
     /// Schedules the dismissal. The app uses the run loop; a test drives its own.
     private let noticeTimers: NoticeTimerScheduling
     /// Where a failure notice is logged, in addition to the banner and the
-    /// status bar. Injectable so the tests can prove the record reaches it.
+    /// notice strip. Injectable so the tests can prove the record reaches it.
     private let noticeLog: @MainActor (String) -> Void
     private var selectedPreviewToken = 0
     private var idleTimer: DispatchWorkItem?
@@ -1103,8 +1104,8 @@ final class AppModel: ObservableObject {
     /// Writes a CopyQ `.cpq` backup of every tab, or of one tab, to `url`.
     ///
     /// The store is read and the archive encoded on a background task, so a
-    /// large history never blocks the window; the status bar follows the
-    /// export through `exportStatus` and the outcome lands in `notice`.
+    /// large history never blocks the window; the list's notice strip follows
+    /// the export through `exportStatus` and the outcome lands in `notice`.
     func exportBackup(to url: URL, tabID: Int64?) {
         guard !isExporting else { return }
         let scope: CopyQSyncBridge.ExportScope = tabID.map { .tab($0) } ?? .allTabs
@@ -1901,8 +1902,9 @@ final class AppModel: ObservableObject {
         )
     }
 
-    /// The status-bar affordance: ask macOS to show its dialog and open the pane
-    /// where the app is listed. Never asks again once trust is established.
+    /// The Accessibility affordance: ask macOS to show its dialog and open the
+    /// pane where the app is listed. Never asks again once trust is
+    /// established.
     func grantAccessibility() {
         trust.requestFromUser()
         PasteService.openAccessibilitySettings()
@@ -2067,9 +2069,10 @@ final class AppModel: ObservableObject {
     /// Reports an action that did not happen.
     ///
     /// The message goes to three places with different lifetimes: the banner
-    /// (a few seconds), the app log (kept by the system), and the status bar
-    /// (until the user dismisses it). A failure the user was not looking at is
-    /// therefore still findable afterwards instead of vanishing with the banner.
+    /// (a few seconds), the app log (kept by the system), and the list's notice
+    /// strip (until the user dismisses it). A failure the user was not looking
+    /// at is therefore still findable afterwards instead of vanishing with the
+    /// banner.
     func reportFailure(_ message: String) {
         reportFailure([message])
     }
@@ -2088,14 +2091,15 @@ final class AppModel: ObservableObject {
         notice = parts.joined(separator: " ")
     }
 
-    /// The status-bar record of a failure was clicked: it is read, so it goes.
+    /// The notice strip's record of a failure was dismissed: it is read, so it
+    /// goes.
     func dismissFailureNotice() {
         failureNoticeParts = []
     }
 
     /// The banner's close control: retires the banner and the launch-at-login
     /// reason at once instead of waiting for the timer. A failure record moves
-    /// from the banner to the status bar and stays there until
+    /// from the banner to the notice strip and stays there until
     /// `dismissFailureNotice()`.
     func dismissNotice() {
         notice = nil

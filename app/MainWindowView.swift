@@ -86,7 +86,7 @@ struct MainWindowView: View {
 
 /// The body of the window.
 ///
-/// It is opaque on purpose: the list, the preview pane, and the status bar
+/// It is opaque on purpose: the list, the preview pane, and the notice strip
 /// must not show the desktop wallpaper through them. The glass surfaces are
 /// accents inside the window, not the window itself.
 private struct WindowBackground: View {

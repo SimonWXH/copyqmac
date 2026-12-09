@@ -104,6 +104,7 @@ struct SidebarTabRow: View {
             )
             .allowsHitTesting(false)
         )
+        .background(SidebarSelectionHighlightSuppressor())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .accessibilityElement(children: .ignore)
@@ -173,12 +174,21 @@ struct SidebarTabRow: View {
                         let c2 = DesignTokens.Colors.colorMix(grad.end.nsColor, fraction: 0.15, over: .white, backgroundOpacity: 0.16)
                         return (Color(nsColor: c1), Color(nsColor: c2))
                     }
-                } else if isDark {
-                    let accent = NSColor(themeAccent.color)
-                    return (Color(nsColor: accent.withAlphaComponent(0.28)), Color(nsColor: accent.withAlphaComponent(0.24)))
                 } else {
-                    let c1 = DesignTokens.Colors.colorMix(NSColor(srgbRed: 0, green: 122.0 / 255.0, blue: 1, alpha: 1), fraction: 0.20, over: .white, backgroundOpacity: 0.24)
-                    let c2 = DesignTokens.Colors.colorMix(NSColor(srgbRed: 90.0 / 255.0, green: 200.0 / 255.0, blue: 250.0 / 255.0, alpha: 1), fraction: 0.16, over: .white, backgroundOpacity: 0.18)
+                    let accent = DesignTokens.Colors.resolvedAccentNSColor(
+                        for: .system,
+                        appearance: NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance(),
+                        increaseContrast: NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+                    )
+                    let stops = DesignTokens.Colors.systemSelectionAccentStops(for: accent)
+                    if isDark {
+                        return (
+                            Color(nsColor: stops.start.withAlphaComponent(0.28)),
+                            Color(nsColor: stops.end.withAlphaComponent(0.24))
+                        )
+                    }
+                    let c1 = DesignTokens.Colors.colorMix(stops.start, fraction: 0.20, over: .white, backgroundOpacity: 0.24)
+                    let c2 = DesignTokens.Colors.colorMix(stops.end, fraction: 0.16, over: .white, backgroundOpacity: 0.18)
                     return (Color(nsColor: c1), Color(nsColor: c2))
                 }
             }()

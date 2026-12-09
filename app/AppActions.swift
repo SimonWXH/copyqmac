@@ -526,8 +526,9 @@ final class AppActions: NSObject, NSMenuItemValidation {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 // The export runs in the background; keep the window frontmost
-                // so its status bar and the result banner are visible even when
-                // the command came from the menu-bar item with the window hidden.
+                // so its notice strip and the result banner are visible even
+                // when the command came from the menu-bar item with the window
+                // hidden.
                 self.windowController?.show()
                 self.model.exportBackup(to: url, tabID: tab?.id)
             }

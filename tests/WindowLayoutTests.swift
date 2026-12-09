@@ -814,7 +814,7 @@ func registerWindowLayoutTests() {
                 harness.settle(0.4)
 
                 expectNotNil(harness.sidebarTable, "sidebar flat list is rendered")
-                expect(harness.hasTextField, "toolbar includes capsule search text field")
+                expectNotNil(harness.capsuleSearchField, "toolbar includes capsule search text field")
                 expectNotNil(harness.divider, "inspector split divider is rendered")
                 expectEqual(harness.toolbarItems.count, 0, "legacy NSToolbar is removed in favor of custom main toolbar")
             } catch {
@@ -920,23 +920,65 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("floating sidebar card is inset from the window's leading edge with no full-height divider") {
+    TestRunner.add("floating sidebar card is inset from the window's leading edge and its header sits on the traffic lights' line") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
                 defer { harness.close() }
                 harness.settle(0.3)
 
-                guard let table = harness.sidebarTable else {
-                    TestRunner.fail("the window did not lay out a sidebar table")
+                guard let table = harness.sidebarTable,
+                      let closeButton = harness.window.standardWindowButton(.closeButton)
+                else {
+                    TestRunner.fail("the window did not lay out a sidebar table and its traffic lights")
                     return
                 }
                 let tableFrame = table.convert(table.bounds, to: nil)
                 expect(tableFrame.minX >= 7.5, "the floating sidebar card is inset at least 8 pt from the window's leading edge (got \(tableFrame.minX))")
-                expectNil(
-                    SidebarColumnChrome.sidebarPane(in: harness.window),
-                    "the legacy NSSplitView sidebar chrome is not installed"
+
+                // The header row above the list is what holds the two 28pt
+                // buttons. Its centre has to land on the traffic lights' real
+                // centre, which AppKit places 16pt below the window's top edge.
+                let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
+                let headerCentre = tableFrame.maxY + DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
+                expectEqual(
+                    headerCentre,
+                    closeFrame.midY,
+                    accuracy: 1.0,
+                    "the sidebar header's centre (\(headerCentre)) sits on the traffic lights' centre (\(closeFrame.midY))"
                 )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the sidebar list draws no native selection band beneath its own selection pill") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let table = harness.sidebarTable else {
+                    TestRunner.fail("the window did not lay out a sidebar table")
+                    return
+                }
+                _ = harness.clickSidebarRow(at: 1)
+                harness.settle(0.3)
+                expectEqual(table.selectedRow, 1, "the click selects the second tab's row")
+                expectEqual(
+                    table.selectionHighlightStyle,
+                    .none,
+                    "the sidebar list leaves the selection band to the row's own pill"
+                )
+                table.enumerateAvailableRowViews { rowView, _ in
+                    expectEqual(
+                        rowView.selectionHighlightStyle,
+                        .none,
+                        "every realized sidebar row leaves the selection band to the row's own pill"
+                    )
+                }
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1174,11 +1216,17 @@ private final class LayoutBWindowHarness {
             hosting = NSHostingView(rootView: AnyView(LayoutBRoot(model: model)))
         }
         hosting.frame = NSRect(origin: .zero, size: size)
+        // The main window root has to earn the full-size content view from the
+        // shipped WindowChromeConfigurator, so its window starts without it. The
+        // Layout B root is hosted on its own, so the harness supplies what that
+        // configurator would have done.
+        var styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+        if root == .layoutB {
+            styleMask.insert(.fullSizeContentView)
+        }
         window = KeyableWindow(
             contentRect: NSRect(origin: .zero, size: size),
-            // The app's window runs the content behind the title bar, which is
-            // what lets the sidebar column reach the window's top edge.
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
@@ -1215,23 +1263,6 @@ private final class LayoutBWindowHarness {
         hosting.layoutSubtreeIfNeeded()
     }
 
-    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
-
-    /// The system sidebar toggle and the tracking separator are the sidebar's
-    /// own toolbar chrome; everything else belongs to the detail column.
-    func isSidebarChromeToolbarItem(_ item: NSToolbarItem) -> Bool {
-        let identifier = item.itemIdentifier.rawValue
-        return identifier.range(of: "toggleSidebar", options: .caseInsensitive) != nil
-            || identifier.contains("splitViewSeparator")
-    }
-
-    /// The view a toolbar item lays its content out in, including a search
-    /// item, whose view is its search field.
-    func contentView(ofToolbarItem item: NSToolbarItem) -> NSView? {
-        if let view = item.view { return view }
-        return (item as? NSSearchToolbarItem)?.searchField
-    }
-
     /// Every item in the window's toolbar, including the subitems of item
     /// groups, counted once each.
     var toolbarItems: [NSToolbarItem] {
@@ -1251,16 +1282,6 @@ private final class LayoutBWindowHarness {
         toolbarItems.filter { $0.itemIdentifier.rawValue == "SidebarToggleButton" }
     }
 
-    /// The automatic sidebar toggle SwiftUI inserts unless the view removes it.
-    /// AppKit names its item `NSToolbarToggleSidebarItem`, while the item a
-    /// `NavigationSplitView` inserts carries a framework-scoped identifier that
-    /// still ends in `toggleSidebar`, so match both spellings case-insensitively.
-    var automaticSidebarToggleItem: NSToolbarItem? {
-        toolbarItems.first {
-            $0.itemIdentifier.rawValue.range(of: "toggleSidebar", options: .caseInsensitive) != nil
-        }
-    }
-
     var divider: InspectorDividerNSView? { Self.firstDivider(in: hosting) }
 
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
@@ -1271,12 +1292,20 @@ private final class LayoutBWindowHarness {
         sidebarTable?.enclosingScrollView?.frame.width
     }
 
-    var hasTextField: Bool {
-        func containsTextField(in view: NSView) -> Bool {
-            if view is NSTextField { return true }
-            return view.subviews.contains(where: containsTextField)
+    /// The capsule filter field, identified by the placeholder it asks for
+    /// rather than by being any text field in the window.
+    var capsuleSearchField: NSTextField? {
+        let placeholder = Localization.string(.filterItemsPlaceholder, language: model.preferences.language)
+        func firstMatching(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.placeholderString == placeholder {
+                return field
+            }
+            for subview in view.subviews {
+                if let found = firstMatching(in: subview) { return found }
+            }
+            return nil
         }
-        return containsTextField(in: hosting)
+        return firstMatching(in: hosting)
     }
 
     /// The rendered width of the Layout B inspector column, measured via the
@@ -1448,14 +1477,6 @@ private final class LayoutBWindowHarness {
         return nil
     }
 
-    private static func firstSplitView(in view: NSView) -> NSSplitView? {
-        if let splitView = view as? NSSplitView { return splitView }
-        for subview in view.subviews {
-            if let found = firstSplitView(in: subview) { return found }
-        }
-        return nil
-    }
-
     private static func firstTableView(in view: NSView) -> NSTableView? {
         if let table = view as? NSTableView, !(table is EntryTableView) { return table }
         for subview in view.subviews {
@@ -1470,111 +1491,6 @@ private final class LayoutBWindowHarness {
         }
         for subview in view.subviews {
             if let found = firstEditableTextView(in: subview) { return found }
-        }
-        return nil
-    }
-}
-
-// MARK: - Main window chrome harness
-
-/// The shipped main window controller over an in-memory store, so a test sees
-/// the chrome the window installs itself instead of one the harness applies.
-@MainActor
-private final class MainWindowChromeHarness {
-    let model: AppModel
-    let controller: MainWindowController
-    let window: NSWindow
-
-    init(size: NSSize = NSSize(width: 900, height: 700)) throws {
-        _ = NSApplication.shared
-        let store = try ClipboardStore(inMemory: true)
-        let history = ClipboardHistory(store: store)
-        _ = try history.record([Fixtures.text("main window chrome sample")])
-        model = AppModel(history: history)
-        model.bootstrap()
-        let controller = MainWindowController(
-            model: model,
-            tracker: FrontmostAppTracker(),
-            activationPolicy: ActivationPolicyController(applyPolicy: { _ in })
-        )
-        self.controller = controller
-        guard let window = NSApp.windows.first(where: { $0.delegate === controller }) else {
-            throw UnwrapFailure()
-        }
-        self.window = window
-        window.setContentSize(size)
-        window.makeKeyAndOrderFront(nil)
-        settle(0.6)
-    }
-
-    /// Runs the window's own update cycle, which is what installs the chrome.
-    func settle(_ seconds: TimeInterval) {
-        let deadline = Date().addingTimeInterval(seconds)
-        while Date() < deadline {
-            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-        window.contentView?.layoutSubtreeIfNeeded()
-    }
-
-    func resize(to size: NSSize) {
-        window.setContentSize(size)
-        settle(0.4)
-    }
-
-    var sidebarPane: NSView? { SidebarColumnChrome.sidebarPane(in: window) }
-
-    var sidebarColumn: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.columnIdentifier }
-    }
-
-    var sidebarDivider: NSView? {
-        sidebarPane?.subviews.first { $0.identifier == SidebarColumnChrome.dividerIdentifier }
-    }
-
-    var glassPanels: [NSGlassEffectView] {
-        sidebarPane?.subviews.compactMap { $0 as? NSGlassEffectView } ?? []
-    }
-
-    var isSidebarFullHeight: Bool {
-        guard let content = window.contentView,
-              let pane = sidebarPane,
-              !pane.isHidden,
-              let column = sidebarColumn
-        else { return false }
-        let paneFrame = pane.convert(pane.bounds, to: nil)
-        return abs(paneFrame.minY) < 0.5
-            && abs(paneFrame.maxY - content.bounds.height) < 0.5
-            && abs(column.frame.height - pane.bounds.height) < 0.5
-    }
-
-    var sidebarSplitViewController: NSSplitViewController? {
-        guard let contentView = window.contentView,
-              let splitView = Self.firstSplitView(in: contentView)
-        else { return nil }
-        return Self.splitViewController(for: splitView)
-    }
-
-    var isSidebarCollapsed: Bool {
-        sidebarSplitViewController?.splitViewItems.first?.isCollapsed ?? false
-    }
-
-    func close() {
-        window.contentView = nil
-    }
-
-    private static func splitViewController(for view: NSView) -> NSSplitViewController? {
-        var responder: NSResponder? = view
-        while let current = responder {
-            if let controller = current as? NSSplitViewController { return controller }
-            responder = current.nextResponder
-        }
-        return nil
-    }
-
-    private static func firstSplitView(in view: NSView) -> NSSplitView? {
-        if let splitView = view as? NSSplitView { return splitView }
-        for subview in view.subviews {
-            if let found = firstSplitView(in: subview) { return found }
         }
         return nil
     }
