@@ -108,7 +108,8 @@ func registerEntryRowGeometryTests() {
                     TestRunner.fail("EntryListView must install EntryTableView")
                     return
                 }
-                let expectedColWidth = 400 - EntryListScrollView.overlayScrollerInset(for: .overlay)
+                let scrollerStyle = tableView.enclosingScrollView?.scrollerStyle ?? .overlay
+                let expectedColWidth = 400 - EntryListScrollView.overlayScrollerInset(for: scrollerStyle)
                 expectEqual(
                     Double(tableView.tableColumns[0].width),
                     Double(expectedColWidth),
