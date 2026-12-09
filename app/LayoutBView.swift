@@ -16,14 +16,13 @@ struct LayoutBView: View {
     @State private var noteFocused = false
     @State private var dragRatio: Double?
     @State private var sidebarWidth: CGFloat?
-    @State private var sidebarDragBase: CGFloat?
-    @State private var sidebarDebouncer = ColumnWidthDebouncer<SidebarLayout>()
     @State private var inspectorWidth: CGFloat?
     @State private var inspectorDragBase: CGFloat?
     @State private var inspectorDebouncer = ColumnWidthDebouncer<InspectorColumnLayout>()
-    /// The live close button's centre in SwiftUI's top-down layout space.
-    /// Defaults to the header's own centre so the first frame is neutral.
-    @State private var trafficLightCentreY: CGFloat = DesignTokens.ControlMetrics.sidebarHeaderHeight / 2
+    /// The window's titlebar strip above the content layout area. The sidebar
+    /// card floats below it so the traffic lights stay on the window, not in
+    /// the card's header.
+    @State private var windowTopStrip: CGFloat = 0
 
     private var isSidebarVisible: Bool {
         columnVisibility != .detailOnly
@@ -52,21 +51,10 @@ struct LayoutBView: View {
             HStack(spacing: 0) {
                 if isSidebarVisible {
                     floatingSidebar(language: lang)
-                        .ignoresSafeArea(edges: .top)
-                        .offset(y: trafficLightCentreY - DesignTokens.ControlMetrics.sidebarHeaderHeight / 2)
                         .frame(width: resolvedSidebarWidth)
-                        .padding(.leading, DesignTokens.Spacing.medium)
-                        .padding(.bottom, DesignTokens.Spacing.medium)
-
-                    SidebarResizeHandle(
-                        width: $sidebarWidth,
-                        dragBase: $sidebarDragBase,
-                        storedWidth: model.preferences.sidebarWidth,
-                        isVisible: isSidebarVisible,
-                        debouncer: sidebarDebouncer
-                    ) { committed in
-                        model.updatePreferences { $0.sidebarWidth = committed }
-                    }
+                        .padding(.leading, Self.sidebarCardInset)
+                        .padding(.top, windowTopStrip + Self.sidebarCardInset)
+                        .padding(.bottom, Self.sidebarCardInset)
                 }
 
                 detailColumn(language: lang)
@@ -95,7 +83,7 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(TrafficLightLineReader(centreY: $trafficLightCentreY))
+        .background(WindowTopStripReader(topStrip: $windowTopStrip))
         .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -112,8 +100,13 @@ struct LayoutBView: View {
     /// the item list rather than the whole window.
     private var sidebarOccupiedWidth: CGFloat {
         guard isSidebarVisible else { return 0 }
-        return resolvedSidebarWidth + DesignTokens.Spacing.medium * 2
+        return resolvedSidebarWidth + Self.sidebarCardInset
     }
+
+    /// The card's margin from the window edge. One token keeps the leading,
+    /// top and bottom gaps equal; the top gap is measured from the window's
+    /// content layout area so the card also clears the traffic lights.
+    private static let sidebarCardInset = DesignTokens.Spacing.large
 
     // MARK: - Floating Sidebar Card
 
@@ -121,11 +114,9 @@ struct LayoutBView: View {
     private func floatingSidebar(language: AppLanguage) -> some View {
         let cardShape = RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
         VStack(spacing: 0) {
-            // Top row: traffic lights (system-hosted in window) at left,
-            // 28x28 new-tab and sidebar-collapse buttons at right.
+            // Top row: only the two 28x28 controls. The traffic lights live
+            // in the window strip above this card, not inside its header.
             HStack(spacing: DesignTokens.Spacing.xSmall) {
-                Spacer(minLength: 62)
-
                 Button {
                     model.addTab(named: "Tab \(model.tabs.count + 1)")
                 } label: {
@@ -143,8 +134,8 @@ struct LayoutBView: View {
 
                 SidebarToggleButton(columnVisibility: $columnVisibility, language: language)
             }
-            .padding(.leading, DesignTokens.Spacing.large)
-            .padding(.trailing, DesignTokens.Spacing.card)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, DesignTokens.Spacing.card)
             .frame(height: DesignTokens.ControlMetrics.sidebarHeaderHeight)
 
             // Flat tab list with no group header.
@@ -175,6 +166,7 @@ struct LayoutBView: View {
             x: 0,
             y: 8
         )
+        .overlay(SidebarCardFrameMarker())
     }
 
     @ViewBuilder
@@ -320,10 +312,11 @@ struct LayoutBView: View {
 
             Spacer(minLength: DesignTokens.Spacing.medium)
 
-            // Trailing actions: capsule search field (with embedded scope selector + clear)
-            // and separate inspector toggle button.
-            HStack(spacing: DesignTokens.Spacing.medium) {
+            // Trailing actions: the filter capsule, its scope capsule, and the
+            // inspector toggle. The scope is its own control in the design.
+            HStack(spacing: DesignTokens.Spacing.small) {
                 capsuleSearchField(language: language)
+                searchScopeMenu(language: language)
 
                 Button {
                     toggleInspector(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -357,9 +350,6 @@ struct LayoutBView: View {
 
     @ViewBuilder
     private func capsuleSearchField(language: AppLanguage) -> some View {
-        let isAllTabs = model.preferences.searchAllTabs
-        let scopeLabel = Localization.string(isAllTabs ? .scopeAllTabsShort : .scopeCurrentTabShort, language: language)
-
         HStack(spacing: DesignTokens.Spacing.xSmall) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12))
@@ -390,65 +380,19 @@ struct LayoutBView: View {
                 .accessibilityLabel(Text(Localization.string(.searchClearHelp, language: language)))
             }
 
-            Menu {
-                Button {
-                    model.setSearchAllTabs(false)
-                } label: {
-                    if !isAllTabs {
-                        Label(Localization.string(.scopeCurrentTab, language: language), systemImage: "checkmark")
-                    } else {
-                        Text(Localization.string(.scopeCurrentTab, language: language))
-                    }
-                }
-                Button {
-                    model.setSearchAllTabs(true)
-                } label: {
-                    if isAllTabs {
-                        Label(Localization.string(.scopeAllTabs, language: language), systemImage: "checkmark")
-                    } else {
-                        Text(Localization.string(.scopeAllTabs, language: language))
-                    }
-                }
-            } label: {
-                HStack(spacing: DesignTokens.Spacing.xxSmall) {
-                    Text(scopeLabel)
-                        .font(.system(size: 11, weight: .medium))
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
-                }
-                .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
-                .padding(.horizontal, DesignTokens.Spacing.medium)
-                .frame(height: DesignTokens.ControlMetrics.minHitTarget)
-                .background(
-                    Capsule()
-                        .fill(isAllTabs ? themeAccent.color.opacity(0.14) : DesignTokens.Surface.badgeBackground)
-                )
-                .overlay(
-                    Capsule()
-                        .strokeBorder(
-                            isAllTabs ? themeAccent.color.opacity(0.35) : Color.clear,
-                            lineWidth: DesignTokens.ControlMetrics.borderWidth
-                        )
-                )
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help(Localization.string(.scopePickerLabel, language: language))
-            .accessibilityIdentifier("SearchScopeButton")
         }
         .padding(.leading, DesignTokens.Spacing.card)
         .padding(.trailing, DesignTokens.Spacing.xSmall)
         .frame(
-            minWidth: 176,
-            idealWidth: 228,
-            maxWidth: 240,
-            minHeight: DesignTokens.ControlMetrics.toolbarControlSize,
-            maxHeight: DesignTokens.ControlMetrics.toolbarControlSize
+            minWidth: 160,
+            idealWidth: 188,
+            maxWidth: 220,
+            minHeight: DesignTokens.ControlMetrics.minHitHeight,
+            maxHeight: DesignTokens.ControlMetrics.minHitHeight
         )
         .background(
             Capsule()
-                .fill(DesignTokens.Surface.cardBackground.opacity(0.56))
+                .fill(DesignTokens.Surface.cardBackground.opacity(0.78))
         )
         .overlay(
             Capsule()
@@ -457,6 +401,60 @@ struct LayoutBView: View {
                     lineWidth: searchFocused ? 1.5 : DesignTokens.ControlMetrics.borderWidth
                 )
         )
+    }
+
+    /// The search scope as its own capsule, next to the filter field.
+    @ViewBuilder
+    private func searchScopeMenu(language: AppLanguage) -> some View {
+        let isAllTabs = model.preferences.searchAllTabs
+        let scopeLabel = Localization.string(isAllTabs ? .scopeAllTabsShort : .scopeCurrentTabShort, language: language)
+
+        Menu {
+            Button {
+                model.setSearchAllTabs(false)
+            } label: {
+                if !isAllTabs {
+                    Label(Localization.string(.scopeCurrentTab, language: language), systemImage: "checkmark")
+                } else {
+                    Text(Localization.string(.scopeCurrentTab, language: language))
+                }
+            }
+            Button {
+                model.setSearchAllTabs(true)
+            } label: {
+                if isAllTabs {
+                    Label(Localization.string(.scopeAllTabs, language: language), systemImage: "checkmark")
+                } else {
+                    Text(Localization.string(.scopeAllTabs, language: language))
+                }
+            }
+        } label: {
+            HStack(spacing: DesignTokens.Spacing.xxSmall) {
+                Text(scopeLabel)
+                    .font(.system(size: 11, weight: .medium))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+            }
+            .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
+            .padding(.horizontal, DesignTokens.Spacing.small)
+            .frame(height: DesignTokens.ControlMetrics.minHitHeight)
+            .background(
+                Capsule()
+                    .fill(isAllTabs ? themeAccent.color.opacity(0.16) : DesignTokens.Surface.badgeBackground)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        isAllTabs ? themeAccent.color.opacity(0.35) : DesignTokens.Surface.separator,
+                        lineWidth: DesignTokens.ControlMetrics.borderWidth
+                    )
+            )
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Localization.string(.scopePickerLabel, language: language))
+        .accessibilityIdentifier("SearchScopeButton")
     }
 
     // MARK: - List Feedback
@@ -663,29 +661,28 @@ struct LayoutBView: View {
     }
 }
 
-// MARK: - Traffic light line
+// MARK: - Window chrome measurement
 
-/// Reads the live close button's centre into SwiftUI's top-down layout space.
-/// A desktop session and a headless runner can give the hosting window a
-/// different content-view origin, so the sidebar header is aligned to the
-/// button AppKit actually drew rather than to an assumed titlebar inset.
-struct TrafficLightLineReader: NSViewRepresentable {
-    @Binding var centreY: CGFloat
+/// Publishes the titlebar strip that sits above the full-size content view.
+/// The sidebar card keeps its own token inset below that strip, so the traffic
+/// lights stay on the window rather than inside the card's header.
+struct WindowTopStripReader: NSViewRepresentable {
+    @Binding var topStrip: CGFloat
 
     func makeNSView(context: Context) -> ReaderView {
-        ReaderView(centreY: $centreY)
+        ReaderView(topStrip: $topStrip)
     }
 
     func updateNSView(_ nsView: ReaderView, context: Context) {
-        nsView.centreY = $centreY
-        nsView.publishCentre()
+        nsView.topStrip = $topStrip
+        nsView.publishStrip()
     }
 
     final class ReaderView: NSView {
-        var centreY: Binding<CGFloat>
+        var topStrip: Binding<CGFloat>
 
-        init(centreY: Binding<CGFloat>) {
-            self.centreY = centreY
+        init(topStrip: Binding<CGFloat>) {
+            self.topStrip = topStrip
             super.init(frame: .zero)
         }
 
@@ -694,31 +691,41 @@ struct TrafficLightLineReader: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            publishCentre()
+            publishStrip()
         }
 
         override func layout() {
             super.layout()
-            publishCentre()
+            publishStrip()
         }
 
-        /// Converts the button's bounds through AppKit's coordinate spaces
-        /// into the content view's top-down space used by SwiftUI layout.
-        func publishCentre() {
-            guard let window,
-                  let contentView = window.contentView,
-                  let closeButton = window.standardWindowButton(.closeButton)
-            else { return }
-            // NSHostingView is flipped: its bounds y already runs top-down,
-            // which is the same space SwiftUI lays out the sidebar in.
-            let rect = closeButton.convert(closeButton.bounds, to: contentView)
-            let centre = rect.midY
+        func publishStrip() {
+            guard let window, let contentView = window.contentView else { return }
+            let strip = max(0, contentView.bounds.height - window.contentLayoutRect.maxY)
             // Publishing from layout would re-enter the SwiftUI update; defer
-            // it and only write when the measured line actually moved.
+            // it and only write when the measured strip actually moved.
             DispatchQueue.main.async { [weak self] in
-                guard let self, abs(self.centreY.wrappedValue - centre) > 0.5 else { return }
-                self.centreY.wrappedValue = centre
+                guard let self, abs(self.topStrip.wrappedValue - strip) > 0.5 else { return }
+                self.topStrip.wrappedValue = strip
             }
         }
+    }
+}
+
+/// A clear, non-interactive marker that gives a layout test the card's real
+/// frame. It draws nothing and cannot steal a click.
+struct SidebarCardFrameMarker: NSViewRepresentable {
+    static let identifier = NSUserInterfaceItemIdentifier("FloatingSidebarCard")
+
+    func makeNSView(context: Context) -> NSView {
+        let view = MarkerNSView()
+        view.identifier = Self.identifier
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class MarkerNSView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }

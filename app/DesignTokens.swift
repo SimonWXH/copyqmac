@@ -85,6 +85,21 @@ public enum DesignTokens {
             return (start, colorMix(.white, fraction: 0.30, over: start))
         }
 
+        /// Prototype sidebar selection pill: blue (#4FACFE) to cyan (#00F2FE).
+        /// Kept as tokens so the row never inlines the design's colour values.
+        public static let sidebarSelectionStartNSColor = NSColor(
+            srgbRed: 0x4F / 255,
+            green: 0xAC / 255,
+            blue: 0xFE / 255,
+            alpha: 1
+        )
+        public static let sidebarSelectionEndNSColor = NSColor(
+            srgbRed: 0,
+            green: 0xF2 / 255,
+            blue: 0xFE / 255,
+            alpha: 1
+        )
+
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
             for paletteID: ThemePaletteID,
