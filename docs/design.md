@@ -48,11 +48,11 @@ per value the interface draws, removed when nothing uses it.
 | Group | Members | Use |
 | --- | --- | --- |
 | `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
-| `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
+| `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity`, `dividerStrongOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `sidebarHeaderHeight` (32), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `xLarge` 16, `xxLarge` 20 | The spacing scale |
 | `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
-| `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
+| `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, `previewLineSpacing` (3), plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
 | `Motion` | `hoverDuration` 0.12, `pressDuration` 0.08, `panelToggleDuration` 0.18, `pressScale` 0.97 | Interaction timing |
 
 Rules:
@@ -368,8 +368,14 @@ the numbers a reader sees.
   (`Radius.tag`) fill of the accent at 12% with its text in
   `ThemeAccent.textColor`; a pinned entry adds the item row's pin marker in the
   accent, carrying a localized "Pinned item" help and accessibility label. A
-  hairline divider separates the block from the split column below it and is
-  drawn only while an entry is selected.
+  hairline divider separates the block from the split column below it, drawn
+  only while an entry is selected, and at the stronger
+  `Surface.dividerStrongOpacity` (0.65), because the 0.35 section-divider value
+  vanishes over the tinted column.
+- **Preview.** The pane fills the share above the split divider and scrolls its
+  own content, inset 10 pt (`Spacing.card`): text gets 3 pt extra leading
+  between wrapped lines (`Typography.previewLineSpacing`), a file list 4 pt
+  between rows, and an image is centred in the same inset.
 - **Split divider.** Its geometry, drag mapping, and pane minima are
   [Architecture](architecture.md#ui-composition)'s; the design facts on top of
   them are the grip's colour - `separatorColor` at 60% at rest,
@@ -384,8 +390,9 @@ the numbers a reader sees.
   focus and an entry is selected, an accent border with a 2 pt accent halo at
   40% outside it. With no selection the pane draws at half opacity and the
   editor is disabled; an empty note shows a tertiary "Add a note… (⌘E)"
-  placeholder at the editor's font, offset by its first-line headroom, and the
-  placeholder never takes a click.
+  placeholder at the editor's font, offset by its first-line headroom and by
+  `Spacing.compact` (5 pt), the editor's default line fragment padding, so it
+  starts on the first glyph's edge, and the placeholder never takes a click.
 
 ## The scrollbar gutter
 

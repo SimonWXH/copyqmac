@@ -56,12 +56,12 @@ struct InspectorPreviewPane: View {
                             if let richText = model.richText(for: entry) {
                                 Text(richText.preview)
                                     .font(DesignTokens.Typography.callout)
-                                    .lineSpacing(3)
+                                    .lineSpacing(DesignTokens.Typography.previewLineSpacing)
                                     .textSelection(.enabled)
                             } else {
                                 Text(presentation?.searchText ?? presentation?.primaryText ?? "")
                                     .font(DesignTokens.Typography.callout)
-                                    .lineSpacing(3)
+                                    .lineSpacing(DesignTokens.Typography.previewLineSpacing)
                                     .textSelection(.enabled)
                             }
                         }

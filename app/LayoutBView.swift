@@ -561,7 +561,7 @@ struct LayoutBView: View {
             )
 
             if selectedEntry != nil {
-                Divider().opacity(0.65)
+                Divider().opacity(DesignTokens.Surface.dividerStrongOpacity)
             }
 
             GeometryReader { geo in

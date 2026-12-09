@@ -159,6 +159,9 @@ public enum DesignTokens {
         public static let badgeBackground = Color(nsColor: .quaternaryLabelColor).opacity(0.25)
         /// Consistent opacity for section dividers.
         public static let dividerOpacity: Double = 0.35
+        /// Opacity for a divider over a tinted surface, such as the inspector's
+        /// metadata hairline, where the 0.35 `dividerOpacity` disappears.
+        public static let dividerStrongOpacity: Double = 0.65
     }
 
     // MARK: - Control Metrics
@@ -193,7 +196,9 @@ public enum DesignTokens {
         public static let xxSmall: CGFloat = 2
         /// 4pt: Extra small spacing (inner padding, compact gaps).
         public static let xSmall: CGFloat = 4
-        /// 5pt: Compact inset for chips and the editing toolbar.
+        /// 5pt: Compact inset for chips, the editing toolbar, and the note
+        /// placeholder, which has to match the editor's default 5 pt text
+        /// container line fragment padding to sit on the first glyph's edge.
         public static let compact: CGFloat = 5
         /// 6pt: Small gap between related inline items.
         public static let small: CGFloat = 6
@@ -243,6 +248,9 @@ public enum DesignTokens {
         public static let caption2 = Font.caption2
         /// Monospaced digits for row index gutters and numeric badges.
         public static let monospaced = Font.caption.monospacedDigit()
+        /// 3pt: Extra leading between the inspector preview's wrapped lines,
+        /// so a text entry reads as a block rather than a dense paragraph.
+        public static let previewLineSpacing: CGFloat = 3
 
         /// Base body font for AppKit rendering.
         public static var defaultBodyFont: NSFont {

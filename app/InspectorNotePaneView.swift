@@ -36,7 +36,7 @@ struct InspectorNotePane: View {
                     Text(Localization.string(.previewNotePlaceholder, language: lang))
                         .font(Font(PlainTextEditor.noteFont))
                         .foregroundStyle(.tertiary)
-                        .padding(.leading, 5)
+                        .padding(.leading, DesignTokens.Spacing.compact)
                         .padding(.top, PlainTextEditor.firstLineHeadroom)
                         .allowsHitTesting(false)
                 }
