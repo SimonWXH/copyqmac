@@ -16,10 +16,6 @@ enum InspectorResizeHandleMetrics {
     /// The width the hit region spills past the hairline's slot, reclaimed in
     /// layout so the handle still lays out in the separator's own slot.
     static var inspectorOverhang: CGFloat { hitWidth - hairlineWidth }
-    /// The interactive region with x = 0 at the boundary between the columns.
-    static var hitRegion: CGRect {
-        CGRect(x: 0, y: 0, width: hitWidth, height: CGFloat.greatestFiniteMagnitude)
-    }
 }
 
 /// A drag handle pinned to the inspector column's leading edge.
