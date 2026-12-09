@@ -384,11 +384,11 @@ struct LayoutBView: View {
         .padding(.leading, DesignTokens.Spacing.card)
         .padding(.trailing, DesignTokens.Spacing.xSmall)
         .frame(
-            minWidth: 160,
-            idealWidth: 188,
-            maxWidth: 220,
-            minHeight: DesignTokens.ControlMetrics.minHitHeight,
-            maxHeight: DesignTokens.ControlMetrics.minHitHeight
+            minWidth: 176,
+            idealWidth: 228,
+            maxWidth: 240,
+            minHeight: DesignTokens.ControlMetrics.toolbarControlSize,
+            maxHeight: DesignTokens.ControlMetrics.toolbarControlSize
         )
         .background(
             Capsule()
@@ -432,22 +432,16 @@ struct LayoutBView: View {
             HStack(spacing: DesignTokens.Spacing.xxSmall) {
                 Text(scopeLabel)
                     .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color(nsColor: .tertiaryLabelColor))
             }
-            .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
-            .padding(.horizontal, DesignTokens.Spacing.small)
-            .frame(height: DesignTokens.ControlMetrics.minHitHeight)
+            .padding(.horizontal, DesignTokens.Spacing.medium)
+            .frame(height: DesignTokens.ControlMetrics.minHitTarget)
             .background(
                 Capsule()
-                    .fill(isAllTabs ? themeAccent.color.opacity(0.16) : DesignTokens.Surface.badgeBackground)
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(
-                        isAllTabs ? themeAccent.color.opacity(0.35) : DesignTokens.Surface.separator,
-                        lineWidth: DesignTokens.ControlMetrics.borderWidth
-                    )
+                    .fill(DesignTokens.Colors.label.opacity(0.06))
             )
         }
         .menuStyle(.borderlessButton)
