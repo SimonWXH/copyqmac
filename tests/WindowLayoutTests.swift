@@ -261,7 +261,7 @@ func registerWindowLayoutTests() {
                     "the divider starts where the preview pane ends"
                 )
 
-                let noteBottom = noteBox.frame.maxY + DesignTokens.Spacing.small
+                let noteBottom = noteBox.frame.maxY + DesignTokens.Spacing.card
                 expectEqual(
                     Double(noteBottom - dividerFrame.maxY),
                     Double(heights.note),
@@ -379,7 +379,7 @@ func registerWindowLayoutTests() {
                     accuracy: 1.5,
                     "the preview pane takes the reduced preview height"
                 )
-                let noteBottom = noteBox.frame.maxY + DesignTokens.Spacing.small
+                let noteBottom = noteBox.frame.maxY + DesignTokens.Spacing.card
                 expectEqual(
                     Double(noteBottom - dividerFrame.maxY),
                     Double(heights.note),
@@ -391,6 +391,90 @@ func registerWindowLayoutTests() {
                     Double(divider.availableHeight + 7),
                     accuracy: 1.5,
                     "preview, divider, and note still fill the column"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("Layout B inspector handles pinned single-entry and empty selection states cleanly") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .layoutB)
+                defer { harness.close() }
+
+                guard let entry = harness.model.entries.first else {
+                    TestRunner.fail("expected a seeded entry")
+                    return
+                }
+                harness.model.togglePin(entry)
+                harness.settle(0.2)
+
+                guard harness.divider != nil,
+                      let previewPane = harness.previewPane,
+                      let noteBox = harness.noteEditorBox
+                else {
+                    TestRunner.fail("inspector failed to render with a pinned entry selected")
+                    return
+                }
+                expectEqual(Double(previewPane.frame.width), 280, accuracy: 0.5, "pinned entry keeps full inspector width")
+                expect(noteBox.frame.height > 0, "pinned entry renders the note pane")
+
+                harness.model.clearSelection()
+                harness.settle(0.2)
+
+                guard let emptyDivider = harness.divider,
+                      let emptyNoteBox = harness.notePaneBox
+                else {
+                    TestRunner.fail("inspector failed to render with no selection")
+                    return
+                }
+                let emptyHeights = InspectorSplitLayout.paneHeights(
+                    availableHeight: emptyDivider.availableHeight,
+                    ratio: emptyDivider.currentRatio
+                )
+                expectEqual(Double(emptyDivider.frame.width), 280, accuracy: 0.5, "empty selection keeps full inspector width")
+                let emptyDividerFrame = harness.hostingFrame(of: emptyDivider)
+                let emptyNoteBottom = harness.hostingFrame(of: emptyNoteBox).maxY + DesignTokens.Spacing.card
+                expectEqual(
+                    Double(emptyDividerFrame.minY),
+                    Double(emptyHeights.preview),
+                    accuracy: 1.5,
+                    "empty selection keeps the preview share above the divider"
+                )
+                expectEqual(
+                    Double(emptyNoteBottom - emptyDividerFrame.maxY),
+                    Double(emptyHeights.note),
+                    accuracy: 1.5,
+                    "empty selection still fills the note share below the divider"
+                )
+                expect(harness.noteEditor == nil, "note editor is disabled when no entry is selected")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the inspector separator keeps its own slot at the item list's trailing edge") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .layoutB)
+                defer { harness.close() }
+
+                guard let listScroll = harness.entryListScrollView,
+                      let previewPane = harness.previewPane
+                else {
+                    TestRunner.fail("Layout B did not render the item list and the inspector")
+                    return
+                }
+                let listTrailing = harness.hostingFrame(of: listScroll).maxX
+                let inspectorLeading = harness.hostingFrame(of: previewPane).minX
+                expectEqual(
+                    Double(inspectorLeading - listTrailing),
+                    1,
+                    accuracy: 0.5,
+                    "the item list ends at the separator's own 1pt slot, not inside the handle"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
@@ -839,6 +923,27 @@ func registerWindowLayoutTests() {
                 NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
                 harness.settle(0.4)
                 expect(!harness.isInspectorCollapsed, "second toggle restores the inspector")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("Layout B Cmd-E focuses the note editor") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let noteEditor = harness.noteEditor else {
+                    TestRunner.fail("expected note editor in Layout B")
+                    return
+                }
+                expect(harness.window.firstResponder !== noteEditor, "note editor does not start focused")
+                harness.model.focusNote()
+                harness.settle(0.2)
+                expect(harness.window.firstResponder === noteEditor, "focusNote (Cmd-E) focuses the note editor")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1349,9 +1454,27 @@ private final class LayoutBWindowHarness {
 
     var divider: InspectorDividerNSView? { Self.firstDivider(in: hosting) }
 
+    func hostingFrame(of view: NSView) -> NSRect {
+        view.convert(view.bounds, to: hosting)
+    }
+
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
 
     var sidebarTable: NSTableView? { Self.firstTableView(in: hosting) }
+
+    var entryListScrollView: NSScrollView? {
+        var found: NSScrollView?
+        func walk(_ view: NSView) {
+            guard found == nil else { return }
+            if let table = view as? EntryTableView, let scrollView = table.enclosingScrollView {
+                found = scrollView
+                return
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(hosting)
+        return found
+    }
 
     var renderedSidebarWidth: CGFloat? {
         sidebarTable?.enclosingScrollView?.frame.width
@@ -1475,10 +1598,11 @@ private final class LayoutBWindowHarness {
         }
     }
 
-    /// The glass box around the note editor, inset from the note pane by one
-    /// `Spacing.small` margin on every side.
+    /// The note pane's inner box: the inspector column width minus one
+    /// `Spacing.card` margin on each horizontal edge, with its bottom edge one
+    /// `Spacing.card` margin above the note pane's bottom edge.
     var noteEditorBox: NSView? {
-        let inset = DesignTokens.Spacing.small
+        let inset = DesignTokens.Spacing.card
         guard let editor = noteEditor else { return nil }
         var view: NSView = editor
         while let parent = view.superview {
@@ -1488,6 +1612,25 @@ private final class LayoutBWindowHarness {
             view = parent
         }
         return nil
+    }
+
+    /// The note pane's inner box, found without needing the editor itself so
+    /// it also exists while the editor is disabled and `noteEditor` is nil.
+    var notePaneBox: NSView? {
+        let inset = DesignTokens.Spacing.card
+        guard let dividerView = divider else { return nil }
+        let dividerFrame = hostingFrame(of: dividerView)
+        func first(in view: NSView) -> NSView? {
+            let frame = hostingFrame(of: view)
+            if abs(frame.width - (280 - 2 * inset)) < 0.5, frame.minY >= dividerFrame.maxY - 0.5 {
+                return view
+            }
+            for subview in view.subviews {
+                if let found = first(in: subview) { return found }
+            }
+            return nil
+        }
+        return first(in: hosting)
     }
 
     func click(on view: NSView, clickCount: Int = 1) -> (down: NSEvent, up: NSEvent)? {

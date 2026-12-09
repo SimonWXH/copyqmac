@@ -48,11 +48,11 @@ per value the interface draws, removed when nothing uses it.
 | Group | Members | Use |
 | --- | --- | --- |
 | `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
-| `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
+| `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity`, `dividerStrongOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `sidebarHeaderHeight` (32), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `xLarge` 16, `xxLarge` 20 | The spacing scale |
 | `Radius` | `topLevel` 12, `card` 10, `panel` 8, `media` 6, `tag` 5 | Corner radii |
-| `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
+| `Typography` | `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `monospaced`, `previewLineSpacing` (3), plus `defaultBodyFont`, `resolveItemListFont(preference:)`, `resolveEditorFont(preference:)` | Text styles only; window chrome stays on system fonts |
 | `Motion` | `hoverDuration` 0.12, `pressDuration` 0.08, `panelToggleDuration` 0.18, `pressScale` 0.97 | Interaction timing |
 
 Rules:
@@ -199,7 +199,8 @@ edge.
 - **The inspector is a full-height column.** It starts at the window's top
   edge, so its metadata block needs no toolbar above it, and an
   `InspectorResizeHandle` draws the permanent 1 pt separator between it and the
-  list column, 2 pt in the accent while hovered or dragged.
+  list column, 2 pt in the accent while hovered or dragged. Its surface and
+  hot zone are in [Inspector](#inspector).
 - **The list column owns the notice strip.** A translucent capsule floats at
   the bottom centre of the list column: the backup export's progress while a
   backup runs, or the last failure with its dismiss control until the user
@@ -325,6 +326,74 @@ the card is the plate the row view draws inside those bounds.
 - **Drag.** The drag image is the whole plate with the cell's content in it,
   rendered from the row view's card rect, not just the text and icon.
 
+## Inspector
+
+The trailing column of the main window: the selected entry's metadata block at
+the top, a scrollable preview, and the note editor below it. The column's
+width clamps, the split ratio's bounds and persistence, and the divider's drag
+mapping are implementation facts, so
+[Architecture](architecture.md#ui-composition) owns them; this section owns
+the numbers a reader sees.
+
+- **Leading edge.** `InspectorResizeHandle` lays out in the separator's own
+  1 pt slot and draws the boundary hairline there: 1 pt in
+  `Surface.separator` at rest, 2 pt in the accent while hovered or dragged.
+  Its 8 pt hot zone (`Spacing.medium`) starts at that hairline and is biased
+  wholly into the inspector: the layout reclaims the 7 pt overhang with a
+  negative trailing padding, so the handle still occupies the 1 pt slot while
+  its gesture, hover area, and `resizeLeftRight` cursor sit on the inspector's
+  side. Nothing of the hot zone may cross into the list column: the item
+  list's trailing 17 pt overlay scroller gutter
+  ([the scrollbar gutter](#the-scrollbar-gutter)) stays live for clicks and
+  scrolling and keeps the arrow cursor. `WindowLayoutTests` observes the same
+  boundary independently, asserting that the item list's scroll view ends one
+  1 pt separator slot before the inspector column. The price of biasing the
+  hot zone this way is accepted: it sits above the inspector's content, so the
+  leading 7 pt of the horizontal split divider's band resize the column
+  instead of the split.
+- **Background.** The column paints `.ultraThinMaterial` over a low-saturation
+  vertical gradient, so it reads as part of the window's glass rather than a
+  grey panel, and never shows the desktop through: the window body behind it
+  is opaque. A named palette uses its three list stops (the ones in
+  **The item card**): light mode `grad-start` 5%, `grad-mid` 5.5%, `grad-end`
+  10% over the window background at 64% / 60% / 60% at 0 / 0.5 / 1; dark mode
+  the same stops at 32% / 15% / 9% over it at 54% / 50% / 50% at 0 / 0.55 / 1.
+  `Follow system` (the palette picker's default) uses the resolved accent to
+  the end stop of the system selection gradient instead: light 4% and 3.5%
+  over the background at 66% and 62%, dark 10% and 7% over it at 56% and 52%.
+  Saturation stays low because the column is chrome around content, not a
+  second canvas.
+- **Metadata block.** 8 pt vertical and 10 pt horizontal padding
+  (`Spacing.medium` and `Spacing.card`). The type tag is a 5 pt-radius
+  (`Radius.tag`) fill of the accent at 12% with its text in
+  `ThemeAccent.textColor`; a pinned entry adds the item row's pin marker in the
+  accent, carrying a localized "Pinned item" help and accessibility label. A
+  hairline divider separates the block from the split column below it, drawn
+  only while an entry is selected, and at the stronger
+  `Surface.dividerStrongOpacity` (0.65), because the 0.35 section-divider value
+  vanishes over the tinted column.
+- **Preview.** The pane fills the share above the split divider and scrolls its
+  own content, inset 10 pt (`Spacing.card`): text gets 3 pt extra leading
+  between wrapped lines (`Typography.previewLineSpacing`), a file list 4 pt
+  between rows, and an image is centred in the same inset.
+- **Split divider.** Its geometry, drag mapping, and pane minima are
+  [Architecture](architecture.md#ui-composition)'s; the design facts on top of
+  them are the grip's colour - `separatorColor` at 60% at rest,
+  `secondaryLabelColor` while hovered or dragged - and the affordances that
+  make the reset discoverable: the view is an accessibility splitter whose
+  label and tooltip read "Drag to resize; double-click to reset" in the
+  interface language.
+- **Note pane.** A glass plate on `Radius.panel` (8 pt): `.ultraThinMaterial`
+  plus a translucent tint (light: the window background at 56%; dark: the
+  label colour 5.5% over that background at 42%), a 1 pt border mixed toward
+  white over `separatorColor` (42% light, 16% dark), and, while the editor has
+  focus and an entry is selected, an accent border with a 2 pt accent halo at
+  40% outside it. With no selection the pane draws at half opacity and the
+  editor is disabled; an empty note shows a tertiary "Add a note… (⌘E)"
+  placeholder at the editor's font, offset by its first-line headroom and by
+  `Spacing.compact` (5 pt), the editor's default line fragment padding, so it
+  starts on the first glyph's edge, and the placeholder never takes a click.
+
 ## The scrollbar gutter
 
 The overlay scrollbar floats over the list's trailing edge. The list's scroll
@@ -336,7 +405,8 @@ and pin sit inboard of that inset: the number's slot ends at `trailingPadding`
 (the 10 pt canvas margin plus the plate's 10 pt interior padding), and the pin
 ends a slot and a gap before it, so the pin clears the viewport's trailing edge
 by 20 + 28 + 4 + 17 = **69 pt**, leaving at least 16 pt of visual room beyond the
-drawn scroller knob.
+drawn scroller knob. The inspector's resize hot zone stops at the boundary and
+never covers this column ([Inspector](#inspector)).
 
 ## Tab icons
 
@@ -395,7 +465,12 @@ General ship in batch 4 (PR4).
   backgrounds for exactly that reason.
 - Increase Contrast resolves the accent towards the label colour; Reduce
   Transparency leaves selection fills opaque.
-- Every icon-only control has an accessibility label and a tooltip.
+- Every icon-only control has an accessibility label and a tooltip. The label
+  is a localized interface-language string, never the SF Symbol's name, and a
+  header or toolbar button that also has a help tooltip passes the same string
+  to both. A decorative glyph beside text - the search field's magnifier, the
+  metadata row's disk, count, and clock icons, its separator dot - is hidden
+  from accessibility rather than announced.
 
 ## Appendix A: the twenty palettes
 

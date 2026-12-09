@@ -36,9 +36,12 @@ struct InspectorMetadataBlock: View {
                         // The same marker the item row draws: a pin is a state
                         // marker, so it takes the theme accent rather than the
                         // notice colour.
+                        let pinnedLabel = Localization.string(.inspectorPinnedLabel, language: language)
                         Image(systemName: PinMarker.symbolName)
                             .font(PinMarker.font)
                             .foregroundStyle(themeAccent.color)
+                            .help(pinnedLabel)
+                            .accessibilityLabel(Text(pinnedLabel))
                     }
                 }
 
@@ -47,15 +50,19 @@ struct InspectorMetadataBlock: View {
                         Image(systemName: "internaldrive")
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
                         Text(Localization.byteCount(totalBytes, language: language))
                             .font(DesignTokens.Typography.caption2)
                             .foregroundStyle(.secondary)
 
                         if let detailCount {
-                            Text("•").foregroundStyle(.tertiary)
+                            Text("•")
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
                             Image(systemName: detailCount.icon)
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
                             Text(detailCount.label)
                                 .font(DesignTokens.Typography.caption2)
                                 .foregroundStyle(.secondary)
@@ -67,6 +74,7 @@ struct InspectorMetadataBlock: View {
                             Image(systemName: "clock")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
                             Text(presentation.relativeTime)
                                 .font(DesignTokens.Typography.caption2)
                                 .foregroundStyle(.secondary)
@@ -74,7 +82,8 @@ struct InspectorMetadataBlock: View {
                     }
                 }
             }
-            .padding(DesignTokens.Spacing.medium)
+            .padding(.vertical, DesignTokens.Spacing.medium)
+            .padding(.horizontal, DesignTokens.Spacing.card)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

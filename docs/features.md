@@ -114,7 +114,9 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   as on Return and when it loses focus, so a pasted path is not lost by clicking
   away.
 - **Notes.** Every entry has an editable note (Command-E or Item ▸ Edit
-  Note), saved as you type and included in search.
+  Note), saved as you type and included in search. An empty note shows an
+  "Add a note… (⌘E)" placeholder, and the pane takes the accent border while
+  the editor has focus; with no entry selected the pane is disabled.
 - **Images.** Image entries show a thumbnail in the list and a larger
   preview, and paste back in their original format.
 - **Editing items.** Item ▸ Edit Item… (`fn`-`F2`, also in the row context

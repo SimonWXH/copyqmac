@@ -14,13 +14,44 @@ final class InspectorDividerNSView: NSView {
     private var initialRatio: Double = InspectorSplitLayout.defaultRatio
     private var lastReportedRatio: Double?
     private var isDragging = false
+    private var isHovering = false
+    private var hoverTrackingArea: NSTrackingArea?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.splitter)
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.splitter)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverTrackingArea {
+            removeTrackingArea(hoverTrackingArea)
+        }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        hoverTrackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovering = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovering = false
+        needsDisplay = true
     }
 
     override func resetCursorRects() {
@@ -36,6 +67,7 @@ final class InspectorDividerNSView: NSView {
         dragAnchorY = event.locationInWindow.y
         initialRatio = currentRatio
         isDragging = true
+        needsDisplay = true
         NSCursor.resizeUpDown.set()
     }
 
@@ -52,6 +84,7 @@ final class InspectorDividerNSView: NSView {
 
     override func mouseUp(with event: NSEvent) {
         isDragging = false
+        needsDisplay = true
         if let ratio = lastReportedRatio {
             lastReportedRatio = nil
             onRatioCommit?(ratio)
@@ -67,7 +100,10 @@ final class InspectorDividerNSView: NSView {
         let gripY = (bounds.height - gripHeight) / 2
         let gripRect = NSRect(x: gripX, y: gripY, width: gripWidth, height: gripHeight)
         let gripPath = NSBezierPath(roundedRect: gripRect, xRadius: 1, yRadius: 1)
-        NSColor.separatorColor.withAlphaComponent(0.6).setFill()
+        let gripColor = (isHovering || isDragging)
+            ? NSColor.secondaryLabelColor
+            : NSColor.separatorColor.withAlphaComponent(0.6)
+        gripColor.setFill()
         gripPath.fill()
     }
 }
@@ -75,6 +111,7 @@ final class InspectorDividerNSView: NSView {
 struct InspectorDividerRepresentable: NSViewRepresentable {
     let availableHeight: CGFloat
     let currentRatio: Double
+    let helpText: String
     let onRatioChange: (Double) -> Void
     let onRatioCommit: (Double) -> Void
     let onReset: () -> Void
@@ -83,6 +120,8 @@ struct InspectorDividerRepresentable: NSViewRepresentable {
         let view = InspectorDividerNSView()
         view.availableHeight = availableHeight
         view.currentRatio = currentRatio
+        view.toolTip = helpText
+        view.setAccessibilityLabel(helpText)
         view.onRatioChange = onRatioChange
         view.onRatioCommit = onRatioCommit
         view.onReset = onReset
@@ -92,6 +131,8 @@ struct InspectorDividerRepresentable: NSViewRepresentable {
     func updateNSView(_ nsView: InspectorDividerNSView, context: Context) {
         nsView.availableHeight = availableHeight
         nsView.currentRatio = currentRatio
+        nsView.toolTip = helpText
+        nsView.setAccessibilityLabel(helpText)
         nsView.onRatioChange = onRatioChange
         nsView.onRatioCommit = onRatioCommit
         nsView.onReset = onReset

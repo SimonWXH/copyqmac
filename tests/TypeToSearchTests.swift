@@ -174,9 +174,10 @@ func registerTypeToSearchTests() {
                 defer { harness.close() }
 
                 expectEqual(harness.model.entries.count, 3, "the unfiltered list shows every item")
-                harness.model.setListFocused(true)
+                harness.focusList()
                 expect(harness.sendKey(code: kVK_ANSI_Z, characters: "z"), "the window dispatches Z")
                 expectEqual(harness.model.searchText, "z", "the first typed character becomes the filter query")
+                harness.waitUntil(timeout: 1.5) { harness.model.keyboardFocus == .filter }
                 expectEqual(harness.model.keyboardFocus, .filter, "the search field takes the keyboard")
                 let filtered = try harness.model.history.search("z")
                 expectEqual(filtered.count, 1, "the clipboard history applies the typed query")
@@ -476,9 +477,6 @@ private final class TypeToSearchWindowHarness {
         window.contentMinSize = NSSize(width: 1, height: 1)
         window.contentView = hosting
         window.makeKeyAndOrderFront(nil)
-        if let list = Self.firstView(of: "EntryTableView", in: hosting) {
-            window.makeFirstResponder(list)
-        }
         keyMonitor.start(
             window: window,
             searchActive: { [weak model] in !(model?.searchText.isEmpty ?? true) },
@@ -495,6 +493,22 @@ private final class TypeToSearchWindowHarness {
             }
         )
         Self.settle(0.6)
+        focusList()
+    }
+
+    func focusList() {
+        if let list = Self.firstView(of: "EntryTableView", in: hosting) {
+            window.makeFirstResponder(list)
+        }
+        model.setListFocused(true)
+        Self.settle(0.05)
+    }
+
+    func waitUntil(timeout: TimeInterval, condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < deadline {
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
     }
 
     @discardableResult
