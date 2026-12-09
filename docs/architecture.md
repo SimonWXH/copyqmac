@@ -796,23 +796,27 @@ palette's derived accent (or `Color.accentColor` while following the system).
 `Preferences.theme` chooses the appearance policy (system, light, dark); a
 separate palette setting chooses the accent inside the app, defaulting to the
 system accent so the app follows System Settings until the user picks one. A
-palette is a five-stop textured gradient, but the interface never draws the
-gradient or its texture: the texture appears only in the settings swatch that
-identifies the palette, and the interface takes two derived flat colours per
-appearance, the accent and the text-safe accent used for text drawn in it.
+palette is a five-stop textured gradient, but only the settings swatch draws
+that ramp, and the texture appears nowhere else. The interface takes two derived
+flat accents per appearance - the accent and the text-safe accent used for text
+drawn in it - plus the three sampled stops the card list's tints and gradients
+draw with ([Design](design.md#the-item-card) owns those).
 `ThemeAccent` carries both and the pin follows the accent; `notice` and
 `destructive` keep their semantic colours. The tokens, the derivation rule, the
 sites the accent has to reach, and the twenty-palette table with its contrast
 figures are in [Design](design.md#theme-colours).
 
-### The pin and the scrollbar gutter
+### The item card and the scrollbar gutter
 
-Status: shipped in batch 4 (PR5); the pin draws `pin.fill` in a slot every row
-reserves, and the list insets its rows past the overlay scroller.
+Status: shipped in batch 4 (PR5) as themed table rows, and rebuilt as cards; the
+row view draws a plate inside its own bounds, the content fills it top aligned,
+and the list insets its rows past the overlay scroller.
 
-The pin's trailing slot, the row's trailing padding, the overlay-scroller inset,
-and the resulting clearance are in
-[Design](design.md#pin-and-the-scrollbar-gutter), which owns those numbers.
+The plate's inset, radius, fill, canvas tint, content layout, selection and
+hover drawing, the canvas-only hit test, the pin button, and the drag image are
+in [Design](design.md#the-item-card), which owns those numbers; the scroller
+inset and the resulting clearance are in
+[Design](design.md#the-scrollbar-gutter).
 
 ## Activation
 

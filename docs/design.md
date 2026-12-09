@@ -47,7 +47,7 @@ per value the interface draws, removed when nothing uses it.
 
 | Group | Members | Use |
 | --- | --- | --- |
-| `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, `selectionFillNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
+| `Colors` | `label`, `windowBackground`, `destructive`, `notice`, `hover`, `hoverPressed` (`hoverNSColor`, `hoverPressedNSColor`, `selectionNSColor`, and `accentColor(for:colorScheme:increaseContrast:)` for call sites that resolve a colour themselves) | Foreground and emphasis colours |
 | `Surface` | `contentBackground`, `cardBackground`, `separator`, `badgeBackground`, `dividerOpacity` | Backgrounds and hairlines |
 | `ControlMetrics` | `minHitTarget`, `minHitWidth`, `minHitHeight`, `compactHitTarget`, `toolbarControlSize` (28), `iconLarge` (30), `borderWidth` (1) | Hit regions and control sizes |
 | `Spacing` | `hairline` 1, `xxSmall` 2, `xSmall` 4, `compact` 5, `small` 6, `medium` 8, `card` 10, `large` 12, `bar` 14, `xLarge` 16, `xxLarge` 20 | The spacing scale |
@@ -64,9 +64,11 @@ Rules:
 - **One colour, one meaning.** `destructive` is red and `notice` is orange and
   neither follows the theme; the theme accent never stands in for an error or a
   warning.
-- **The accent layer is themeable; the canvas is not.** Theme colours change
-  selection, focus, tinted icons, the pin, and drag outlines. Window and content
-  backgrounds stay on system colours.
+- **The accent layer is themeable; the base surfaces are not.** Theme colours
+  change selection, focus, tinted icons, the pin, drag outlines, and the
+  translucent tint the card list paints behind its cards. Window and content
+  backgrounds stay on system colours; that tint is alpha over them, never a
+  replacement.
 - **New values are added, not inlined.** A surface that needs a colour, spacing,
   radius, or text style that the tokens do not have adds one member (with a
   comment naming the reason); it does not write a literal that the next surface
@@ -95,10 +97,14 @@ the app; the system appearance still decides light or dark.
   Each palette carries its 0/25/50/75/100% sRGB stops, one texture, and that
   texture's parameter (Appendix A): a pixel period where the texture is
   periodic, a lightness where it is a grain or band texture, and a character
-  ramp for the ASCII one. The texture appears **only in the settings swatch** that
-  identifies the palette; it never enters the interface, because a 4-18 pt
-  period reads as noise at 1 pt stroke and 11 pt icon sizes, and it would make
-  one colour mean different things on different surfaces.
+  ramp for the ASCII one. Outside the settings swatch, which is the only place
+  the whole ramp is drawn, the interface samples the stops as flat colours - the
+  derived accent pair and the three stops "The item card" names for the card
+  list's canvas, hover, and selection gradients. The texture appears **only in
+  the settings swatch** that identifies the palette; it never enters the
+  interface, because a 4-18 pt period reads as noise at 1 pt stroke and 11 pt
+  icon sizes, and it would make one colour mean different things on different
+  surfaces.
 - **Derivation, per palette, for both appearances.** The light accent is the stop
   with the highest contrast against the light window background the app draws
   (`#FFFFFF`, `NSColor.windowBackgroundColor` on macOS 26) that falls inside
@@ -125,11 +131,10 @@ the app; the system appearance still decides light or dark.
   An accent below 4.5:1 is a tint only (3:1 is the floor for non-text UI); text
   drawn in an accent colour uses the palette's darkest stop instead, or `label`
   when even that stop is under 4.5:1.
-- **Selection fill and border.** The list selection is the accent at 14% over
-  the window background in light appearance and 20% in dark, with a 1 pt border
-  at 45% when a surface needs an explicit boundary (drop targets). A non-key
-  window draws the same fill halved, at 7% in light and 10% in dark. Text stays
-  `label`, so selection never trades away text contrast.
+- **Selection fill and ring.** The list selection is the two-tone translucent
+  gradient and the 1 pt inner accent ring described in "The item card", with
+  half its accent weight in a non-key window. Text stays `label`, so selection
+  never trades away text contrast.
 - **Increase Contrast.** Resolve the accent towards `label` by 20% while the
   system's Increase Contrast setting is on.
 
@@ -143,12 +148,9 @@ Tokens that exist today keep their meaning:
 | `Colors.destructive` | unchanged red |
 | `Surface.*`, `Typography.*`, `Spacing.*`, `Radius.*` | unchanged |
 
-The selection fill and border are not tokens yet: they are deferred until a
-SwiftUI surface actually draws them. The item list applies those strengths today
-through
-`selectionFillNSColor(for:appearance:increaseContrast:isEmphasized:)`, which
-carries the accent at 14% in light and 20% in dark for the active selection, and
-at 7% and 10% for an inactive window.
+The item list's selection is not a token: the row view resolves the
+two-tone gradient and the 1 pt inner ring that "The item card" specifies
+straight from the canvas colour and the palette.
 
 Where the accent has to reach: the window roots publish a resolved `ThemeAccent`
 through `.themeAccent(paletteID:colorScheme:increaseContrast:)`, which also sets
@@ -165,9 +167,9 @@ drawn with it. The item list draws its own row selection (an `NSTableRowView`
 subclass), because a themed fill is not expressible through
 `selectionHighlightStyle`, and hands its AppKit-hosted cells the same
 `ThemeAccent`; the sidebar takes its `List` selection from the same tint.
-AppKit draw sites that cannot take a `.tint` - the hot-key recorder's recording
-state - read `Colors.selectionNSColor`, and the item list's row fill reads
-`Colors.selectionFillNSColor`; both resolve the same accent per appearance.
+The hot-key recorder's recording state cannot take a `.tint`, so it reads
+`Colors.selectionNSColor`, which resolves the same accent per appearance that
+the row view draws with.
 The notice banner is an AppKit host as well, so its informational symbol tint
 takes the accent and its action title takes the text-safe accent the
 item list hands it, and permission and warning notices keep `notice`. The menu
@@ -240,21 +242,95 @@ not change sync settings.
   shown by the row's context menu checkmark on "Use as Capture Tab" and by the
   row's accessibility label ("capture tab"), never by colour alone.
 
-## Pin and the scrollbar gutter
+## The item card
 
-The pin that marks a pinned entry sits at the trailing edge of the item row, and
-the overlay scrollbar floats over that edge. The row reserves room for both.
+The item list is a column of cards. Each `NSTableRowView` still spans its full
+row - that is what AppKit lays out and what the row-height policy measures - and
+the card is the plate the row view draws inside those bounds.
 
-- Pin: SF Symbol `pin.fill`, 11 pt semibold, in the theme accent.
-- A 16 pt fixed trailing slot holds the pin on every row, so the metadata labels
-  never shift when a row becomes pinned.
-- The row adds 10 pt trailing padding (`Spacing.card`).
-- The list's scroll view adds a right content inset equal to
-  `NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
-  macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
-  reserves that column, so adding both would double the gap.
-- Total clearance from the row content to the column edge: 10 + 17 = **27 pt**,
-  leaving at least 16 pt of visual room beyond the drawn scroller knob.
+- **Plate.** The row's bounds inset by 10 pt at the sides (`Spacing.card`) and
+  2 pt above and below (`Spacing.xxSmall`); the 2 pt at each edge is the 4 pt gap
+  between two cards. Corner radius 10 pt (`Radius.card`), no border, and a 1 pt
+  specular line along the top edge (white at 42% light / 10% dark, or 55% on
+  a selected `.system` light card). The fill is translucent: in light mode,
+  the window surface at 66% for `.system` and 64% for named palettes; in dark
+  mode, `CanvasText` 6% mixed over the window surface at 38%, over the list's
+  canvas.
+- **Canvas.** The scroll view paints the surface the cards sit on so the
+  window's glass still shows through. For `.system`, it draws a 180-degree
+  two-stop gradient - accent 5% to 4% over window surface 52% to 48% in light
+  mode, and accent 12% to 9% over window surface 48% to 44% in dark mode. For
+  the twenty named palettes, it draws a 180-degree three-stop gradient from the
+  palette's `grad-start` / `grad-mid` / `grad-end` stops: 7% / 7.5% / 13%
+  over window surface 54% / 50% / 50% at 0% / 50% / 100% in light mode, and
+  40% / 18% / 11% over window surface 46% / 44% / 44% at 0% / 55% / 100% in
+  dark mode. The table's own background, grid, and alternating row colours are
+  all off, so the margins and the gaps show that tint.
+- **Palette stops.** A named palette's `grad-start` / `grad-mid` / `grad-end`
+  are three of its five Appendix A stops, chosen per palette and appearance.
+  In light mode, Moon haze, Moss light, Aurora field, and Low tide use stops
+  0 / 1 / 2; Snow country and Persimmon haze use 0 / 2 / 3; every other palette
+  uses 1 / 2 / 3. In dark mode, Moon haze uses 4 / 0 / 1; Moss light and Low
+  tide use 3 / 2 / 1; Yuzu grove uses 4 / 3 / 2; Aurora field uses 3 / 2 / 0;
+  Fuji morning, Snow country, and Persimmon haze use 4 / 3 / 1; Lantern dusk
+  uses 0 / 1 / 2; every other palette uses 0 / 1 / 3.
+- **Spacing.** `intercellSpacing` stays zero: AppKit puts intercell spacing
+  *inside* a row view, around the cell, which makes the measured content height
+  disagree with the row height. The gap is part of the plate's own inset, and
+  the row content adds the same 2 pt to its vertical padding so
+  `preferredHeight` still equals `rect(ofRow:).height`.
+- **Content.** Top aligned: the type thumbnail leading, the preview and metadata
+  in the centre, and the pin with the item's number in the top-right corner. The
+  text column leaves the corner block's width (16 pt slot, 4 pt gap, 28 pt
+  number slot) free, so a narrow list truncates the metadata instead of
+  squeezing the preview into one word per line. On a selected card the number
+  uses the primary label colour at semibold weight.
+- **Selection.** A 135-degree two-tone translucent gradient: for `.system`,
+  the resolved system accent 22% to that accent lightened 30% toward white at
+  20% over window surface 86% to 84%, so the plate follows the macOS accent
+  colour; for the twenty named palettes, `grad-start` 26% to `grad-end` 36%
+  over window surface 80% to 78% in light mode, and `grad-start` 52% to
+  `grad-end` 30% over window surface 62% to 58% in dark mode (with half accent
+  weight when inactive).
+  The fill clips below the 1 pt top specular line, and is framed by a 1 pt inner
+  accent ring (62% `.system`, 58% named light, 68% named dark; 38% when
+  inactive). Because the row view bounds clip at the 2 pt bottom margin, the
+  prototype's drop shadow (`0 2px 8px` accent 16% light / `0 4px 12px` black
+  32% dark) is clamped to `0 1px 1px` so it survives the row seam without
+  clipping. The cell keeps the normal label colours
+  (`interiorBackgroundStyle == .normal`): the fill is a tint, not a solid
+  highlight, so white text would not read.
+- **Hover.** An `NSTrackingArea` over the plate (rebuilt only when `cardRect`
+  changes) draws the accent at 10% (light) or 15% (dark) for `.system`, and
+  `grad-mid` 13% (light) or `grad-end` 13% (dark) for named palettes; the
+  margin around the card does not light it up, and a recycled row resets to no
+  hover.
+- **Pointer.** Only the plate is the row. A click in the margin, in a gap,
+  outside a rounded corner, or in the scroll view's 17 pt scroller gutter
+  (outside the table and not on the scroller itself) is a canvas click: it
+  clears the selection and takes the window's focus, never selects the row the
+  pointer is beside, and never starts a drag session. A right click in the row's
+  margin or gap offers the empty-area menu and leaves the selection alone.
+- **Pin.** SF Symbol `pin.fill`, 11 pt semibold, in the theme accent, in a fixed
+  16 pt slot to the left of the item's number. On a pinned row it is a button
+  that toggles the pin, with a 24 pt click region centered on the slot that covers
+  the gap and ends at the number's leading edge; the button consumes the click,
+  so pressing it neither selects nor activates the row.
+- **Drag.** The drag image is the whole plate with the cell's content in it,
+  rendered from the row view's card rect, not just the text and icon.
+
+## The scrollbar gutter
+
+The overlay scrollbar floats over the list's trailing edge. The list's scroll
+view adds a right content inset equal to
+`NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)` (17 pt on
+macOS 26) **only while `scrollerStyle == .overlay`**; the legacy style already
+reserves that column, so adding both would double the gap. The card's number
+and pin sit inboard of that inset: the number's slot ends at `trailingPadding`
+(the 10 pt canvas margin plus the plate's 10 pt interior padding), and the pin
+ends a slot and a gap before it, so the pin clears the viewport's trailing edge
+by 20 + 28 + 4 + 17 = **69 pt**, leaving at least 16 pt of visual room beyond the
+drawn scroller knob.
 
 ## Tab icons
 

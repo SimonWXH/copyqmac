@@ -319,40 +319,38 @@ func registerDesignTokensTests() {
         )
     }
 
-    TestRunner.add("selection fill resolves expected alpha for active and inactive windows") {
-        let aqua = try unwrap(NSAppearance(named: .aqua))
-        let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
+    TestRunner.add("the system selection stops derive from the resolved accent") {
+        // A macOS accent that is not the default blue, the way System Settings
+        // can choose it: both stops of the plate's gradient must follow it.
+        let pink = try unwrap(NSColor(srgbRed: 0.90, green: 0.20, blue: 0.45, alpha: 1).usingColorSpace(.sRGB))
+        let stops = DesignTokens.Colors.systemSelectionAccentStops(for: pink)
+        let start = try unwrap(stops.start.usingColorSpace(.sRGB))
+        let end = try unwrap(stops.end.usingColorSpace(.sRGB))
 
-        let lightActive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: true
+        expectEqual(Double(start.redComponent), 0.90, accuracy: 0.005, "the first stop is the accent itself")
+        expectEqual(Double(start.greenComponent), 0.20, accuracy: 0.005, "the first stop is the accent itself")
+        expectEqual(Double(start.blueComponent), 0.45, accuracy: 0.005, "the first stop is the accent itself")
+        expect(
+            end.redComponent > start.redComponent
+                && end.greenComponent > start.greenComponent
+                && end.blueComponent > start.blueComponent,
+            "the second stop is the accent lightened toward white, not a darker or unrelated colour"
         )
-        let lightInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: aqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(lightActive.alphaComponent), 0.14, accuracy: 0.005)
-        expectEqual(Double(lightInactive.alphaComponent), 0.07, accuracy: 0.005)
 
-        let darkActive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: true
-        )
-        let darkInactive = DesignTokens.Colors.selectionFillNSColor(
-            for: .indigoHour,
-            appearance: darkAqua,
-            increaseContrast: false,
-            isEmphasized: false
-        )
-        expectEqual(Double(darkActive.alphaComponent), 0.20, accuracy: 0.005)
-        expectEqual(Double(darkInactive.alphaComponent), 0.10, accuracy: 0.005)
+        // The fixed blue pair this used to draw is neither the accent nor
+        // lighter than it.
+        let fixedStart = try unwrap(NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1).usingColorSpace(.sRGB))
+        let fixedEnd = try unwrap(NSColor(srgbRed: 0x5A / 255.0, green: 0xC8 / 255.0, blue: 1, alpha: 1).usingColorSpace(.sRGB))
+        expect(srgbDistance(start, fixedStart) > 0.1, "the first stop must follow the accent, not #007AFF")
+        expect(srgbDistance(end, fixedEnd) > 0.1, "the second stop must not be #5AC8FA")
     }
+}
+
+private func srgbDistance(_ a: NSColor, _ b: NSColor) -> Double {
+    let dr = Double(a.redComponent - b.redComponent)
+    let dg = Double(a.greenComponent - b.greenComponent)
+    let db = Double(a.blueComponent - b.blueComponent)
+    return (dr * dr + dg * dg + db * db).squareRoot()
 }
 
 /// The sRGB hex a published SwiftUI colour resolves to, for comparing an accent

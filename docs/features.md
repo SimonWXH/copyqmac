@@ -5,9 +5,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
 - **Main window**, in the shape of the CopyQ window: a standard macOS title
   bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a collapsible tab sidebar, a native toolbar,
-  a numbered item list with alternating row shading and the theme accent's row
-  selection (the native highlight while the palette follows the system), and a
-  trailing inspector with its preview and note, above a status bar. The window
+  a numbered card list - borderless rounded plates on a tinted canvas, with a
+  two-tone rounded selection fill and 1 pt inner accent ring (using the
+  resolved system accent's lightened pair or each named palette's own gradient
+  stops) - and a trailing inspector with its preview and note, above a status
+  bar. The window
   remembers its size and position between launches; a saved frame whose display
   is no longer attached is pulled back onto an attached screen so it cannot
   reopen out of reach. The same window
@@ -39,12 +41,14 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   palettes. Those are the twenty in the
   [Design appendix](design.md#appendix-a-the-twenty-palettes). A palette is a
   five-stop gradient with its own texture and that texture's parameter - a pixel
-  period where the texture is periodic - but the app never draws the gradient or
-  the texture as surface decoration: the swatch in Settings is the only place
-  the texture appears, and the interface uses one flat accent per appearance,
-  derived from the palette's stops, with a text-safe variant for text drawn in
-  the accent ([Design](design.md#theme-colours) owns that rule). Light and dark
-  each get their own accent, so a palette is legible in both appearances
+  period where the texture is periodic - but the app draws that ramp only in the
+  Settings swatch, which is also the only place the texture appears. The
+  interface uses one flat accent per appearance, derived from the palette's
+  stops, with a text-safe variant for text drawn in the accent, and the card
+  list samples three of the stops for its tints and gradients
+  ([Design](design.md#theme-colours) owns the accent rule, and
+  [Design](design.md#the-item-card) the card's numbers). Light and dark each
+  get their own accent, so a palette is legible in both appearances
   (Indigo hour uses `#826897` in light and `#DBA29E` in dark, at 4.80:1 and
   7.68:1 against the window backgrounds). The accent colours the selection, the
   sidebar icons of unselected rows, the accent controls, and the pin marker; a
@@ -57,11 +61,11 @@ Detailed reference for CopyQ Mac features, implementation behaviours, and data m
   icon never travels to the other machine, and the capture tab shows its state
   through the menu checkmark and an accessibility label rather than only through
   its icon.
-- **Pinned entries.** The pin sits at the trailing edge of the row, in a fixed
-  slot that every row reserves so the metadata never shifts when a row is
-  pinned. The list keeps the overlay scrollbar away from
-  it: the row reserves a gap wide enough for the scrollbar, so the scrollbar no
-  longer covers the pin.
+- **Pinned entries.** The pin sits in a fixed slot to the left of the item's
+  number in the card's top-right corner, so the number is what sits at the
+  trailing edge and the metadata never shifts when a row is pinned. The list
+  keeps the overlay scrollbar away from it: the row reserves a gap wide enough
+  for the scrollbar, so the scrollbar no longer covers the pin.
 - **Moving entries between tabs.** Dragging a selection onto a tab moves every
   dragged entry, including the row under the pointer even when it was not
   clicked first: the drag reports the rows it carries as the selection, so the

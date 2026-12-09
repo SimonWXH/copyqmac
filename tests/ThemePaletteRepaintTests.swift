@@ -160,15 +160,19 @@ private final class ItemListRepaintHarness {
         guard let rep = scrollView.bitmapImageRepForCachingDisplay(in: scrollView.bounds) else { return nil }
         scrollView.cacheDisplay(in: scrollView.bounds, to: rep)
         guard let image = rep.cgImage else { return nil }
-        let rowRect = scrollView.convert(tableView.rect(ofRow: 0), from: tableView)
-        // The marker sits in the row's trailing slot, clear of the text and of
-        // the focus ring AppKit draws on the list's own edge.
-        let slot = NSRect(
-            x: rowRect.maxX - 46,
-            y: rowRect.minY + 4,
-            width: 36,
-            height: max(rowRect.height - 8, 1)
+        // The marker sits in the card's top-right corner, left of the item's
+        // number and clear of the text and of the focus ring AppKit draws on
+        // the list's own edge.
+        let rowInTable = tableView.rect(ofRow: 0)
+        let pinInTable = NSRect(
+            x: rowInTable.maxX
+                - EntryRowMetrics.trailingPadding
+                - EntryRowMetrics.cornerBlockWidth,
+            y: rowInTable.minY + EntryRowMetrics.cardVerticalPadding,
+            width: EntryRowMetrics.pinSlotWidth,
+            height: EntryRowMetrics.pinSlotWidth
         )
+        let slot = scrollView.convert(pinInTable, from: tableView)
         return PaletteRepaintHarness.mostChromaticColor(
             in: image,
             rect: slot,
