@@ -139,6 +139,7 @@ struct LayoutBView: View {
                 }
                 .buttonStyle(.hover)
                 .help(Localization.string(.tabBarNewTabHelp, language: language))
+                .accessibilityLabel(Text(Localization.string(.tabBarNewTabHelp, language: language)))
 
                 SidebarToggleButton(columnVisibility: $columnVisibility, language: language)
             }
@@ -342,6 +343,7 @@ struct LayoutBView: View {
                 .buttonStyle(.hover)
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .help(Localization.string(.inspectorToggleHelp, language: language))
+                .accessibilityLabel(Text(Localization.string(.inspectorToggleHelp, language: language)))
                 .accessibilityIdentifier("InspectorToggleButton")
             }
         }
@@ -362,6 +364,7 @@ struct LayoutBView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
 
             TextField(
                 Localization.string(.filterItemsPlaceholder, language: language),

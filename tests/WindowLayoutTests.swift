@@ -929,6 +929,27 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("Layout B Cmd-E focuses the note editor") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let noteEditor = harness.noteEditor else {
+                    TestRunner.fail("expected note editor in Layout B")
+                    return
+                }
+                expect(harness.window.firstResponder !== noteEditor, "note editor does not start focused")
+                harness.model.focusNote()
+                harness.settle(0.2)
+                expect(harness.window.firstResponder === noteEditor, "focusNote (Cmd-E) focuses the note editor")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("MainWindowView title displays active tab name and follows tab switches") {
         MainActor.assumeIsolated {
             do {

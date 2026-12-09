@@ -42,6 +42,7 @@ struct SidebarToggleButton: View {
         .buttonStyle(.hover)
         .keyboardShortcut("s", modifiers: [.control, .command])
         .help(Localization.string(.sidebarToggleHelp, language: language))
+        .accessibilityLabel(Text(Localization.string(.sidebarToggleHelp, language: language)))
         .accessibilityIdentifier("SidebarToggleButton")
     }
 }
