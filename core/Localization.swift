@@ -510,6 +510,10 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case previewImageUnavailable
     case previewSelectPrompt
     case previewNoteLabel
+    case previewNotePlaceholder
+    case inspectorPinnedLabel
+    case inspectorResizeHelp
+    case inspectorSplitDividerHelp
 
     // Main Window: Layout B and Unified Toolbar
     case scopePickerLabel
@@ -1542,6 +1546,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Select an item to preview it"
         case .previewNoteLabel:
             return "Note"
+        case .previewNotePlaceholder:
+            return "Add a note\u{2026} (\u{2318}E)"
+        case .inspectorPinnedLabel:
+            return "Pinned item"
+        case .inspectorResizeHelp:
+            return "Resize Inspector"
+        case .inspectorSplitDividerHelp:
+            return "Drag to resize; double-click to reset"
 
         // Main Window: Layout B and Unified Toolbar
         case .scopePickerLabel:
@@ -2725,6 +2737,14 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "选择条目以预览"
         case .previewNoteLabel:
             return "备注"
+        case .previewNotePlaceholder:
+            return "添加备注\u{2026} (\u{2318}E)"
+        case .inspectorPinnedLabel:
+            return "已置顶条目"
+        case .inspectorResizeHelp:
+            return "调整检查器宽度"
+        case .inspectorSplitDividerHelp:
+            return "拖拽调整高度；双击复位"
 
         // Main Window: Layout B and Unified Toolbar
         case .scopePickerLabel:

@@ -21,6 +21,7 @@ struct InspectorResizeHandle: View {
     let storedWidth: Double
     let isVisible: Bool
     let containerWidth: CGFloat
+    let language: AppLanguage
     let debouncer: ColumnWidthDebouncer<InspectorColumnLayout>
     let onCommit: @MainActor (Double) -> Void
 
@@ -39,6 +40,7 @@ struct InspectorResizeHandle: View {
         }
         .frame(width: DesignTokens.Spacing.medium)
         .contentShape(Rectangle())
+        .padding(.horizontal, -(DesignTokens.Spacing.medium - DesignTokens.Spacing.hairline) / 2)
         .onHover { hovering in
             isHovering = hovering
             if hovering {
@@ -73,6 +75,6 @@ struct InspectorResizeHandle: View {
                     dragBase = nil
                 }
         )
-        .accessibilityLabel(Text("Resize Inspector"))
+        .accessibilityLabel(Text(Localization.string(.inspectorResizeHelp, language: language)))
     }
 }

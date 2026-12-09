@@ -80,10 +80,12 @@ struct LayoutBView: View {
                         storedWidth: model.preferences.inspectorColumnWidth,
                         isVisible: isInspectorVisible,
                         containerWidth: containerWidth,
+                        language: lang,
                         debouncer: inspectorDebouncer
                     ) { committed in
                         model.updatePreferences { $0.inspectorColumnWidth = committed }
                     }
+                    .zIndex(5)
 
                     inspectorContent(language: lang)
                         .frame(width: clampedInspector)
@@ -556,7 +558,7 @@ struct LayoutBView: View {
             )
 
             if selectedEntry != nil {
-                Divider().opacity(DesignTokens.Surface.dividerOpacity)
+                Divider().opacity(0.65)
             }
 
             GeometryReader { geo in
@@ -578,6 +580,7 @@ struct LayoutBView: View {
                             availableHeight: totalHeight,
                             ratio: ratio
                         ),
+                        helpText: Localization.string(.inspectorSplitDividerHelp, language: language),
                         onRatioChange: { dragRatio = $0 },
                         onRatioCommit: { newRatio in
                             model.updatePreferences { $0.inspectorSplitRatio = newRatio }
@@ -599,7 +602,61 @@ struct LayoutBView: View {
                 }
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.35))
+        .background(.ultraThinMaterial)
+        .background(inspectorBackgroundGradient)
+    }
+
+    private var inspectorBackgroundGradient: LinearGradient {
+        let isDark = colorScheme == .dark
+        let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance()
+        let windowBg = DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: appearance)
+        if let palette = ThemePalettes.palette(for: themeAccent.paletteID) {
+            let stops = palette.listGradientStops(isDark: isDark)
+            if isDark {
+                let c1 = DesignTokens.Colors.colorMix(stops.start.nsColor, fraction: 0.32, over: windowBg, backgroundOpacity: 0.54)
+                let c2 = DesignTokens.Colors.colorMix(stops.mid.nsColor, fraction: 0.15, over: windowBg, backgroundOpacity: 0.50)
+                let c3 = DesignTokens.Colors.colorMix(stops.end.nsColor, fraction: 0.09, over: windowBg, backgroundOpacity: 0.50)
+                return LinearGradient(
+                    stops: [
+                        .init(color: Color(nsColor: c1), location: 0.0),
+                        .init(color: Color(nsColor: c2), location: 0.55),
+                        .init(color: Color(nsColor: c3), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else {
+                let c1 = DesignTokens.Colors.colorMix(stops.start.nsColor, fraction: 0.05, over: windowBg, backgroundOpacity: 0.64)
+                let c2 = DesignTokens.Colors.colorMix(stops.mid.nsColor, fraction: 0.055, over: windowBg, backgroundOpacity: 0.60)
+                let c3 = DesignTokens.Colors.colorMix(stops.end.nsColor, fraction: 0.10, over: windowBg, backgroundOpacity: 0.60)
+                return LinearGradient(
+                    stops: [
+                        .init(color: Color(nsColor: c1), location: 0.0),
+                        .init(color: Color(nsColor: c2), location: 0.5),
+                        .init(color: Color(nsColor: c3), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+        } else {
+            let increaseContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+            let accent = DesignTokens.Colors.resolvedAccentNSColor(
+                for: .system,
+                appearance: appearance,
+                increaseContrast: increaseContrast
+            )
+            let endAccent = DesignTokens.Colors.systemSelectionAccentStops(for: accent).end
+            if isDark {
+                let c1 = DesignTokens.Colors.colorMix(accent, fraction: 0.10, over: windowBg, backgroundOpacity: 0.56)
+                let c2 = DesignTokens.Colors.colorMix(endAccent, fraction: 0.07, over: windowBg, backgroundOpacity: 0.52)
+                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
+            } else {
+                let c1 = DesignTokens.Colors.colorMix(accent, fraction: 0.04, over: windowBg, backgroundOpacity: 0.66)
+                let c2 = DesignTokens.Colors.colorMix(endAccent, fraction: 0.035, over: windowBg, backgroundOpacity: 0.62)
+                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
+            }
+        }
     }
 }
 

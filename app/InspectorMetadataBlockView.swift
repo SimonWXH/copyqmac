@@ -36,9 +36,12 @@ struct InspectorMetadataBlock: View {
                         // The same marker the item row draws: a pin is a state
                         // marker, so it takes the theme accent rather than the
                         // notice colour.
+                        let pinnedLabel = Localization.string(.inspectorPinnedLabel, language: language)
                         Image(systemName: PinMarker.symbolName)
                             .font(PinMarker.font)
                             .foregroundStyle(themeAccent.color)
+                            .help(pinnedLabel)
+                            .accessibilityLabel(Text(pinnedLabel))
                     }
                 }
 
@@ -74,7 +77,8 @@ struct InspectorMetadataBlock: View {
                     }
                 }
             }
-            .padding(DesignTokens.Spacing.medium)
+            .padding(.vertical, DesignTokens.Spacing.medium)
+            .padding(.horizontal, DesignTokens.Spacing.card)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

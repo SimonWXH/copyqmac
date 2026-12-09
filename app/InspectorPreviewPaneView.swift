@@ -23,6 +23,7 @@ struct InspectorPreviewPane: View {
                                 RoundedRectangle(cornerRadius: DesignTokens.Radius.media, style: .continuous)
                                     .strokeBorder(DesignTokens.Surface.separator, lineWidth: DesignTokens.ControlMetrics.borderWidth)
                             )
+                            .padding(DesignTokens.Spacing.card)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                     } else {
                         ContentUnavailableView(
@@ -47,7 +48,7 @@ struct InspectorPreviewPane: View {
                                 }
                             }
                         }
-                        .padding(DesignTokens.Spacing.small)
+                        .padding(DesignTokens.Spacing.card)
                     }
                 default:
                     ScrollView {
@@ -55,14 +56,16 @@ struct InspectorPreviewPane: View {
                             if let richText = model.richText(for: entry) {
                                 Text(richText.preview)
                                     .font(DesignTokens.Typography.callout)
+                                    .lineSpacing(3)
                                     .textSelection(.enabled)
                             } else {
                                 Text(presentation?.searchText ?? presentation?.primaryText ?? "")
                                     .font(DesignTokens.Typography.callout)
+                                    .lineSpacing(3)
                                     .textSelection(.enabled)
                             }
                         }
-                        .padding(DesignTokens.Spacing.small)
+                        .padding(DesignTokens.Spacing.card)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                     }
                 }
