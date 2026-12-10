@@ -195,17 +195,22 @@ edge.
   it use `Radius.topLevel` (12 pt). The body is the darkest of the three
   translucent layers — window surface, then the list canvas gradient over
   it, then the item-card plates over the canvas — in both appearances, and
-  the desktop shows through only as this blurred surface. With the system's
+  the desktop shows through only as this blurred surface. In the current
+  8 pt-inset geometry the exposed window strip beside the sidebar card sits
+  inside the card's shadow, so the layer test can only verify canvas below
+  card there. With the system's
   Reduce Transparency on, the effect view hides, the tint is opaque, and
   the window itself is opaque; the layer order is unchanged. Text colours
   do not move, so text keeps the contrast it had against the same surfaces.
 - **The sidebar is a floating card.** It keeps an 8 pt leading and bottom
   inset and a 10 pt corner radius, so it reads as a plate inside the window
-  rather than a column cut out of it. The header row starts at the window's top
-  edge and is 32 pt tall, so its 28x28 New Tab and collapse buttons centre on
-  the traffic lights' real centre, 16 pt below the top. Collapsing the card
-  hands the whole width to the detail column; a `SidebarResizeHandle` with a
-  2 pt accent indicator sits between the columns.
+  rather than a column cut out of it. Its trailing edge meets the detail
+  column flush, with no trailing inset. The header row starts at the
+  window's top edge and is 32 pt tall, so its 28x28 New Tab and collapse
+  buttons centre on the traffic lights' real centre, 16 pt below the top. While the card is shown, the
+  collapse button carries its pressed state (accent icon over the hover
+  fill); collapsed, the same button in the toolbar is plain. Collapsing the
+  card hands the whole width to the detail column.
 - **The toolbar lays out over the list column only.** The window's content
   runs behind the title bar (`.fullSizeContentView`), and the list column's
   own 48 pt toolbar holds its two-line title block, the capsule filter field

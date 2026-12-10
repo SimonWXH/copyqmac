@@ -226,6 +226,12 @@ public enum DesignTokens {
         /// it sits on the traffic lights' real centre, 16pt below the window
         /// top.
         public static let sidebarHeaderHeight: CGFloat = 32
+        /// 8pt margin of the floating sidebar card from the window edge:
+        /// leading and bottom. There is no top margin, so the header row
+        /// starts at the window's top edge and its buttons centre on the
+        /// traffic lights, and no trailing margin, so the card's right edge
+        /// meets the detail column flush.
+        public static let sidebarCardInset: CGFloat = 8
         /// Large empty-state symbol size (30pt).
         public static let iconLarge: CGFloat = 30
         /// Standard 1pt border / separator stroke width.

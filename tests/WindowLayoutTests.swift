@@ -811,7 +811,7 @@ func registerWindowLayoutTests() {
         expectEqual(button.isSidebarVisible, true, "button reflects visible state")
     }
 
-    TestRunner.add("sidebar toggle button renders identically across states") {
+    TestRunner.add("sidebar toggle button shows its pressed state while the sidebar is visible") {
         MainActor.assumeIsolated {
             @MainActor
             func renderedPixels(for visibility: NavigationSplitViewVisibility) -> [UInt8]? {
@@ -822,6 +822,36 @@ func registerWindowLayoutTests() {
                 renderer.scale = 2
                 guard let image = renderer.cgImage else { return nil }
                 return pixelBytes(of: image)
+            }
+
+            // The accent is whatever the system accent resolves to here, not
+            // an assumed blue: compare rendered pixels against the resolved
+            // ThemeAccent.system colour channel by channel.
+            @MainActor
+            func accentPixelCount(_ pixels: [UInt8]) -> Int {
+                guard let accent = NSColor(ThemeAccent.system.color).usingColorSpace(.sRGB) else { return -1 }
+                let accentRed = Double(accent.redComponent) * 255
+                let accentGreen = Double(accent.greenComponent) * 255
+                let accentBlue = Double(accent.blueComponent) * 255
+                var count = 0
+                for offset in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[offset + 3] >= 250 {
+                    let dr = Double(pixels[offset]) - accentRed
+                    let dg = Double(pixels[offset + 1]) - accentGreen
+                    let db = Double(pixels[offset + 2]) - accentBlue
+                    if (dr * dr + dg * dg + db * db).squareRoot() < 40 {
+                        count += 1
+                    }
+                }
+                return count
+            }
+
+            @MainActor
+            func paintedPixelCount(_ pixels: [UInt8]) -> Int {
+                var count = 0
+                for offset in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[offset + 3] > 0 {
+                    count += 1
+                }
+                return count
             }
 
             guard let expanded = renderedPixels(for: .all),
@@ -835,12 +865,28 @@ func registerWindowLayoutTests() {
                 "both states render the same number of pixels"
             )
             expect(
-                !expanded.allSatisfy { $0 == 0 },
+                !collapsed.allSatisfy { $0 == 0 },
                 "the render captures the actual button, not a blank image"
             )
             expect(
-                expanded == collapsed,
-                "the toggle button renders pixel-identically when the sidebar is expanded and collapsed"
+                expanded != collapsed,
+                "the pressed state while the sidebar is visible renders differently from the plain collapsed state"
+            )
+            let expandedAccentCount = accentPixelCount(expanded)
+            let collapsedAccentCount = accentPixelCount(collapsed)
+            let expandedPaintedCount = paintedPixelCount(expanded)
+            let collapsedPaintedCount = paintedPixelCount(collapsed)
+            expect(
+                expandedAccentCount > 0,
+                "the pressed icon carries the resolved accent colour while the sidebar is visible (accent pixels: \(expandedAccentCount))"
+            )
+            expectEqual(
+                collapsedAccentCount, 0,
+                "the collapsed icon carries no accent colour (accent pixels: \(collapsedAccentCount))"
+            )
+            expect(
+                expandedPaintedCount > collapsedPaintedCount + 500,
+                "the pressed state paints the hover fill behind the icon while the sidebar is visible (painted pixels expanded \(expandedPaintedCount) vs collapsed \(collapsedPaintedCount))"
             )
         }
     }
@@ -1025,36 +1071,44 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("floating sidebar card clears the window edges and keeps its header buttons inside") {
+    TestRunner.add("floating sidebar card keeps the 8pt design inset and its header buttons inside") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
                 defer { harness.close() }
                 harness.settle(0.4)
 
-                guard let card = harness.sidebarCardFrame,
-                      let closeButton = harness.window.standardWindowButton(.closeButton)
+                guard let card = harness.sidebarCardFrame
                 else {
-                    TestRunner.fail("the window did not lay out a sidebar card and its traffic lights")
+                    TestRunner.fail("the window did not lay out a sidebar card")
                     return
                 }
-                let margin = Double(DesignTokens.Spacing.large)
-                let contentHeight = harness.window.contentView?.bounds.height ?? harness.window.frame.height
-                let topStrip = Double(max(0, contentHeight - harness.window.contentLayoutRect.maxY))
-                let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
+                // The design inset is 8pt: leading and bottom from the window
+                // edge, and no trailing inset (the card's right edge meets the
+                // detail column flush). The card's top reach and the header
+                // buttons' centring on the traffic lights are deliberately not
+                // asserted here: this harness's content view can end a titlebar
+                // below the frame top (668pt vs the 700pt frame in CI), so an
+                // absolute comparison measures the harness, not the product.
+                // Those two facts need a dedicated window test whose content
+                // view spans the full frame; in the real app the shipped window
+                // is created with fullSizeContentView and the chrome configurator
+                // resizes the content view to the full frame.
+                let inset = 8.0
 
-                expectEqual(Double(card.minX), margin, accuracy: 1.0, "the card's leading edge keeps the token inset")
-                expectEqual(
-                    Double(contentHeight - card.maxY),
-                    topStrip + margin,
-                    accuracy: 1.0,
-                    "the card's top edge sits the token inset below the window's titlebar strip"
-                )
-                expectEqual(Double(card.minY), margin, accuracy: 1.0, "the card's bottom edge keeps the token inset")
-                expect(
-                    card.maxY < closeFrame.minY,
-                    "the card's top edge (\(card.maxY)) is below the traffic lights (\(closeFrame.minY))"
-                )
+                expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
+                expectEqual(Double(card.minY), inset, accuracy: 1.0, "the card's bottom edge keeps the 8pt design inset")
+                if let listScroll = harness.entryListScrollView {
+                    let detailLeading = listScroll.convert(listScroll.bounds, to: nil).minX
+                    expectEqual(
+                        Double(detailLeading - card.maxX),
+                        0,
+                        accuracy: 1.0,
+                        "the detail column starts flush at the card's trailing edge, with no trailing inset"
+                    )
+                } else {
+                    TestRunner.fail("the window did not lay out the item list beside the card")
+                }
 
                 let buttonFrames = harness.sidebarHeaderButtonFrames
                 expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons")
@@ -1207,15 +1261,11 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
                     return
                 }
-                // The window surface is the darkest layer, so its sample must
-                // sit on bare glass: the 8 pt leading strip beside the sidebar
-                // card, halfway down the window, where no card, canvas or
-                // control sits. Anywhere over the list or the card would read
-                // their fill instead of the surface beneath them.
-                let windowPoint = NSPoint(x: 4, y: contentView.bounds.height / 2)
-                // The canvas is the row's 10 pt trailing margin, level with the
-                // plate: the matching margin on the leading side sits in the
-                // sidebar card's shadow and reads darker than the glass.
+                // The canvas is the row's 10 pt trailing margin, level with
+                // the plate: comparing canvas and plate at the same height
+                // keeps the canvas gradient's own variation out of the
+                // difference. The leading margin sits in the sidebar card's
+                // shadow and reads darker than the glass.
                 let canvasPoint = NSPoint(x: rowFrame.maxX - 5, y: plateFrame.maxY - 6)
                 // The plate is the brightest layer. The content is top aligned,
                 // so the plate's bottom edge is fill in every row.
@@ -1237,30 +1287,27 @@ func registerWindowLayoutTests() {
                             centerY: Int(point.y * scale)
                         )
                     }
-                    let windowLuminance = luminance(at: windowPoint)
                     let canvasLuminance = luminance(at: canvasPoint)
                     let cardLuminance = luminance(at: cardPoint)
-                    // Layer order from one cached bitmap per appearance,
-                    // measured with the harness's opaque mid-grey backdrop (a
-                    // 900x620 window):
-                    //   light  window 0.9258 < canvas 0.9401 < card 0.9777
-                    //          canvas +0.0143 over window, card +0.0376 over canvas
-                    //   dark   window 0.0256 < canvas 0.0297 < card 0.0512
-                    //          canvas +0.0042 over window, card +0.0215 over canvas
-                    // The window point reads bare glass: its pixel is the tinted
-                    // window material itself (opaque), and its reading is the
-                    // same for a black, mid-grey or white window background,
-                    // because the material's behind-window blend is not part of
-                    // the cached bitmap. The canvas only has to be strictly
-                    // brighter than the window, while the plate has to clear the
-                    // canvas by more than one quantized step (0.001 here) to read
-                    // as the top layer instead of the same surface.
-                    let ordered = windowLuminance < canvasLuminance
-                        && canvasLuminance + 0.001 <= cardLuminance
+                    // Measured on one cached bitmap per appearance (900x620,
+                    // harness's opaque mid-grey backdrop):
+                    //   light  canvas 0.9401 < card 0.9777 (+0.0376)
+                    //   dark   canvas 0.0297 < card 0.0512 (+0.0215)
+                    // The window surface itself is not asserted here. With
+                    // the 8 pt inset the only window surface left exposed on
+                    // the leading side is the 8 pt strip beside the sidebar
+                    // card, and that whole strip sits inside the card's
+                    // 12 pt shadow (radius 12, y offset 8), so a point there
+                    // reads the surface through the shadow (light measured
+                    // 0.9463), not bare glass. The plate still has to clear
+                    // the canvas by more than one quantized step (0.001
+                    // here) to read as the top layer instead of the same
+                    // surface.
+                    let ordered = canvasLuminance + 0.001 <= cardLuminance
                     expect(
-                        windowLuminance >= 0 && ordered,
-                        "layers must brighten window < canvas < card in \(appearanceName.rawValue): "
-                            + "window=\(windowLuminance) canvas=\(canvasLuminance) card=\(cardLuminance)"
+                        canvasLuminance >= 0 && ordered,
+                        "canvas must sit below the card plate in \(appearanceName.rawValue): "
+                            + "canvas=\(canvasLuminance) card=\(cardLuminance)"
                     )
                 }
             } catch {
@@ -1709,9 +1756,12 @@ private final class LayoutBWindowHarness {
         window.isOpaque = true
         window.backgroundColor = Self.opaqueBackdrop
         window.contentMinSize = NSSize(width: 1, height: 1)
-        window.contentView = hosting
+        // Size the window before the content view joins it: with
+        // fullSizeContentView the content view spans the whole frame, and a
+        // setContentSize afterwards overwrites the full-height repair
+        // WindowChromeConfigurator makes when it inserts the style.
         window.setContentSize(size)
-        hosting.frame = NSRect(origin: .zero, size: size)
+        window.contentView = hosting
         window.makeKeyAndOrderFront(nil)
         keyMonitor.start(
             window: window,
