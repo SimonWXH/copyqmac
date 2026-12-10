@@ -382,18 +382,20 @@ final class ThemeSelectionTableRowView: NSTableRowView {
         )
     }
 
-    /// The plate's fill: window surface at 66% (`.system`) or 64% (named
-    /// palettes) in light mode, and CanvasText 6% mixed over window surface at
-    /// 38% in dark mode.
+    /// The plate's fill: the window surface at 66% (`.system`) or 64% (named
+    /// palettes) in light mode, and CanvasText at 6% in dark mode.
+    ///
+    /// Both fills are translucent veils that only lighten the list canvas, so
+    /// the plate stays the brightest of the window, canvas and card layers over
+    /// the frosted glass. The dark plate used to premix CanvasText 6% over the
+    /// window surface at 38%; that premix is a fixed grey (luminance 0.0246),
+    /// while the canvas is a tint over the glass and follows whatever is behind
+    /// the window (the layer test measured 0.0297), so the plate could sit
+    /// below the canvas it is supposed to be a plate on.
     private var cardFillColor: NSColor {
         if isDarkAppearance {
-            let label = DesignTokens.Colors.resolvedLabelNSColor(appearance: effectiveAppearance)
-            return DesignTokens.Colors.colorMix(
-                label,
-                fraction: 0.06,
-                over: windowBackgroundColor,
-                backgroundOpacity: 0.38
-            )
+            return DesignTokens.Colors.resolvedLabelNSColor(appearance: effectiveAppearance)
+                .withAlphaComponent(0.06)
         }
         let opacity: CGFloat = paletteID == .system ? 0.66 : 0.64
         return windowBackgroundColor.withAlphaComponent(opacity)
