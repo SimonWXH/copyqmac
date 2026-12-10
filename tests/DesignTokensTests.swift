@@ -377,6 +377,103 @@ func registerDesignTokensTests() {
         }
     }
 
+    TestRunner.add("search scope label draws its name before the chevron") {
+        // Renders the shipped `SearchScopeLabel`, so the runtime order is what
+        // this reads: a `Menu` that reorders its label, or a swapped HStack,
+        // puts the chevron's ink left of the name's and fails here.
+        MainActor.assumeIsolated {
+            let scale: CGFloat = 2
+            // Hosted in an NSHostingView rather than an ImageRenderer: the
+            // renderer leaves SwiftUI's render state behind for the suites
+            // that run after this one, which then compare their own renders.
+            let hosting = NSHostingView(
+                rootView: SearchScopeLabel(text: "Current", textColor: .red, chevronColor: .blue)
+            )
+            hosting.layoutSubtreeIfNeeded()
+            let size = hosting.fittingSize
+            hosting.frame = NSRect(origin: .zero, size: size)
+            hosting.layoutSubtreeIfNeeded()
+            guard let appearance = NSAppearance(named: .aqua) else {
+                TestRunner.fail("could not resolve an aqua appearance for the render")
+                return
+            }
+            var rendered: CGImage?
+            appearance.performAsCurrentDrawingAppearance {
+                guard let rep = NSBitmapImageRep(
+                    bitmapDataPlanes: nil,
+                    pixelsWide: Int(size.width * scale),
+                    pixelsHigh: Int(size.height * scale),
+                    bitsPerSample: 8,
+                    samplesPerPixel: 4,
+                    hasAlpha: true,
+                    isPlanar: false,
+                    colorSpaceName: .deviceRGB,
+                    bytesPerRow: Int(size.width * scale) * 4,
+                    bitsPerPixel: 32
+                ) else { return }
+                rep.size = size
+                hosting.cacheDisplay(in: hosting.bounds, to: rep)
+                rendered = rep.cgImage
+            }
+            guard let image = rendered else {
+                TestRunner.fail("the search scope label did not render")
+                return
+            }
+            guard let bytes = rgbaBytes(of: image) else {
+                TestRunner.fail("could not read the rendered search scope label's pixels")
+                return
+            }
+
+            let width = image.width
+            let height = image.height
+            var nameColumns: [Int] = []
+            var chevronColumns: [Int] = []
+            for y in 0..<height {
+                for x in 0..<width {
+                    let index = (y * width + x) * 4
+                    let r = Int(bytes[index])
+                    let g = Int(bytes[index + 1])
+                    let b = Int(bytes[index + 2])
+                    if r > 120, r - max(g, b) > 40 {
+                        nameColumns.append(x)
+                    } else if b > 120, b - max(r, g) > 40 {
+                        chevronColumns.append(x)
+                    }
+                }
+            }
+
+            guard let nameMin = nameColumns.min(), let nameMax = nameColumns.max() else {
+                TestRunner.fail("the scope name's text did not render")
+                return
+            }
+            guard let chevronMin = chevronColumns.min(), let chevronMax = chevronColumns.max() else {
+                TestRunner.fail("the scope chevron did not render")
+                return
+            }
+
+            expect(
+                nameMax < chevronMin,
+                "the scope name ends at x=\(nameMax) and the chevron starts at x=\(chevronMin); the name must stay left of the chevron"
+            )
+            let inset = Int(DesignTokens.Spacing.medium * scale)
+            expect(
+                nameMin >= inset - 1 && nameMin <= inset + 2,
+                "the name starts \(inset) px in, keeping the control's horizontal padding (got \(nameMin))"
+            )
+            // The chevron's ink sits inside the symbol's own side bearing, so
+            // the trailing padding is measured with that bearing as slack.
+            let symbolBearing = Int(DesignTokens.Spacing.xSmall * scale)
+            expect(
+                chevronMax <= width - inset + 1 && chevronMax >= width - inset - symbolBearing,
+                "the chevron ends within \(inset) px of the trailing edge plus the symbol's bearing (got \(chevronMax) of \(width))"
+            )
+            expectEqual(
+                height, Int(DesignTokens.ControlMetrics.minHitTarget * scale),
+                "the control keeps its 20 pt height"
+            )
+        }
+    }
+
     TestRunner.add("the system selection stops derive from the resolved accent") {
         // A macOS accent that is not the default blue, the way System Settings
         // can choose it: both stops of the plate's gradient must follow it.
@@ -409,6 +506,25 @@ private func srgbDistance(_ a: NSColor, _ b: NSColor) -> Double {
     let dg = Double(a.greenComponent - b.greenComponent)
     let db = Double(a.blueComponent - b.blueComponent)
     return (dr * dr + dg * dg + db * db).squareRoot()
+}
+
+/// The pixels of an image as RGBA bytes in device RGB, for tests that need to
+/// read what a view actually drew rather than what its source says.
+private func rgbaBytes(of image: CGImage) -> [UInt8]? {
+    let width = image.width
+    let height = image.height
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    guard let context = CGContext(
+        data: &bytes,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return nil }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return bytes
 }
 
 /// The sRGB hex a published SwiftUI colour resolves to, for comparing an accent
