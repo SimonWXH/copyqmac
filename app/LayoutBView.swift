@@ -52,10 +52,6 @@ struct LayoutBView: View {
     @State private var inspectorDragBase: CGFloat?
     @State private var inspectorDebouncer = ColumnWidthDebouncer<InspectorColumnLayout>()
     @State private var scopeMenuTarget: SearchScopeMenuTarget?
-    /// The window's titlebar strip above the content layout area. The sidebar
-    /// card floats below it so the traffic lights stay on the window, not in
-    /// the card's header.
-    @State private var windowTopStrip: CGFloat = 0
 
     private var isSidebarVisible: Bool {
         columnVisibility != .detailOnly
@@ -86,8 +82,8 @@ struct LayoutBView: View {
                     floatingSidebar(language: lang)
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, Self.sidebarCardInset)
-                        .padding(.top, windowTopStrip + Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
+                        .padding(.trailing, Self.sidebarCardInset)
                 }
 
                 detailColumn(language: lang)
@@ -116,7 +112,6 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(WindowTopStripReader(topStrip: $windowTopStrip))
         .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -128,18 +123,19 @@ struct LayoutBView: View {
         .onChange(of: model.noteBlurToken) { _, _ in noteFocused = false }
     }
 
-    /// The width the sidebar card and its trailing handle take out of the
+    /// The width the sidebar card and its trailing gap take out of the
     /// window, so the inspector's clamp measures the container it shares with
     /// the item list rather than the whole window.
     private var sidebarOccupiedWidth: CGFloat {
         guard isSidebarVisible else { return 0 }
-        return resolvedSidebarWidth + Self.sidebarCardInset
+        return resolvedSidebarWidth + 2 * Self.sidebarCardInset
     }
 
-    /// The card's margin from the window edge. One token keeps the leading,
-    /// top and bottom gaps equal; the top gap is measured from the window's
-    /// content layout area so the card also clears the traffic lights.
-    private static let sidebarCardInset = DesignTokens.Spacing.large
+    /// The card's margin from the window edge and from the detail column.
+    /// There is no top margin: the card reaches the window's top edge so its
+    /// 32pt header row centres its buttons on the traffic lights, which the
+    /// full-size content view draws over the card's top-left corner.
+    private static let sidebarCardInset = DesignTokens.ControlMetrics.sidebarCardInset
 
     // MARK: - Floating Sidebar Card
 
@@ -147,8 +143,9 @@ struct LayoutBView: View {
     private func floatingSidebar(language: AppLanguage) -> some View {
         let cardShape = RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
         VStack(spacing: 0) {
-            // Top row: only the two 28x28 controls. The traffic lights live
-            // in the window strip above this card, not inside its header.
+            // Top row: only the two 28x28 controls. The traffic lights are
+            // the window's own buttons over the card's empty top-left corner,
+            // on this row's centre line.
             HStack(spacing: DesignTokens.Spacing.xSmall) {
                 Button {
                     model.addTab(named: "Tab \(model.tabs.count + 1)")
@@ -732,56 +729,7 @@ struct LayoutBView: View {
     }
 }
 
-// MARK: - Window chrome measurement
-
-/// Publishes the titlebar strip that sits above the full-size content view.
-/// The sidebar card keeps its own token inset below that strip, so the traffic
-/// lights stay on the window rather than inside the card's header.
-struct WindowTopStripReader: NSViewRepresentable {
-    @Binding var topStrip: CGFloat
-
-    func makeNSView(context: Context) -> ReaderView {
-        ReaderView(topStrip: $topStrip)
-    }
-
-    func updateNSView(_ nsView: ReaderView, context: Context) {
-        nsView.topStrip = $topStrip
-        nsView.publishStrip()
-    }
-
-    final class ReaderView: NSView {
-        var topStrip: Binding<CGFloat>
-
-        init(topStrip: Binding<CGFloat>) {
-            self.topStrip = topStrip
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init(coder: NSCoder) { fatalError("init(coder:) is not available") }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            publishStrip()
-        }
-
-        override func layout() {
-            super.layout()
-            publishStrip()
-        }
-
-        func publishStrip() {
-            guard let window, let contentView = window.contentView else { return }
-            let strip = max(0, contentView.bounds.height - window.contentLayoutRect.maxY)
-            // Publishing from layout would re-enter the SwiftUI update; defer
-            // it and only write when the measured strip actually moved.
-            DispatchQueue.main.async { [weak self] in
-                guard let self, abs(self.topStrip.wrappedValue - strip) > 0.5 else { return }
-                self.topStrip.wrappedValue = strip
-            }
-        }
-    }
-}
+// MARK: - Sidebar card frame marker
 
 /// A clear, non-interactive marker that gives a layout test the card's real
 /// frame. It draws nothing and cannot steal a click.

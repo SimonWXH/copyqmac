@@ -811,7 +811,7 @@ func registerWindowLayoutTests() {
         expectEqual(button.isSidebarVisible, true, "button reflects visible state")
     }
 
-    TestRunner.add("sidebar toggle button renders identically across states") {
+    TestRunner.add("sidebar toggle button shows its pressed state while the sidebar is visible") {
         MainActor.assumeIsolated {
             @MainActor
             func renderedPixels(for visibility: NavigationSplitViewVisibility) -> [UInt8]? {
@@ -822,6 +822,19 @@ func registerWindowLayoutTests() {
                 renderer.scale = 2
                 guard let image = renderer.cgImage else { return nil }
                 return pixelBytes(of: image)
+            }
+
+            @MainActor
+            func bluePixelCount(_ pixels: [UInt8]) -> Int {
+                var count = 0
+                for offset in stride(from: 0, to: pixels.count - 3, by: 4) {
+                    let red = Int(pixels[offset])
+                    let blue = Int(pixels[offset + 2])
+                    if blue > 100, blue - red > 50 {
+                        count += 1
+                    }
+                }
+                return count
             }
 
             guard let expanded = renderedPixels(for: .all),
@@ -835,12 +848,20 @@ func registerWindowLayoutTests() {
                 "both states render the same number of pixels"
             )
             expect(
-                !expanded.allSatisfy { $0 == 0 },
+                !collapsed.allSatisfy { $0 == 0 },
                 "the render captures the actual button, not a blank image"
             )
             expect(
-                expanded == collapsed,
-                "the toggle button renders pixel-identically when the sidebar is expanded and collapsed"
+                expanded != collapsed,
+                "the pressed state while the sidebar is visible renders differently from the plain collapsed state"
+            )
+            expect(
+                bluePixelCount(expanded) > 0,
+                "the pressed icon carries the accent colour while the sidebar is visible"
+            )
+            expectEqual(
+                bluePixelCount(collapsed), 0,
+                "the collapsed icon carries no accent colour"
             )
         }
     }
@@ -1025,7 +1046,7 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("floating sidebar card clears the window edges and keeps its header buttons inside") {
+    TestRunner.add("floating sidebar card reaches the window top edge at the design inset and centres its header buttons on the traffic lights") {
         MainActor.assumeIsolated {
             do {
                 let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 700))
@@ -1038,23 +1059,32 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("the window did not lay out a sidebar card and its traffic lights")
                     return
                 }
-                let margin = Double(DesignTokens.Spacing.large)
+                // The design inset is 8pt: leading and bottom from the window
+                // edge, trailing against the detail column, and no top inset
+                // so the card reaches the window's top edge.
+                let inset = 8.0
                 let contentHeight = harness.window.contentView?.bounds.height ?? harness.window.frame.height
-                let topStrip = Double(max(0, contentHeight - harness.window.contentLayoutRect.maxY))
                 let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
 
-                expectEqual(Double(card.minX), margin, accuracy: 1.0, "the card's leading edge keeps the token inset")
+                expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
                 expectEqual(
                     Double(contentHeight - card.maxY),
-                    topStrip + margin,
+                    0,
                     accuracy: 1.0,
-                    "the card's top edge sits the token inset below the window's titlebar strip"
+                    "the card's top edge reaches the window's top edge"
                 )
-                expectEqual(Double(card.minY), margin, accuracy: 1.0, "the card's bottom edge keeps the token inset")
-                expect(
-                    card.maxY < closeFrame.minY,
-                    "the card's top edge (\(card.maxY)) is below the traffic lights (\(closeFrame.minY))"
-                )
+                expectEqual(Double(card.minY), inset, accuracy: 1.0, "the card's bottom edge keeps the 8pt design inset")
+                if let listScroll = harness.entryListScrollView {
+                    let detailLeading = listScroll.convert(listScroll.bounds, to: nil).minX
+                    expectEqual(
+                        Double(detailLeading - card.maxX),
+                        inset,
+                        accuracy: 1.0,
+                        "the detail column starts one 8pt inset after the card's trailing edge"
+                    )
+                } else {
+                    TestRunner.fail("the window did not lay out the item list beside the card")
+                }
 
                 let buttonFrames = harness.sidebarHeaderButtonFrames
                 expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons")
@@ -1062,6 +1092,10 @@ func registerWindowLayoutTests() {
                     expect(
                         frame.minX >= card.minX && frame.maxX <= card.maxX,
                         "a header button (\(frame)) stays horizontally inside the card (\(card))"
+                    )
+                    expect(
+                        abs(Double(frame.midY - closeFrame.midY)) <= 1.0,
+                        "a header button centre (\(frame.midY)) sits on the traffic lights' centre (\(closeFrame.midY)) within 1pt"
                     )
                 }
             } catch {
