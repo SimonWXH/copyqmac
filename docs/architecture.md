@@ -1089,19 +1089,24 @@ never switches tabs out from under text being edited.
 
 ## UI composition
 
-- `MainWindowController` owns a titled `NSWindow` with an opaque content area and
-  a frame the user can drag to resize. The style mask also carries
+- `MainWindowController` owns a titled `NSWindow` with a frosted-glass
+  content area (non-opaque, so the effect view in `WindowBackground` can
+  blend with the desktop behind the window; opaque again while the system
+  Reduce Transparency setting is on) and a frame the user can drag to resize. The style mask also carries
   `.fullSizeContentView`, and `WindowChromeConfigurator` sets
   `titlebarAppearsTransparent = true` and `titleVisibility = .hidden` when the
   hosting view attaches, because that is what lets the floating sidebar card's
   header row start at the window's top edge, level with the traffic lights,
   while the toolbar lays out over the detail column instead of crossing the
   window above the sidebar. The visual contract for that card is in
-  [Design](design.md#window-chrome). The SwiftUI root draws the window body in
-  the standard window background colour, so the list, the preview pane, and the
-  notice strip never show the desktop through them; the Liquid Glass surfaces
-  are accents inside the window (the notice banner's plate and the inspector
-  column's tinted material), not
+  [Design](design.md#window-chrome). The SwiftUI root draws the window body as
+  frosted glass — a behind-window `NSVisualEffectView` under a 72%
+  (light) / 66% (dark) tint of the window background — so the desktop shows
+  through the list, the preview pane, and the notice strip only as that
+  blurred surface; with Reduce Transparency on, the body is opaque again.
+  The Liquid Glass surfaces are accents inside the window (the notice
+  banner's plate and the inspector column's tinted material) over that
+  body, not
   the window itself. The hosting view reports only its minimum size
   (`sizingOptions = [.minSize]`) to AppKit: SwiftUI's minimum keeps the window
   from being dragged smaller than the layout, without letting ideal sizes
@@ -1349,7 +1354,8 @@ never switches tabs out from under text being edited.
   (the notice banner) uses `contentSurface(...)`. The inspector is the one
   surface built from `.ultraThinMaterial` over a tinted gradient instead, so
   its tone follows the theme palette (or the resolved system accent) while the
-  opaque window body stays what the user sees through it; the numbers are in
+  translucent window body (opaque only under Reduce Transparency) stays what
+  the user sees through it; the numbers are in
   [Design](design.md#inspector).
 
 ## Interface language

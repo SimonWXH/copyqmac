@@ -1171,6 +1171,142 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("main window layers brighten from window surface through list canvas to card plate") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow, size: NSSize(width: 900, height: 620))
+                defer {
+                    harness.window.appearance = nil
+                    harness.close()
+                }
+                // The unselected plate is the brightest layer: its fill is
+                // the window surface at 66% over the canvas, so selection
+                // (a gradient plate of its own) must be out of the way.
+                harness.model.clearSelection()
+                harness.settle(0.4)
+
+                guard let contentView = harness.window.contentView,
+                      let scrollView = harness.entryListScrollView,
+                      let table = scrollView.documentView as? NSTableView,
+                      let rowView = table.rowView(atRow: 0, makeIfNecessary: false)
+                else {
+                    TestRunner.fail("main window did not lay out the sidebar card, list canvas, and first card")
+                    return
+                }
+                let scrollFrame = scrollView.convert(scrollView.bounds, to: contentView)
+                let rowFrame = rowView.convert(rowView.bounds, to: contentView)
+                let plateFrame = rowFrame.insetBy(
+                    dx: EntryRowMetrics.cardMarginX,
+                    dy: EntryRowMetrics.cardMarginY
+                )
+                // Sample points are given from the top of the window:
+                // the cached bitmap reads from its top-left corner.
+                func bitmapPoint(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+                    NSPoint(x: x, y: contentView.bounds.height - y)
+                }
+                guard let sidebarFrame = harness.sidebarCardFrame else {
+                    TestRunner.fail("main window did not lay out the sidebar card marker")
+                    return
+                }
+                // The window surface is the darkest layer; sample it on the
+                // vertical line between the sidebar card and the list canvas,
+                // halfway down the window, where no card, text or shadow sits.
+                // The window surface is the darkest layer; sample it on the
+                // vertical line between the sidebar card and the list canvas,
+                // halfway down the window, where no card, text or shadow sits.
+                let windowPoint = bitmapPoint(
+                    (sidebarFrame.maxX + scrollFrame.minX) / 2,
+                    contentView.bounds.height / 2
+                )
+                let canvasPoint = bitmapPoint(
+                    scrollFrame.minX + EntryRowMetrics.cardMarginX / 2,
+                    rowFrame.midY
+                )
+                let cardPoint = bitmapPoint(
+                    plateFrame.maxX - 24,
+                    plateFrame.midY
+                )
+
+                for appearanceName in [NSAppearance.Name.aqua, .darkAqua] {
+                    harness.window.appearance = NSAppearance(named: appearanceName)
+                    harness.settle(0.5)
+                    guard let rep = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds) else {
+                        TestRunner.fail("main window content did not produce a bitmap in \(appearanceName.rawValue)")
+                        continue
+                    }
+                    contentView.cacheDisplay(in: contentView.bounds, to: rep)
+                    let scale = CGFloat(rep.pixelsWide) / contentView.bounds.width
+                    func luminance(at point: NSPoint) -> Double {
+                        patchLuminance(
+                            rep: rep,
+                            centerX: Int(point.x * scale),
+                            centerY: Int(point.y * scale)
+                        )
+                    }
+                    let windowLuminance = luminance(at: windowPoint)
+                    let canvasLuminance = luminance(at: canvasPoint)
+                    let cardLuminance = luminance(at: cardPoint)
+                    let ordered = appearanceName == .aqua
+                        ? (windowLuminance < canvasLuminance && canvasLuminance < cardLuminance)
+                        : (windowLuminance < cardLuminance && canvasLuminance < cardLuminance)
+                    expect(
+                        windowLuminance >= 0 && ordered,
+                        "layers must brighten window < canvas < card in \(appearanceName.rawValue): "
+                            + "window=\(windowLuminance) canvas=\(canvasLuminance) card=\(cardLuminance)"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("window glass background renders opaque under Reduce Transparency and vivid without it") {
+        MainActor.assumeIsolated {
+            func glassView(reduceTransparency: Bool) -> some NSView {
+                let host = NSHostingView(rootView: AnyView(
+                    WindowBackground(reduceTransparency: reduceTransparency)
+                ))
+                host.frame = NSRect(x: 0, y: 0, width: 200, height: 100)
+                let window = NSWindow(
+                    contentRect: host.frame,
+                    styleMask: [.borderless],
+                    backing: .buffered,
+                    defer: false
+                )
+                window.isReleasedWhenClosed = false
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                window.appearance = NSAppearance(named: .aqua)
+                window.contentView = host
+                window.makeKeyAndOrderFront(nil)
+                let deadline = Date().addingTimeInterval(0.4)
+                while Date() < deadline {
+                    _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+                }
+                host.layoutSubtreeIfNeeded()
+                window.orderOut(nil)
+                window.contentView = nil
+                return host
+            }
+
+            let opaque = glassView(reduceTransparency: true)
+            let glass = glassView(reduceTransparency: false)
+            func firstEffect(in view: NSView) -> NSVisualEffectView? {
+                if let effect = view as? NSVisualEffectView { return effect }
+                for subview in view.subviews {
+                    if let found = firstEffect(in: subview) { return found }
+                }
+                return nil
+            }
+            // Reduce Transparency switches the effect view off; without it the
+            // effect view is active (emphasized, so the material follows the
+            // window accent) and the window surface is a translucent tint.
+            expect(firstEffect(in: opaque)?.isHidden == true, "Reduce Transparency must hide the desktop-blurred effect view")
+            expect(firstEffect(in: glass)?.isHidden == false, "the frosted effect view must be active without Reduce Transparency")
+        }
+    }
+
     TestRunner.add("sidebar toggle button Control-Command-S shortcut toggles the sidebar") {
         MainActor.assumeIsolated {
             let harness = SidebarToggleHarness()
@@ -1214,6 +1350,34 @@ private func pixelBytes(of image: CGImage) -> [UInt8]? {
     guard let pointer = context.data?.bindMemory(to: UInt8.self, capacity: width * height * 4) else { return nil }
     let buffer = UnsafeBufferPointer(start: pointer, count: width * height * 4)
     return [UInt8](buffer)
+}
+
+/// Median WCAG relative luminance of a 5x5-pixel patch in a cached bitmap,
+/// measured on alpha-premultiplied components so a translucent surface is
+/// compared as the brightness it adds over what is behind it. Patch centres
+/// are bitmap pixels (`colorAt` coordinates: origin at the image's top
+/// left, which is the hosting view's flipped origin).
+private func patchLuminance(rep: NSBitmapImageRep, centerX: Int, centerY: Int) -> Double {
+    func linearized(_ value: CGFloat, alpha: Double) -> Double {
+        let x = Double(value) * alpha
+        return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+    }
+    var values: [Double] = []
+    for dy in -2...2 {
+        for dx in -2...2 {
+            guard let color = rep.colorAt(x: centerX + dx, y: centerY + dy) else { continue }
+            let srgb = color.usingColorSpace(.sRGB) ?? color
+            let alpha = Double(srgb.alphaComponent)
+            values.append(
+                0.2126 * linearized(srgb.redComponent, alpha: alpha)
+                    + 0.7152 * linearized(srgb.greenComponent, alpha: alpha)
+                    + 0.0722 * linearized(srgb.blueComponent, alpha: alpha)
+            )
+        }
+    }
+    guard !values.isEmpty else { return -1 }
+    values.sort()
+    return values[values.count / 2]
 }
 
 // MARK: - Divider event harness

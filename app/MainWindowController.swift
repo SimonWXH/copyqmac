@@ -1,9 +1,11 @@
 // Owns the main window and its key monitor.
 //
 // The window is a standard macOS window: a normal title bar with the traffic
-// lights where they belong, an opaque content area that hides the desktop, and
-// a frame the user can drag to resize. The glass is an accent inside the
-// window, not the window itself.
+// lights where they belong, a frosted-glass body over the desktop, and
+// a frame the user can drag to resize. The glass colours live with the
+// design tokens; this controller only keeps the window's own opacity in
+// step with the system's Reduce Transparency setting, as
+// `AppearanceManager` already does for Increase Contrast.
 //
 // The sidebar is a floating card inside that canvas: it keeps a leading and a
 // bottom inset, its header row starts at the window's top edge so the traffic
@@ -21,6 +23,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
     private let activationPolicy: ActivationPolicyController
     private let keyMonitor = WindowKeyMonitor()
     private let noteFocusMonitor = NoteFocusMonitor()
+    private var transparencyObserver: NSObjectProtocol?
 
     /// The name the window frame is remembered under between launches.
     private static let frameAutosaveName = "CopyQmacMainWindow"
@@ -49,10 +52,21 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         super.init()
 
         window.title = model.selectedTab?.name ?? "CopyQmac"
-        // An opaque body that hides the desktop. `WindowChromeConfigurator`
-        // configures the transparent titlebar and hidden title when attached.
-        window.isOpaque = true
-        window.backgroundColor = .windowBackgroundColor
+        // The content draws its own frosted-glass surface (`WindowBackground`);
+        // the window itself is non-opaque so the effect view can blend with
+        // the desktop behind it, and opaque again when Reduce Transparency
+        // is on. `WindowChromeConfigurator` configures the transparent
+        // titlebar and hidden title when attached.
+        applyReduceTransparency()
+        transparencyObserver = NotificationCenter.default.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.applyReduceTransparency()
+            }
+        }
         window.isReleasedWhenClosed = false
         window.minSize = Self.minimumSize
         window.delegate = self
@@ -75,6 +89,21 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         window.contentView = hosting
         AppearanceManager.shared.apply(theme: model.preferences.theme, to: window)
         restoreFrame()
+    }
+
+    deinit {
+        if let transparencyObserver {
+            NotificationCenter.default.removeObserver(transparencyObserver)
+        }
+    }
+
+    /// Keeps the window's opacity in step with the system Reduce
+    /// Transparency setting; the content's glass surface reads the same
+    /// setting, so the window and its body switch together.
+    private func applyReduceTransparency() {
+        let reduceTransparency = DesignTokens.Colors.shouldReduceTransparency
+        window.isOpaque = reduceTransparency
+        window.backgroundColor = reduceTransparency ? .windowBackgroundColor : .clear
     }
 
     /// Puts the window back where the user left it.

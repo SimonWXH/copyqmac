@@ -184,6 +184,21 @@ The window is one canvas: a floating sidebar card at the leading edge, the list
 column beside it, and the inspector as a column of its own at the trailing
 edge.
 
+- **Window surface.** The main window body is frosted glass over the desktop:
+  an `NSVisualEffectView` (`.windowBackground` material, behind-window
+  blending, emphasized, always active) under a tint of the window background
+  — 72% in light appearance, 66% in dark
+  (`Colors.resolvedGlassWindowBackgroundNSColor`) — approximating the
+  prototype's `blur(36px) saturate(1.55)` over a 72%/66% window surface; the
+  blur amount and saturation are the system's, not parameters. The window
+  keeps the standard macOS window shape and corner; top-level plates inside
+  it use `Radius.topLevel` (12 pt). The body is the darkest of the three
+  translucent layers — window surface, then the list canvas gradient over
+  it, then the item-card plates over the canvas — in both appearances, and
+  the desktop shows through only as this blurred surface. With the system's
+  Reduce Transparency on, the effect view hides, the tint is opaque, and
+  the window itself is opaque; the layer order is unchanged. Text colours
+  do not move, so text keeps the contrast it had against the same surfaces.
 - **The sidebar is a floating card.** It keeps an 8 pt leading and bottom
   inset and a 10 pt corner radius, so it reads as a plate inside the window
   rather than a column cut out of it. The header row starts at the window's top
@@ -353,8 +368,11 @@ the numbers a reader sees.
   instead of the split.
 - **Background.** The column paints `.ultraThinMaterial` over a low-saturation
   vertical gradient, so it reads as part of the window's glass rather than a
-  grey panel, and never shows the desktop through: the window body behind it
-  is opaque. A named palette uses its three list stops (the ones in
+  grey panel. The desktop reaches it only through the window's blurred
+  surface (see **Window chrome**): its gradient sits over that translucent
+  window surface, never over the raw desktop, and with Reduce Transparency
+  on the surface behind it is opaque again. A named palette uses its three
+  list stops (the ones in
   **The item card**): light mode `grad-start` 5%, `grad-mid` 5.5%, `grad-end`
   10% over the window background at 64% / 60% / 60% at 0 / 0.5 / 1; dark mode
   the same stops at 32% / 15% / 9% over it at 54% / 50% / 50% at 0 / 0.55 / 1.
@@ -464,7 +482,9 @@ General ship in batch 4 (PR4).
   palette accents in this document are checked against the two window
   backgrounds for exactly that reason.
 - Increase Contrast resolves the accent towards the label colour; Reduce
-  Transparency leaves selection fills opaque.
+  Transparency makes the window surface opaque (the frosted-glass body of
+  **Window chrome** hides its effect view), leaves selection fills opaque,
+  and keeps the window/canvas/card layer order.
 - Every icon-only control has an accessibility label and a tooltip. The label
   is a localized interface-language string, never the SF Symbol's name, and a
   header or toolbar button that also has a help tooltip passes the same string

@@ -3,7 +3,8 @@
 Detailed reference for CopyQ Mac features, implementation behaviours, and data model.
 
 - **Main window**, in the shape of the CopyQ window: a transparent full-size
-  title bar and opaque, resizable body with a menu bar (CopyQmac / File / Edit / View
+  title bar and a frosted-glass (opaque when the system Reduce Transparency
+  setting is on), resizable body with a menu bar (CopyQmac / File / Edit / View
   / Item / Tabs / Window / Help), a floating collapsible tab sidebar, a unified 48 pt
   toolbar, a numbered card list - borderless rounded plates on a tinted canvas, with a
   two-tone rounded selection fill and 1 pt inner accent ring (using the
