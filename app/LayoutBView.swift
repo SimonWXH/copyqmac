@@ -11,6 +11,30 @@ enum SearchScopeChevronColor {
     }
 }
 
+/// The scope control's visible contents, deliberately drawn outside any
+/// `Menu`: a borderless `Menu` reorders its label at runtime and puts the
+/// chevron first, so this view is the only place the order is stated.
+struct SearchScopeLabel: View {
+    let text: String
+    let textColor: Color
+    let chevronColor: Color
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.xxSmall) {
+            Text(text)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(textColor)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(chevronColor)
+        }
+        .padding(.horizontal, DesignTokens.Spacing.medium)
+        .frame(height: DesignTokens.ControlMetrics.minHitTarget)
+        .background(Capsule().fill(DesignTokens.Colors.label.opacity(0.06)))
+        .clipShape(Capsule())
+    }
+}
+
 struct LayoutBView: View {
     @ObservedObject var model: AppModel
     @FocusState.Binding var searchFocused: Bool
@@ -27,6 +51,7 @@ struct LayoutBView: View {
     @State private var inspectorWidth: CGFloat?
     @State private var inspectorDragBase: CGFloat?
     @State private var inspectorDebouncer = ColumnWidthDebouncer<InspectorColumnLayout>()
+    @State private var scopeMenuTarget: SearchScopeMenuTarget?
     /// The window's titlebar strip above the content layout area. The sidebar
     /// card floats below it so the traffic lights stay on the window, not in
     /// the card's header.
@@ -320,11 +345,11 @@ struct LayoutBView: View {
 
             Spacer(minLength: DesignTokens.Spacing.medium)
 
-            // Trailing actions: the filter capsule, its scope capsule, and the
-            // inspector toggle. The scope is its own control in the design.
+            // Trailing actions: the filter capsule (which carries the search
+            // scope control inside it, as the prototype does) and the
+            // inspector toggle.
             HStack(spacing: DesignTokens.Spacing.small) {
                 capsuleSearchField(language: language)
-                searchScopeMenu(language: language)
 
                 Button {
                     toggleInspector(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -388,6 +413,8 @@ struct LayoutBView: View {
                 .accessibilityLabel(Text(Localization.string(.searchClearHelp, language: language)))
             }
 
+            searchScopeMenu(language: language)
+
         }
         .padding(.leading, DesignTokens.Spacing.card)
         .padding(.trailing, DesignTokens.Spacing.xSmall)
@@ -411,62 +438,94 @@ struct LayoutBView: View {
         )
     }
 
-    /// The search scope as its own capsule, next to the filter field.
+    /// The search scope as a plain Button that pops an NSMenu. Using a Menu
+    /// with `.menuStyle(.borderlessButton)` reorders the label's contents at
+    /// runtime, so the chevron ends up on the left even though the source
+    /// reads Text-then-Image. A plain Button keeps our HStack order intact.
     @ViewBuilder
     private func searchScopeMenu(language: AppLanguage) -> some View {
         let isAllTabs = model.preferences.searchAllTabs
         let scopeLabel = Localization.string(isAllTabs ? .scopeAllTabsShort : .scopeCurrentTabShort, language: language)
+        let chevronColor = SearchScopeChevronColor.color(isAllTabs: isAllTabs, accent: themeAccent.color)
+        let textColor = isAllTabs ? themeAccent.textColor : .secondary
 
-        Menu {
-            Button {
-                model.setSearchAllTabs(false)
-            } label: {
-                if !isAllTabs {
-                    Label(Localization.string(.scopeCurrentTab, language: language), systemImage: "checkmark")
-                } else {
-                    Text(Localization.string(.scopeCurrentTab, language: language))
-                }
-            }
-            Button {
-                model.setSearchAllTabs(true)
-            } label: {
-                if isAllTabs {
-                    Label(Localization.string(.scopeAllTabs, language: language), systemImage: "checkmark")
-                } else {
-                    Text(Localization.string(.scopeAllTabs, language: language))
-                }
-            }
+        Button {
+            presentSearchScopeMenu(language: language, isAllTabs: isAllTabs)
         } label: {
-            HStack(spacing: DesignTokens.Spacing.xxSmall) {
-                Text(scopeLabel)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(SearchScopeChevronColor.color(isAllTabs: isAllTabs, accent: themeAccent.color))
-            }
-            .padding(.horizontal, DesignTokens.Spacing.medium)
-            .frame(height: DesignTokens.ControlMetrics.minHitTarget)
-            // The visible glyph is our own Image: `.menuIndicator(.hidden)`
-            // removes the system one. `.menuStyle(.borderlessButton)` then
-            // tints template images in the label with the accent, overriding
-            // `.foregroundStyle` on the Image, so tint the label itself.
-            .tint(SearchScopeChevronColor.color(isAllTabs: isAllTabs, accent: themeAccent.color))
-            .background(
-                Capsule()
-                    .fill(DesignTokens.Colors.label.opacity(0.06))
-            )
+            SearchScopeLabel(text: scopeLabel, textColor: textColor, chevronColor: chevronColor)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
         .fixedSize()
         .help(Localization.string(.scopePickerLabel, language: language))
         .accessibilityIdentifier("SearchScopeButton")
-        .background(
-            Capsule()
-                .fill(DesignTokens.Colors.label.opacity(0.06))
+        .background(ScopeMenuAnchor().allowsHitTesting(false))
+    }
+
+    /// The view that places the scope menu under the button: an AppKit anchor,
+    /// because a SwiftUI Button's action has no handle on its own NSView.
+    private struct ScopeMenuAnchor: NSViewRepresentable {
+        func makeNSView(context: Context) -> AnchorView { AnchorView() }
+        func updateNSView(_ nsView: AnchorView, context: Context) {}
+
+        final class AnchorView: NSView {}
+    }
+
+    private func presentSearchScopeMenu(language: AppLanguage, isAllTabs: Bool) {
+        let menu = NSMenu()
+        let target = searchScopeMenuTarget
+        target.onCurrent = { model.setSearchAllTabs(false) }
+        target.onAll = { model.setSearchAllTabs(true) }
+        let current = NSMenuItem(
+            title: Localization.string(.scopeCurrentTab, language: language),
+            action: #selector(SearchScopeMenuTarget.chooseCurrent),
+            keyEquivalent: ""
         )
-        .clipShape(Capsule())
+        current.target = target
+        if !isAllTabs { current.state = .on }
+        menu.addItem(current)
+        let all = NSMenuItem(
+            title: Localization.string(.scopeAllTabs, language: language),
+            action: #selector(SearchScopeMenuTarget.chooseAll),
+            keyEquivalent: ""
+        )
+        all.target = target
+        if isAllTabs { all.state = .on }
+        menu.addItem(all)
+
+        guard let anchor = findScopeMenuAnchorView() else { return }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height), in: anchor)
+    }
+
+    private func findScopeMenuAnchorView() -> NSView? {
+        func walk(_ view: NSView) -> NSView? {
+            if view is ScopeMenuAnchor.AnchorView { return view }
+            for sub in view.subviews {
+                if let found = walk(sub) { return found }
+            }
+            return nil
+        }
+        for window in NSApp.windows {
+            guard let content = window.contentView else { continue }
+            if let found = walk(content) { return found }
+        }
+        return nil
+    }
+
+    private final class SearchScopeMenuTarget: NSObject {
+        var onCurrent: () -> Void = {}
+        var onAll: () -> Void = {}
+        @objc func chooseCurrent() { onCurrent() }
+        @objc func chooseAll() { onAll() }
+    }
+
+    /// One menu target for the view's lifetime: the NSMenu items hold it
+    /// weakly enough that a fresh instance per click would not survive the
+    /// popup's own event loop.
+    private var searchScopeMenuTarget: SearchScopeMenuTarget {
+        if let existing = scopeMenuTarget { return existing }
+        let created = SearchScopeMenuTarget()
+        scopeMenuTarget = created
+        return created
     }
 
     // MARK: - List Feedback
