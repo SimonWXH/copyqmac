@@ -11,6 +11,9 @@ public enum DesignTokens {
     public enum Colors {
         /// Primary label / text colour.
         public static let label = Color.primary
+        /// Tertiary label colour for de-emphasised chrome (for example the
+        /// search scope chevron at rest).
+        public static let tertiaryLabel = Color(nsColor: .tertiaryLabelColor)
         /// Window background surface colour.
         public static let windowBackground = Color(nsColor: .windowBackgroundColor)
         /// Active accent palette ID. `AppearanceManager` updates it when the

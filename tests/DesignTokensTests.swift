@@ -319,6 +319,31 @@ func registerDesignTokensTests() {
         )
     }
 
+    TestRunner.add("search scope chevron is tertiary label except in the all-tabs scope") {
+        let accent = Color.red
+        let currentScope = SearchScopeChevronColor.color(isAllTabs: false, accent: accent)
+        let allTabsScope = SearchScopeChevronColor.color(isAllTabs: true, accent: accent)
+
+        expectEqual(currentScope, DesignTokens.Colors.tertiaryLabel)
+        expectEqual(allTabsScope, accent)
+
+        // The two states resolve to different colours in both appearances.
+        for appearanceName in [NSAppearance.Name.aqua, NSAppearance.Name.darkAqua] {
+            let appearance = try unwrap(NSAppearance(named: appearanceName))
+            var currentHex = ""
+            var allHex = ""
+            var accentHex = ""
+            appearance.performAsCurrentDrawingAppearance {
+                currentHex = resolvedHex(currentScope)
+                allHex = resolvedHex(allTabsScope)
+                accentHex = resolvedHex(accent)
+            }
+            expect(currentHex != allHex, "chevron colours must resolve differently in \(appearanceName.rawValue)")
+            expectEqual(allHex, accentHex, "accent chevron in \(appearanceName.rawValue)")
+            expect(currentHex != accentHex, "current-tab chevron must not use the accent in \(appearanceName.rawValue)")
+        }
+    }
+
     TestRunner.add("the system selection stops derive from the resolved accent") {
         // A macOS accent that is not the default blue, the way System Settings
         // can choose it: both stops of the plate's gradient must follow it.
