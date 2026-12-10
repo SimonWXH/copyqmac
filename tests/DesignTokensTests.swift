@@ -127,6 +127,39 @@ func registerDesignTokensTests() {
         expectEqual(Double(darkPressedAlpha), 0.16, accuracy: 0.005)
     }
 
+    TestRunner.add("glass window tint is 72 percent light and 66 percent dark, opaque under Reduce Transparency") {
+        let aqua = try unwrap(NSAppearance(named: .aqua))
+        let darkAqua = try unwrap(NSAppearance(named: .darkAqua))
+
+        // Prototype `--cqm-glass-window-bg`: window background at 72% in
+        // light appearance and 66% in dark, over the blurred desktop.
+        let light = DesignTokens.Colors.resolvedGlassWindowBackgroundNSColor(appearance: aqua, reduceTransparency: false)
+        let dark = DesignTokens.Colors.resolvedGlassWindowBackgroundNSColor(appearance: darkAqua, reduceTransparency: false)
+        expectEqual(Double(light.alphaComponent), 0.72, accuracy: 0.005, "light glass tint alpha")
+        expectEqual(Double(dark.alphaComponent), 0.66, accuracy: 0.005, "dark glass tint alpha")
+
+        let lightBase = DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: aqua)
+        let darkBase = DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: darkAqua)
+        expectEqual(
+            Double(light.redComponent), Double(lightBase.redComponent), accuracy: 0.005,
+            "light glass tint keeps the light window background colour"
+        )
+        expectEqual(
+            Double(dark.redComponent), Double(darkBase.redComponent), accuracy: 0.005,
+            "dark glass tint keeps the dark window background colour"
+        )
+
+        // Reduce Transparency: the window surface is the opaque window
+        // background in both appearances, so no text sits over the desktop.
+        for (appearance, base, name) in [(aqua, lightBase, "light"), (darkAqua, darkBase, "dark")] {
+            let opaque = DesignTokens.Colors.resolvedGlassWindowBackgroundNSColor(appearance: appearance, reduceTransparency: true)
+            expectEqual(Double(opaque.alphaComponent), 1.0, accuracy: 0.005, "\(name) glass tint under Reduce Transparency")
+            expectEqual(Double(opaque.redComponent), Double(base.redComponent), accuracy: 0.005, "\(name) opaque tint colour")
+            expectEqual(Double(opaque.greenComponent), Double(base.greenComponent), accuracy: 0.005, "\(name) opaque tint colour")
+            expectEqual(Double(opaque.blueComponent), Double(base.blueComponent), accuracy: 0.005, "\(name) opaque tint colour")
+        }
+    }
+
     TestRunner.add("hover button style background colour responds to hover, pressed, and disabled states") {
         // Unhovered and unpressed -> transparent (Color.clear)
         expectEqual(

@@ -54,6 +54,29 @@ public enum DesignTokens {
             return (isDark ? SRGBColor.darkWindowBackground : SRGBColor.lightWindowBackground).nsColor
         }
 
+        /// The main window's frosted-glass tint: the window background at 72%
+        /// in light appearance and 66% in dark, composited over the blurred
+        /// desktop behind the window. Reduce Transparency (the system's
+        /// accessibility setting, read live rather than from a build flag)
+        /// makes the window surface fully opaque again, so text contrast
+        /// never depends on what is behind the window.
+        public static func resolvedGlassWindowBackgroundNSColor(
+            appearance: NSAppearance,
+            reduceTransparency: Bool
+        ) -> NSColor {
+            let background = resolvedWindowBackgroundNSColor(appearance: appearance)
+            guard !reduceTransparency else { return background }
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return background.withAlphaComponent(isDark ? 0.66 : 0.72)
+        }
+
+        /// Whether the system asks apps to reduce transparency (System
+        /// Settings ▸ Accessibility ▸ Display ▸ Reduce transparency).
+        /// Read at call time so a settings change applies without a relaunch.
+        public static var shouldReduceTransparency: Bool {
+            NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        }
+
         /// Resolves the primary label colour (`CanvasText`) in sRGB for the given appearance.
         public static func resolvedLabelNSColor(appearance: NSAppearance) -> NSColor {
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
