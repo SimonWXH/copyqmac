@@ -21,6 +21,7 @@ struct SidebarTabView: View {
         )) {
             ForEach(model.tabs) { tab in
                 SidebarTabRow(model: model, tab: tab)
+                    .listRowInsets(Self.rowInsets)
                     // A completed drag reorder can restore the moved row at
                     // the drag preview's content width, and the model update
                     // that follows is then a no-op for the List, so nothing
@@ -60,6 +61,28 @@ struct SidebarTabView: View {
             model.setSidebarFocused(true)
         }
     }
+
+    /// The space the list leaves around one row's pill.
+    ///
+    /// The row content is the 32 pt pill itself, so the vertical insets are the
+    /// 2 pt gap between two neighbouring pills split above and below, and the
+    /// band the list lays out measures `SidebarTabRowMetrics.rowBandHeight`.
+    ///
+    /// The horizontal figure is negative on purpose. `.listStyle(.sidebar)`
+    /// insets every row by `listRowInset` on its own, and the design puts the
+    /// pill `cardInset` from the card's edge: pulling the row back by the
+    /// difference is what reaches that edge. The row paints into the list's own
+    /// inset, so the pill's rounded ends sit in the band the list reserved.
+    static let rowInsets = EdgeInsets(
+        top: SidebarTabRowMetrics.rowGap / 2,
+        leading: SidebarTabRowMetrics.cardInset - listRowInset,
+        bottom: SidebarTabRowMetrics.rowGap / 2,
+        trailing: SidebarTabRowMetrics.cardInset - listRowInset
+    )
+
+    /// The inset the `.sidebar` list style gives every row on its own, measured
+    /// in the layout harness at `.controlSize(.regular)`.
+    static let listRowInset: CGFloat = 16
 
     /// Applies the tab a sidebar selection reports.
     ///

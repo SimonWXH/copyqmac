@@ -754,9 +754,9 @@ The walkthrough checks each surface the batch touched and records what it shows:
 
 - **The launch.** Exactly one process, running from `/Applications`, so a stale
   copy from another path cannot answer for the build under test.
-- **Layout numbers.** Sidebar rows in a 32 pt band around 24 pt of content,
-  the sidebar toggle at the column's trailing edge, and every other toolbar
-  control in the detail column.
+- **Layout numbers.** Sidebar rows as 32 pt pills 2 pt apart and 8 pt in from
+  the card's edges, the sidebar toggle at the column's trailing edge, and every
+  other toolbar control in the detail column.
 - **The sidebar boundary.** One 1 pt line from the window's top edge to its
   bottom edge, with no second line where the toolbar ends and no step into the
   detail column.

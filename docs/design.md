@@ -239,16 +239,25 @@ not change sync settings.
 - **Structure.** A SwiftUI `List(selection:)` with `.listStyle(.sidebar)`: the
   system draws keyboard navigation, scrolling, and the reorder gap indicator.
   Rows are custom `Label`-style content inside that list, not a custom list.
-- **Row metrics.** Row content measures 24 pt: icon slot 16x16 pt holding a
-  12 pt regular symbol in the accent colour, switching to the label colour
-  while its row is selected; 8 pt between icon and name; name at 13 pt in
-  regular weight; trailing count at 11 pt with `.monospacedDigit()` in
-  `.secondary`, no capsule or badge background; 4 pt vertical and 10 pt
-  horizontal padding. The app never fixes the row height: on macOS 26 the
-  `.sidebar` list draws that content in a 32 pt band at `.controlSize(.regular)`,
-  and that system band is the shipped row height.
-- **Selection.** The row paints its own accent pill (8 pt radius) as a
-  two-stop gradient. For `.system` both appearances use the resolved macOS
+- **Row metrics.** Each row's band is 34 pt: a 32 pt pill with the design's
+  2 pt of air between two neighbouring pills, and the pill sits 8 pt from the
+  card's edge on both sides. The row content is the pill itself, and it pads
+  10 pt at both sides: 16x16 pt icon slot holding a 12 pt regular symbol in the
+  accent colour, switching to the label colour while its row is selected; 8 pt
+  between icon and name; name at 13 pt in regular weight; trailing count at
+  11 pt with `.monospacedDigit()` in `.secondary`, no capsule or badge
+  background.
+- **How the list gets those figures.** The row sets `.frame(height: 32)` and the
+  list carries the rest through `listRowInsets`: 1 pt above and below, which is
+  the 2 pt gap split between neighbours, and −8 pt at both sides because
+  `.sidebar` insets every row 16 pt on its own and the design puts the pill 8 pt
+  from the card. The row therefore paints into the list's own row inset, past
+  the cell the table allocates it: the cell frame stays 16 pt in and the pill's
+  edges only appear in rendered pixels, which is what the row layout suite
+  measures.
+- **Selection.** The row paints its own accent pill (32 pt tall, 8 pt radius,
+  the same `pillShape` the hover fill and the drop outline draw) as a two-stop
+  gradient. For `.system` both appearances use the resolved macOS
   accent: the accent itself to the accent lightened 30% toward white, at 28% to
   24% in dark mode and 20% to 16% mixed over white in light mode. A named
   palette uses its `grad-start` to `grad-end` stops at 28% to 24% in dark mode
@@ -262,8 +271,8 @@ not change sync settings.
 - **Reorder.** `.onMove` reports the move; tabs keep their model order, and a
   completed drag must leave every row filling the column width.
 - **Dropping entries.** A row accepts the internal entry drag and shows a static
-  2 pt accent outline (radius 6 pt) only while `canMoveSelection` is true. No
-  animation.
+  2 pt accent outline in the pill's own shape (8 pt radius, 32 pt tall) only
+  while `canMoveSelection` is true. No animation.
 - **Capture state.** The capture tab's default icon is
   `arrow.down.to.line`; because a tab can replace its icon, capture state is also
   shown by the row's context menu checkmark on "Use as Capture Tab" and by the
