@@ -1207,9 +1207,11 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
                     return
                 }
-                // The window surface is the darkest layer: the 8 pt leading
-                // strip beside the sidebar card, halfway down the window, where
-                // no card, canvas or control sits.
+                // The window surface is the darkest layer, so its sample must
+                // sit on bare glass: the 8 pt leading strip beside the sidebar
+                // card, halfway down the window, where no card, canvas or
+                // control sits. Anywhere over the list or the card would read
+                // their fill instead of the surface beneath them.
                 let windowPoint = NSPoint(x: 4, y: contentView.bounds.height / 2)
                 // The canvas is the row's 10 pt trailing margin, level with the
                 // plate: the matching margin on the leading side sits in the
@@ -1238,17 +1240,21 @@ func registerWindowLayoutTests() {
                     let windowLuminance = luminance(at: windowPoint)
                     let canvasLuminance = luminance(at: canvasPoint)
                     let cardLuminance = luminance(at: cardPoint)
-                    // Layer order from one cached bitmap per appearance, with
-                    // the dark canvas at the design's 12%/9% accent over the
-                    // window surface (a 900x620 window):
+                    // Layer order from one cached bitmap per appearance,
+                    // measured with the harness's opaque mid-grey backdrop (a
+                    // 900x620 window):
                     //   light  window 0.9258 < canvas 0.9401 < card 0.9777
-                    //          canvas +0.0143 over window, card +0.0376 over it
+                    //          canvas +0.0143 over window, card +0.0376 over canvas
                     //   dark   window 0.0256 < canvas 0.0297 < card 0.0512
-                    //          canvas +0.0042 over window, card +0.0215 over it
-                    // The canvas only has to be strictly brighter than the
-                    // window, while the plate has to clear the canvas by more
-                    // than one quantized step (0.001 here) to read as the top
-                    // layer instead of the same surface.
+                    //          canvas +0.0042 over window, card +0.0215 over canvas
+                    // The window point reads bare glass: its pixel is the tinted
+                    // window material itself (opaque), and its reading is the
+                    // same for a black, mid-grey or white window background,
+                    // because the material's behind-window blend is not part of
+                    // the cached bitmap. The canvas only has to be strictly
+                    // brighter than the window, while the plate has to clear the
+                    // canvas by more than one quantized step (0.001 here) to read
+                    // as the top layer instead of the same surface.
                     let ordered = windowLuminance < canvasLuminance
                         && canvasLuminance + 0.001 <= cardLuminance
                     expect(
@@ -1632,6 +1638,17 @@ private final class LayoutBWindowHarness {
         case layoutB
     }
 
+    /// The fixed, opaque backdrop the hosted window is measured against.
+    ///
+    /// The shipped window is frosted glass over the desktop. Making the
+    /// harness window opaque with a solid background keeps anything that
+    /// composites against the window background on a colour the test owns
+    /// instead of the desktop behind it. The glass material's behind-window
+    /// blend is not part of the cached bitmap the layer test reads, so the
+    /// readings come out the same for a black, mid-grey or white backdrop;
+    /// mid grey is simply the neutral choice between them.
+    static let opaqueBackdrop = NSColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+
     let model: AppModel
     let secondTab: ClipboardTab
     let window: NSWindow
@@ -1687,6 +1704,10 @@ private final class LayoutBWindowHarness {
             defer: false
         )
         window.isReleasedWhenClosed = false
+        // Opaque window over an opaque solid: the frosted backdrop then blends
+        // with a colour the test owns instead of the desktop behind it.
+        window.isOpaque = true
+        window.backgroundColor = Self.opaqueBackdrop
         window.contentMinSize = NSSize(width: 1, height: 1)
         window.contentView = hosting
         window.setContentSize(size)
