@@ -195,7 +195,10 @@ edge.
   it use `Radius.topLevel` (12 pt). The body is the darkest of the three
   translucent layers — window surface, then the list canvas gradient over
   it, then the item-card plates over the canvas — in both appearances, and
-  the desktop shows through only as this blurred surface. With the system's
+  the desktop shows through only as this blurred surface. In the current
+  8 pt-inset geometry the exposed window strip beside the sidebar card sits
+  inside the card's shadow, so the layer test can only verify canvas below
+  card there. With the system's
   Reduce Transparency on, the effect view hides, the tint is opaque, and
   the window itself is opaque; the layer order is unchanged. Text colours
   do not move, so text keeps the contrast it had against the same surfaces.

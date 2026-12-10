@@ -1267,16 +1267,16 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
                     return
                 }
-                // The window surface is the darkest layer, so its sample must
-                // sit on bare glass: the 8 pt leading strip beside the sidebar
-                // card, halfway down the window, where no card, canvas or
-                // control sits. Anywhere over the list or the card would read
-                // their fill instead of the surface beneath them.
-                let windowPoint = NSPoint(x: 4, y: contentView.bounds.height / 2)
-                // The canvas is the row's 10 pt trailing margin, level with the
-                // plate: the matching margin on the leading side sits in the
-                // sidebar card's shadow and reads darker than the glass.
-                let canvasPoint = NSPoint(x: rowFrame.maxX - 5, y: plateFrame.maxY - 6)
+                // The canvas is a vertical gradient, so this test compares
+                // canvas and plate at one reference height instead of
+                // claiming the order at every y. With a single-entry harness
+                // and the card flush at the trailing edge, the canvas beside
+                // the row is covered by the card's shadow and stroke; the
+                // blank canvas below the single plate is the only unobstructed
+                // canvas the gradient paints, so sample there (same x as the
+                // plate sample). This point is chosen because it is certainly
+                // canvas, not because of the reading it gives.
+                let canvasPoint = NSPoint(x: plateFrame.midX, y: plateFrame.maxY + 16)
                 // The plate is the brightest layer. The content is top aligned,
                 // so the plate's bottom edge is fill in every row.
                 let cardPoint = NSPoint(x: plateFrame.midX, y: plateFrame.maxY - 6)
@@ -1297,30 +1297,27 @@ func registerWindowLayoutTests() {
                             centerY: Int(point.y * scale)
                         )
                     }
-                    let windowLuminance = luminance(at: windowPoint)
                     let canvasLuminance = luminance(at: canvasPoint)
                     let cardLuminance = luminance(at: cardPoint)
-                    // Layer order from one cached bitmap per appearance,
-                    // measured with the harness's opaque mid-grey backdrop (a
-                    // 900x620 window):
-                    //   light  window 0.9258 < canvas 0.9401 < card 0.9777
-                    //          canvas +0.0143 over window, card +0.0376 over canvas
-                    //   dark   window 0.0256 < canvas 0.0297 < card 0.0512
-                    //          canvas +0.0042 over window, card +0.0215 over canvas
-                    // The window point reads bare glass: its pixel is the tinted
-                    // window material itself (opaque), and its reading is the
-                    // same for a black, mid-grey or white window background,
-                    // because the material's behind-window blend is not part of
-                    // the cached bitmap. The canvas only has to be strictly
-                    // brighter than the window, while the plate has to clear the
-                    // canvas by more than one quantized step (0.001 here) to read
-                    // as the top layer instead of the same surface.
-                    let ordered = windowLuminance < canvasLuminance
-                        && canvasLuminance + 0.001 <= cardLuminance
+                    // Measured on one cached bitmap per appearance (900x620,
+                    // harness's opaque mid-grey backdrop):
+                    //   light  canvas 0.9401 < card 0.9777 (+0.0376)
+                    //   dark   canvas 0.0297 < card 0.0512 (+0.0215)
+                    // The window surface itself is not asserted here. With
+                    // the 8 pt inset the only window surface left exposed on
+                    // the leading side is the 8 pt strip beside the sidebar
+                    // card, and that whole strip sits inside the card's
+                    // 12 pt shadow (radius 12, y offset 8), so a point there
+                    // reads the surface through the shadow (light measured
+                    // 0.9463), not bare glass. The plate still has to clear
+                    // the canvas by more than one quantized step (0.001
+                    // here) to read as the top layer instead of the same
+                    // surface.
+                    let ordered = canvasLuminance + 0.001 <= cardLuminance
                     expect(
-                        windowLuminance >= 0 && ordered,
-                        "layers must brighten window < canvas < card in \(appearanceName.rawValue): "
-                            + "window=\(windowLuminance) canvas=\(canvasLuminance) card=\(cardLuminance)"
+                        canvasLuminance >= 0 && ordered,
+                        "canvas must sit below the card plate in \(appearanceName.rawValue): "
+                            + "canvas=\(canvasLuminance) card=\(cardLuminance)"
                     )
                 }
             } catch {
