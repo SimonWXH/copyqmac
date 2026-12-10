@@ -276,8 +276,11 @@ the card is the plate the row view draws inside those bounds.
   specular line along the top edge (white at 42% light / 10% dark, or 55% on
   a selected `.system` light card). The fill is translucent: in light mode,
   the window surface at 66% for `.system` and 64% for named palettes; in dark
-  mode, `CanvasText` 6% mixed over the window surface at 38%, over the list's
-  canvas.
+  mode, `CanvasText` at 6%. Both fills only lighten the list canvas, which is
+  what keeps the plate the brightest of the window, canvas and card layers over
+  the glass. The dark fill used to premix `CanvasText` 6% over the window
+  surface at 38%; over the frosted-glass canvas that premix measured darker
+  than the canvas it covers, so the card stopped reading as a plate.
 - **Canvas.** The scroll view paints the surface the cards sit on so the
   window's glass still shows through. For `.system`, it draws a 180-degree
   two-stop gradient - accent 5% to 4% over window surface 52% to 48% in light

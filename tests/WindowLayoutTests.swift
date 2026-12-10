@@ -1179,9 +1179,10 @@ func registerWindowLayoutTests() {
                     harness.window.appearance = nil
                     harness.close()
                 }
-                // The unselected plate is the brightest layer: its fill is
-                // the window surface at 66% over the canvas, so selection
-                // (a gradient plate of its own) must be out of the way.
+                // The unselected plate is the brightest layer: both of its
+                // fills are a translucent white veil (the window surface at 66%
+                // in light, CanvasText 6% in dark), so selection (a gradient
+                // plate of its own) must be out of the way.
                 harness.model.clearSelection()
                 harness.settle(0.4)
 
@@ -1193,39 +1194,30 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("main window did not lay out the sidebar card, list canvas, and first card")
                     return
                 }
-                let scrollFrame = scrollView.convert(scrollView.bounds, to: contentView)
                 let rowFrame = rowView.convert(rowView.bounds, to: contentView)
                 let plateFrame = rowFrame.insetBy(
                     dx: EntryRowMetrics.cardMarginX,
                     dy: EntryRowMetrics.cardMarginY
                 )
-                // Sample points are given from the top of the window:
-                // the cached bitmap reads from its top-left corner.
-                func bitmapPoint(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
-                    NSPoint(x: x, y: contentView.bounds.height - y)
-                }
-                guard let sidebarFrame = harness.sidebarCardFrame else {
+                // A point in the hosting view's flipped coordinates is also a
+                // cached bitmap pixel: the bitmap is captured with its origin at
+                // the view's top left, so a y measured from the window's top
+                // needs no flip.
+                guard harness.sidebarCardFrame != nil else {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
                     return
                 }
-                // The window surface is the darkest layer; sample it on the
-                // vertical line between the sidebar card and the list canvas,
-                // halfway down the window, where no card, text or shadow sits.
-                // The window surface is the darkest layer; sample it on the
-                // vertical line between the sidebar card and the list canvas,
-                // halfway down the window, where no card, text or shadow sits.
-                let windowPoint = bitmapPoint(
-                    (sidebarFrame.maxX + scrollFrame.minX) / 2,
-                    contentView.bounds.height / 2
-                )
-                let canvasPoint = bitmapPoint(
-                    scrollFrame.minX + EntryRowMetrics.cardMarginX / 2,
-                    rowFrame.midY
-                )
-                let cardPoint = bitmapPoint(
-                    plateFrame.maxX - 24,
-                    plateFrame.midY
-                )
+                // The window surface is the darkest layer: the 8 pt leading
+                // strip beside the sidebar card, halfway down the window, where
+                // no card, canvas or control sits.
+                let windowPoint = NSPoint(x: 4, y: contentView.bounds.height / 2)
+                // The canvas is the row's 10 pt trailing margin, level with the
+                // plate: the matching margin on the leading side sits in the
+                // sidebar card's shadow and reads darker than the glass.
+                let canvasPoint = NSPoint(x: rowFrame.maxX - 5, y: plateFrame.maxY - 6)
+                // The plate is the brightest layer. The content is top aligned,
+                // so the plate's bottom edge is fill in every row.
+                let cardPoint = NSPoint(x: plateFrame.midX, y: plateFrame.maxY - 6)
 
                 for appearanceName in [NSAppearance.Name.aqua, .darkAqua] {
                     harness.window.appearance = NSAppearance(named: appearanceName)
@@ -1246,9 +1238,19 @@ func registerWindowLayoutTests() {
                     let windowLuminance = luminance(at: windowPoint)
                     let canvasLuminance = luminance(at: canvasPoint)
                     let cardLuminance = luminance(at: cardPoint)
-                    let ordered = appearanceName == .aqua
-                        ? (windowLuminance < canvasLuminance && canvasLuminance < cardLuminance)
-                        : (windowLuminance < cardLuminance && canvasLuminance < cardLuminance)
+                    // Layer order from one cached bitmap per appearance, with
+                    // the dark canvas at the design's 12%/9% accent over the
+                    // window surface (a 900x620 window):
+                    //   light  window 0.9258 < canvas 0.9401 < card 0.9777
+                    //          canvas +0.0143 over window, card +0.0376 over it
+                    //   dark   window 0.0256 < canvas 0.0297 < card 0.0512
+                    //          canvas +0.0042 over window, card +0.0215 over it
+                    // The canvas only has to be strictly brighter than the
+                    // window, while the plate has to clear the canvas by more
+                    // than one quantized step (0.001 here) to read as the top
+                    // layer instead of the same surface.
+                    let ordered = windowLuminance < canvasLuminance
+                        && canvasLuminance + 0.001 <= cardLuminance
                     expect(
                         windowLuminance >= 0 && ordered,
                         "layers must brighten window < canvas < card in \(appearanceName.rawValue): "
