@@ -83,7 +83,6 @@ struct LayoutBView: View {
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
-                        .padding(.trailing, Self.sidebarCardInset)
                 }
 
                 detailColumn(language: lang)
@@ -123,17 +122,18 @@ struct LayoutBView: View {
         .onChange(of: model.noteBlurToken) { _, _ in noteFocused = false }
     }
 
-    /// The width the sidebar card and its trailing gap take out of the
+    /// The width the sidebar card and its leading inset take out of the
     /// window, so the inspector's clamp measures the container it shares with
-    /// the item list rather than the whole window.
+    /// the item list rather than the whole window. The card's trailing edge
+    /// meets the detail column flush; there is no trailing inset.
     private var sidebarOccupiedWidth: CGFloat {
         guard isSidebarVisible else { return 0 }
-        return resolvedSidebarWidth + 2 * Self.sidebarCardInset
+        return resolvedSidebarWidth + Self.sidebarCardInset
     }
 
-    /// The card's margin from the window edge and from the detail column.
-    /// There is no top margin: the card reaches the window's top edge so its
-    /// 32pt header row centres its buttons on the traffic lights, which the
+    /// The card's margin from the window edge (leading and bottom). There is
+    /// no top margin: the card reaches the window's top edge so its 32pt
+    /// header row centres its buttons on the traffic lights, which the
     /// full-size content view draws over the card's top-left corner.
     private static let sidebarCardInset = DesignTokens.ControlMetrics.sidebarCardInset
 

@@ -1060,8 +1060,9 @@ func registerWindowLayoutTests() {
                     return
                 }
                 // The design inset is 8pt: leading and bottom from the window
-                // edge, trailing against the detail column, and no top inset
-                // so the card reaches the window's top edge.
+                // edge, no trailing inset (the card's right edge meets the
+                // detail column flush), and no top inset so the card reaches
+                // the window's top edge.
                 let inset = 8.0
                 let contentHeight = harness.window.contentView?.bounds.height ?? harness.window.frame.height
                 let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
@@ -1078,9 +1079,9 @@ func registerWindowLayoutTests() {
                     let detailLeading = listScroll.convert(listScroll.bounds, to: nil).minX
                     expectEqual(
                         Double(detailLeading - card.maxX),
-                        inset,
+                        0,
                         accuracy: 1.0,
-                        "the detail column starts one 8pt inset after the card's trailing edge"
+                        "the detail column starts flush at the card's trailing edge, with no trailing inset"
                     )
                 } else {
                     TestRunner.fail("the window did not lay out the item list beside the card")

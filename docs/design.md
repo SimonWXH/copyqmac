@@ -200,11 +200,11 @@ edge.
   the window itself is opaque; the layer order is unchanged. Text colours
   do not move, so text keeps the contrast it had against the same surfaces.
 - **The sidebar is a floating card.** It keeps an 8 pt leading and bottom
-  inset and an 8 pt trailing gap to the detail column, and a 10 pt corner
-  radius, so it reads as a plate inside the window rather than a column cut
-  out of it. The header row starts at the window's top edge and is 32 pt
-  tall, so its 28x28 New Tab and collapse buttons centre on the traffic
-  lights' real centre, 16 pt below the top. While the card is shown, the
+  inset and a 10 pt corner radius, so it reads as a plate inside the window
+  rather than a column cut out of it. Its trailing edge meets the detail
+  column flush, with no trailing inset. The header row starts at the
+  window's top edge and is 32 pt tall, so its 28x28 New Tab and collapse
+  buttons centre on the traffic lights' real centre, 16 pt below the top. While the card is shown, the
   collapse button carries its pressed state (accent icon over the hover
   fill); collapsed, the same button in the toolbar is plain. Collapsing the
   card hands the whole width to the detail column.
