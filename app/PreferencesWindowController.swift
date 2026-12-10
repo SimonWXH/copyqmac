@@ -17,6 +17,7 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDe
     private let fontFamilies = FontFamilyCatalog()
     private let navigation = PreferencesNavigationState(userDefaults: .standard)
     private var window: NSWindow?
+    private var transparencyObserver: NSObjectProtocol?
 
     init(model: AppModel, activationPolicy: ActivationPolicyController) {
         self.model = model
@@ -74,9 +75,41 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate, NSToolbarDe
             palette: model.preferences.themePalette,
             to: window
         )
+        // The content draws its own frosted-glass surface; the window itself
+        // stays non-opaque so the effect view can blend with the desktop, and
+        // opaque again when Reduce Transparency is on.
+        applyReduceTransparency(to: window)
+        transparencyObserver = NotificationCenter.default.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.applyReduceTransparency()
+            }
+        }
         window.setFrameAutosaveName("CopyQmacPreferencesWindow")
         window.center()
         return window
+    }
+
+    deinit {
+        if let transparencyObserver {
+            NotificationCenter.default.removeObserver(transparencyObserver)
+        }
+    }
+
+    /// Keeps the window's opacity in step with the system Reduce Transparency
+    /// setting; the content's glass surface reads the same setting, so the
+    /// window and its body switch together.
+    private func applyReduceTransparency() {
+        applyReduceTransparency(to: window)
+    }
+
+    private func applyReduceTransparency(to window: NSWindow?) {
+        let reduceTransparency = DesignTokens.Colors.shouldReduceTransparency
+        window?.isOpaque = reduceTransparency
+        window?.backgroundColor = reduceTransparency ? .windowBackgroundColor : .clear
     }
 
     @objc private func selectToolbarPane(_ sender: NSToolbarItem) {

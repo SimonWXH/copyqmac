@@ -54,20 +54,24 @@ public enum DesignTokens {
             return (isDark ? SRGBColor.darkWindowBackground : SRGBColor.lightWindowBackground).nsColor
         }
 
-        /// The main window's frosted-glass tint: the window background at 72%
-        /// in light appearance and 66% in dark, composited over the blurred
-        /// desktop behind the window. Reduce Transparency (the system's
-        /// accessibility setting, read live rather than from a build flag)
-        /// makes the window surface fully opaque again, so text contrast
-        /// never depends on what is behind the window.
+        /// A window's frosted-glass tint: the window background at the given
+        /// alpha over the blurred desktop behind the window. Each prototype
+        /// window states its own surface: the main window 72% light / 66%
+        /// dark (`index.html` `.macos-window`), the settings window 74% / 68%
+        /// (`settings.html` `.settings-window`). Reduce Transparency (the
+        /// system's accessibility setting, read live rather than from a build
+        /// flag) makes the surface fully opaque again, so text contrast never
+        /// depends on what is behind the window.
         public static func resolvedGlassWindowBackgroundNSColor(
             appearance: NSAppearance,
-            reduceTransparency: Bool
+            reduceTransparency: Bool,
+            lightAlpha: CGFloat = 0.72,
+            darkAlpha: CGFloat = 0.66
         ) -> NSColor {
             let background = resolvedWindowBackgroundNSColor(appearance: appearance)
             guard !reduceTransparency else { return background }
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return background.withAlphaComponent(isDark ? 0.66 : 0.72)
+            return background.withAlphaComponent(isDark ? darkAlpha : lightAlpha)
         }
 
         /// Whether the system asks apps to reduce transparency (System
