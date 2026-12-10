@@ -448,6 +448,22 @@ The four panes, their order, and their symbols ship today, with the first pane
 named General (`gearshape`); the theme colour and accent palette controls in
 General ship in batch 4 (PR4).
 
+- **Glass surface.** The settings body is frosted glass over the desktop like the
+  main window's: the shared `GlassWindowBackground` puts an `NSVisualEffectView`
+  (`.windowBackground` material, behind-window blending, emphasized) under a
+  tint of the window background at 74% in light appearance and 68% in dark
+  (`Colors.resolvedGlassWindowBackgroundNSColor`; the prototype's
+  `.settings-window` states those two percentages, two points above the main
+  window's). The pane's canvas sits on the glass - the prototype's `.prefs-body`
+  gradient, theme stops at 4% and 3.5% over the window background at 52% and 48%
+  in light appearance, and 34% / 16% / 10% over 48% / 44% / 44% in dark - and the
+  grouped form's plates sit on the canvas. The plates are the system's
+  grouped-form material rather than a stated opacity: they read above the canvas
+  in dark appearance and a hair below it in light appearance, as macOS grouped
+  forms do; the controls stay above the plates, and every layer composites over
+  the glass. With the system's Reduce Transparency on, the effect
+  view hides, the tint and the window turn opaque, and no text sits over the
+  desktop.
 - Four panes in a preference-style toolbar: **General** (`gearshape`),
   **Tabs** (`square.on.square`), **Ignored Apps** (`hand.raised`), **Shortcuts**
   (`keyboard`). The window title and every toolbar label follow the selected
@@ -482,9 +498,10 @@ General ship in batch 4 (PR4).
   palette accents in this document are checked against the two window
   backgrounds for exactly that reason.
 - Increase Contrast resolves the accent towards the label colour; Reduce
-  Transparency makes the window surface opaque (the frosted-glass body of
-  **Window chrome** hides its effect view), leaves selection fills opaque,
-  and keeps the window/canvas/card layer order.
+  Transparency makes each window's surface opaque (the frosted-glass bodies of
+  **Window chrome** and the **Settings window** hide their effect view), leaves
+  selection fills opaque, and keeps the main window's window/canvas/card and the
+  settings window's window/canvas/plate layer order.
 - Every icon-only control has an accessibility label and a tooltip. The label
   is a localized interface-language string, never the SF Symbol's name, and a
   header or toolbar button that also has a help tooltip passes the same string

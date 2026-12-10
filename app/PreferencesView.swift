@@ -15,6 +15,47 @@ private struct SettingsDetailText: View {
     }
 }
 
+/// The settings window's content canvas: the prototype's translucent gradient
+/// (`settings.html` `.prefs-body`) over the window glass, under the grouped
+/// form's plates.
+private struct SettingsCanvas: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.themeAccent) private var themeAccent
+
+    var body: some View {
+        LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+    }
+
+    private var stops: [Gradient.Stop] {
+        let isDark = colorScheme == .dark
+        let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance.currentDrawing()
+        let windowBackground = DesignTokens.Colors.resolvedWindowBackgroundNSColor(appearance: appearance)
+        let paletteStops = ThemePalettes.palette(for: themeAccent.paletteID)?.listGradientStops(isDark: isDark)
+        let start = paletteStops?.start.nsColor ?? NSColor(themeAccent.color)
+        let mid = paletteStops?.mid.nsColor ?? NSColor(themeAccent.color)
+        let end = paletteStops?.end.nsColor ?? NSColor(themeAccent.color)
+        func tint(_ color: NSColor, _ fraction: CGFloat, _ opacity: CGFloat) -> Color {
+            Color(nsColor: DesignTokens.Colors.colorMix(
+                color,
+                fraction: fraction,
+                over: windowBackground,
+                backgroundOpacity: opacity
+            ))
+        }
+        if isDark {
+            return [
+                Gradient.Stop(color: tint(start, 0.34, 0.48), location: 0),
+                Gradient.Stop(color: tint(mid, 0.16, 0.44), location: 0.55),
+                Gradient.Stop(color: tint(end, 0.10, 0.44), location: 1),
+            ]
+        }
+        return [
+            Gradient.Stop(color: tint(start, 0.04, 0.52), location: 0),
+            Gradient.Stop(color: tint(end, 0.035, 0.48), location: 1),
+        ]
+    }
+}
+
 enum PreferencesPane: String, CaseIterable, Hashable {
     case general
     case tabs
@@ -78,6 +119,7 @@ struct PreferencesView: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @State private var renamingTab: ClipboardTab?
     @State private var renameText = ""
+    @State private var reduceTransparency = DesignTokens.Colors.shouldReduceTransparency
 
     init(
         model: AppModel,
@@ -105,6 +147,17 @@ struct PreferencesView: View {
         }
         .id(lang)
         .frame(minWidth: 560, minHeight: 420)
+        .background(SettingsCanvas())
+        .background(
+            GlassWindowBackground(
+                lightAlpha: 0.74,
+                darkAlpha: 0.68,
+                reduceTransparency: reduceTransparency
+            )
+        )
+        .onReceive(NotificationCenter.default.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
+            reduceTransparency = DesignTokens.Colors.shouldReduceTransparency
+        }
         .themeAccent(
             paletteID: model.preferences.themePalette,
             colorScheme: colorScheme,
@@ -357,6 +410,7 @@ private struct GeneralPreferences: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .onAppear {
             syncMaxItemsText()
             syncMaxLinesText()
@@ -705,6 +759,7 @@ private struct IgnoredAppsPreferences: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var addLastAppDisabled: Bool {
@@ -776,6 +831,7 @@ private struct TabsPreferences: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var captureTabBinding: Binding<Int64> {
@@ -1091,6 +1147,7 @@ private struct ShortcutPreferences: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var presetBinding: Binding<String> {

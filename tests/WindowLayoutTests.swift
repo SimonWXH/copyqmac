@@ -1307,6 +1307,101 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("settings window body asks for the prototype's 74 and 68 percent glass tint") {
+        MainActor.assumeIsolated {
+            do {
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                let model = AppModel(history: history)
+                model.bootstrap()
+                let host = NSHostingView(rootView: PreferencesView(
+                    model: model,
+                    fontFamilies: FontFamilyCatalog(),
+                    navigation: PreferencesNavigationState(userDefaults: nil)
+                ))
+                host.frame = NSRect(x: 0, y: 0, width: 600, height: 520)
+                let window = NSWindow(
+                    contentRect: host.frame,
+                    styleMask: [.titled],
+                    backing: .buffered,
+                    defer: false
+                )
+                window.isReleasedWhenClosed = false
+                window.appearance = NSAppearance(named: .aqua)
+                window.contentView = host
+                window.makeKeyAndOrderFront(nil)
+                let deadline = Date().addingTimeInterval(0.6)
+                while Date() < deadline {
+                    _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+                }
+                host.layoutSubtreeIfNeeded()
+                defer { window.close() }
+                guard let backdrop = glassBackdrop(in: host) else {
+                    TestRunner.fail("settings window did not lay out its glass surface")
+                    return
+                }
+                // settings.html `.settings-window` states 74% light / 68% dark;
+                // the main window keeps its own 72% / 66%.
+                expectEqual(Double(backdrop.lightAlpha), 0.74, accuracy: 0.005, "settings light glass tint")
+                expectEqual(Double(backdrop.darkAlpha), 0.68, accuracy: 0.005, "settings dark glass tint")
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("settings window glass uses the prototype's 74 and 68 percent tint and turns opaque under Reduce Transparency") {
+        MainActor.assumeIsolated {
+            func host(reduceTransparency: Bool) -> NSHostingView<AnyView> {
+                let host = NSHostingView(rootView: AnyView(
+                    GlassWindowBackground(lightAlpha: 0.74, darkAlpha: 0.68, reduceTransparency: reduceTransparency)
+                ))
+                host.frame = NSRect(x: 0, y: 0, width: 200, height: 100)
+                let window = NSWindow(
+                    contentRect: host.frame,
+                    styleMask: [.borderless],
+                    backing: .buffered,
+                    defer: false
+                )
+                window.isReleasedWhenClosed = false
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                window.appearance = NSAppearance(named: .aqua)
+                window.contentView = host
+                window.makeKeyAndOrderFront(nil)
+                let deadline = Date().addingTimeInterval(0.4)
+                while Date() < deadline {
+                    _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+                }
+                host.layoutSubtreeIfNeeded()
+                window.orderOut(nil)
+                window.contentView = nil
+                return host
+            }
+            // settings.html `.settings-window`: window background at 74% in
+            // light appearance and 68% in dark.
+            let vibrant = host(reduceTransparency: false)
+            expect(
+                glassBackdrop(in: vibrant)?.isEffectHidden == false,
+                "the frosted effect view must be active without Reduce Transparency"
+            )
+
+            // Reduce Transparency: the effect view hides and the tint is opaque,
+            // so the desktop no longer shows through the settings window.
+            let opaque = host(reduceTransparency: true)
+            expect(
+                glassBackdrop(in: opaque)?.isEffectHidden == true,
+                "Reduce Transparency must hide the desktop-blurred effect view in Settings"
+            )
+            expectEqual(
+                Double(glassBackdrop(in: opaque)?.tintColor.alphaComponent ?? -1),
+                1.0,
+                accuracy: 0.005,
+                "settings glass tint under Reduce Transparency"
+            )
+        }
+    }
+
     TestRunner.add("sidebar toggle button Control-Command-S shortcut toggles the sidebar") {
         MainActor.assumeIsolated {
             let harness = SidebarToggleHarness()
@@ -1350,6 +1445,15 @@ private func pixelBytes(of image: CGImage) -> [UInt8]? {
     guard let pointer = context.data?.bindMemory(to: UInt8.self, capacity: width * height * 4) else { return nil }
     let buffer = UnsafeBufferPointer(start: pointer, count: width * height * 4)
     return [UInt8](buffer)
+}
+
+/// The first frosted-glass backdrop in a hosted view tree.
+private func glassBackdrop(in view: NSView) -> GlassWindowBackground.GlassBackdropView? {
+    if let found = view as? GlassWindowBackground.GlassBackdropView { return found }
+    for subview in view.subviews {
+        if let found = glassBackdrop(in: subview) { return found }
+    }
+    return nil
 }
 
 /// Median WCAG relative luminance of a 5x5-pixel patch in a cached bitmap,
