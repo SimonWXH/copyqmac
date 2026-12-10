@@ -3,6 +3,14 @@ import SwiftUI
 
 // MARK: - Layout B (Floating Sidebar + Main Toolbar + List + Inspector)
 
+/// The search scope chevron's colour: tertiary label at rest, and the theme
+/// accent only while the scope spans every tab.
+enum SearchScopeChevronColor {
+    static func color(isAllTabs: Bool, accent: Color) -> Color {
+        isAllTabs ? accent : DesignTokens.Colors.tertiaryLabel
+    }
+}
+
 struct LayoutBView: View {
     @ObservedObject var model: AppModel
     @FocusState.Binding var searchFocused: Bool
@@ -435,7 +443,7 @@ struct LayoutBView: View {
                     .foregroundStyle(isAllTabs ? themeAccent.textColor : .secondary)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color(nsColor: .tertiaryLabelColor))
+                    .foregroundStyle(SearchScopeChevronColor.color(isAllTabs: isAllTabs, accent: themeAccent.color))
             }
             .padding(.horizontal, DesignTokens.Spacing.medium)
             .frame(height: DesignTokens.ControlMetrics.minHitTarget)
