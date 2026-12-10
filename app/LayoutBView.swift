@@ -447,6 +447,11 @@ struct LayoutBView: View {
             }
             .padding(.horizontal, DesignTokens.Spacing.medium)
             .frame(height: DesignTokens.ControlMetrics.minHitTarget)
+            // The visible glyph is our own Image: `.menuIndicator(.hidden)`
+            // removes the system one. `.menuStyle(.borderlessButton)` then
+            // tints template images in the label with the accent, overriding
+            // `.foregroundStyle` on the Image, so tint the label itself.
+            .tint(SearchScopeChevronColor.color(isAllTabs: isAllTabs, accent: themeAccent.color))
             .background(
                 Capsule()
                     .fill(DesignTokens.Colors.label.opacity(0.06))
