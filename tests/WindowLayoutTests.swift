@@ -872,17 +872,21 @@ func registerWindowLayoutTests() {
                 expanded != collapsed,
                 "the pressed state while the sidebar is visible renders differently from the plain collapsed state"
             )
+            let expandedAccentCount = accentPixelCount(expanded)
+            let collapsedAccentCount = accentPixelCount(collapsed)
+            let expandedPaintedCount = paintedPixelCount(expanded)
+            let collapsedPaintedCount = paintedPixelCount(collapsed)
             expect(
-                accentPixelCount(expanded) > 0,
-                "the pressed icon carries the resolved accent colour while the sidebar is visible"
+                expandedAccentCount > 0,
+                "the pressed icon carries the resolved accent colour while the sidebar is visible (accent pixels: \(expandedAccentCount))"
             )
             expectEqual(
-                accentPixelCount(collapsed), 0,
-                "the collapsed icon carries no accent colour"
+                collapsedAccentCount, 0,
+                "the collapsed icon carries no accent colour (accent pixels: \(collapsedAccentCount))"
             )
             expect(
-                paintedPixelCount(expanded) > paintedPixelCount(collapsed) + 500,
-                "the pressed state paints the hover fill behind the icon while the sidebar is visible"
+                expandedPaintedCount > collapsedPaintedCount + 500,
+                "the pressed state paints the hover fill behind the icon while the sidebar is visible (painted pixels expanded \(expandedPaintedCount) vs collapsed \(collapsedPaintedCount))"
             )
         }
     }
