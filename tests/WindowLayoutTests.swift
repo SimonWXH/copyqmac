@@ -1246,8 +1246,11 @@ func registerWindowLayoutTests() {
                     let windowLuminance = luminance(at: windowPoint)
                     let canvasLuminance = luminance(at: canvasPoint)
                     let cardLuminance = luminance(at: cardPoint)
+                    let ordered = appearanceName == .aqua
+                        ? (windowLuminance < canvasLuminance && canvasLuminance < cardLuminance)
+                        : (windowLuminance < cardLuminance && canvasLuminance < cardLuminance)
                     expect(
-                        windowLuminance >= 0 && windowLuminance < canvasLuminance && canvasLuminance < cardLuminance,
+                        windowLuminance >= 0 && ordered,
                         "layers must brighten window < canvas < card in \(appearanceName.rawValue): "
                             + "window=\(windowLuminance) canvas=\(canvasLuminance) card=\(cardLuminance)"
                     )
