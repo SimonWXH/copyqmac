@@ -586,10 +586,11 @@ Tools. `tests/` contains a small assertion harness and the suites:
   the content-hugging width a completed drag leaves replaced by a full-width
   row (the reorder recreates the moved row's cell view instead of reusing it),
   the selection following the moved tab, the row content filling whatever width
-  it is offered, the row content measuring 24pt inside the 32pt band the
-  sidebar style draws on macOS 26, the row's design-system spacing figures (8pt
-  gap, 4pt and 10pt padding, the 6pt drop outline radius), and the rendered
-  geometry in points: the name at the leading edge truncating at the minimum,
+  it is offered, the selected row painting its 32pt pill 8pt from the card's
+  edges inside the 34pt band the list lays out, an unselected row painting no
+  fill beside its content, the row's design figures (8pt gap, 10pt padding, and
+  one 8pt shape for the pill, the hover fill and the drop outline), and the
+  rendered geometry in points: the name at the leading edge truncating at the minimum,
   default, and maximum sidebar widths while the monospaced-digit count keeps
   its trailing position with no capsule
 - sidebar tab icons, in `SidebarWidthTests.swift` as the `Sidebar Tab Icons`

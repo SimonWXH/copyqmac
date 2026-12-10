@@ -43,8 +43,10 @@ struct SidebarTabView: View {
             colorScheme: colorScheme,
             increaseContrast: colorSchemeContrast == .increased
         )
-        // The row has no fixed height: the row content is the icon slot plus its
-        // own padding, and the list decides the band it draws that content in.
+        // The row fixes its own height, and `rowInsets` is what turns it into
+        // the band the design asks for. `.controlSize(.regular)` is load-bearing:
+        // `listRowInset` is the 16 pt row inset the `.sidebar` style gives at
+        // this size, and the row's negative insets are measured from it.
         .controlSize(.regular)
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in

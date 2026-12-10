@@ -427,9 +427,8 @@ private final class SidebarTabLayoutHarness {
         table?.rowView(atRow: row, makeIfNecessary: false)
     }
 
-    /// The row content's intrinsic height: the icon slot plus the row's own
-    /// padding. The list draws it in a band of its own, so this is the height
-    /// the design's figures pin down.
+    /// The row content's height: the row fixes its own pill at 32 pt, so this
+    /// is the figure the design's band is built from.
     func rowContentHeight() -> CGFloat? {
         let store: ClipboardStore
         do { store = try ClipboardStore(inMemory: true) } catch { return nil }
