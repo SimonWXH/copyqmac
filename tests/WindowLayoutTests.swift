@@ -1267,16 +1267,12 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
                     return
                 }
-                // The canvas is a vertical gradient, so this test compares
-                // canvas and plate at one reference height instead of
-                // claiming the order at every y. With a single-entry harness
-                // and the card flush at the trailing edge, the canvas beside
-                // the row is covered by the card's shadow and stroke; the
-                // blank canvas below the single plate is the only unobstructed
-                // canvas the gradient paints, so sample there (same x as the
-                // plate sample). This point is chosen because it is certainly
-                // canvas, not because of the reading it gives.
-                let canvasPoint = NSPoint(x: plateFrame.midX, y: plateFrame.maxY + 16)
+                // The canvas is the row's 10 pt trailing margin, level with
+                // the plate: comparing canvas and plate at the same height
+                // keeps the canvas gradient's own variation out of the
+                // difference. The leading margin sits in the sidebar card's
+                // shadow and reads darker than the glass.
+                let canvasPoint = NSPoint(x: rowFrame.maxX - 5, y: plateFrame.maxY - 6)
                 // The plate is the brightest layer. The content is top aligned,
                 // so the plate's bottom edge is fill in every row.
                 let cardPoint = NSPoint(x: plateFrame.midX, y: plateFrame.maxY - 6)
