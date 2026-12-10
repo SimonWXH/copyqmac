@@ -133,8 +133,10 @@ struct LayoutBView: View {
 
     /// The card's margin from the window edge (leading and bottom). There is
     /// no top margin: the card reaches the window's top edge so its 32pt
-    /// header row centres its buttons on the traffic lights, which the
-    /// full-size content view draws over the card's top-left corner.
+    /// header row centres its buttons on the traffic lights. The window
+    /// draws its own traffic-light buttons over the card's top-left corner,
+    /// and the full-size content view is what lets the card extend into
+    /// that titlebar region.
     private static let sidebarCardInset = DesignTokens.ControlMetrics.sidebarCardInset
 
     // MARK: - Floating Sidebar Card

@@ -824,15 +824,32 @@ func registerWindowLayoutTests() {
                 return pixelBytes(of: image)
             }
 
+            // The accent is whatever the system accent resolves to here, not
+            // an assumed blue: compare rendered pixels against the resolved
+            // ThemeAccent.system colour channel by channel.
             @MainActor
-            func bluePixelCount(_ pixels: [UInt8]) -> Int {
+            func accentPixelCount(_ pixels: [UInt8]) -> Int {
+                guard let accent = NSColor(ThemeAccent.system.color).usingColorSpace(.sRGB) else { return -1 }
+                let accentRed = Double(accent.redComponent) * 255
+                let accentGreen = Double(accent.greenComponent) * 255
+                let accentBlue = Double(accent.blueComponent) * 255
                 var count = 0
-                for offset in stride(from: 0, to: pixels.count - 3, by: 4) {
-                    let red = Int(pixels[offset])
-                    let blue = Int(pixels[offset + 2])
-                    if blue > 100, blue - red > 50 {
+                for offset in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[offset + 3] >= 250 {
+                    let dr = Double(pixels[offset]) - accentRed
+                    let dg = Double(pixels[offset + 1]) - accentGreen
+                    let db = Double(pixels[offset + 2]) - accentBlue
+                    if (dr * dr + dg * dg + db * db).squareRoot() < 40 {
                         count += 1
                     }
+                }
+                return count
+            }
+
+            @MainActor
+            func paintedPixelCount(_ pixels: [UInt8]) -> Int {
+                var count = 0
+                for offset in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[offset + 3] > 0 {
+                    count += 1
                 }
                 return count
             }
@@ -856,12 +873,16 @@ func registerWindowLayoutTests() {
                 "the pressed state while the sidebar is visible renders differently from the plain collapsed state"
             )
             expect(
-                bluePixelCount(expanded) > 0,
-                "the pressed icon carries the accent colour while the sidebar is visible"
+                accentPixelCount(expanded) > 0,
+                "the pressed icon carries the resolved accent colour while the sidebar is visible"
             )
             expectEqual(
-                bluePixelCount(collapsed), 0,
+                accentPixelCount(collapsed), 0,
                 "the collapsed icon carries no accent colour"
+            )
+            expect(
+                paintedPixelCount(expanded) > paintedPixelCount(collapsed) + 500,
+                "the pressed state paints the hover fill behind the icon while the sidebar is visible"
             )
         }
     }
