@@ -274,7 +274,7 @@ public enum DesignTokens {
         public static let card: CGFloat = 10
         /// 8pt: Panels (the note editor).
         public static let panel: CGFloat = 8
-        /// 6pt: Inline image borders, tab icon tiles, and the sidebar drop outline.
+        /// 6pt: Inline image borders, tab icon tiles, and the bordered push button.
         public static let media: CGFloat = 6
         /// 5pt: Tags (thumbnails, fallback icons, toolbar buttons).
         public static let tag: CGFloat = 5
