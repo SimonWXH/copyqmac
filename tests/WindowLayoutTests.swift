@@ -1089,12 +1089,16 @@ func registerWindowLayoutTests() {
                 // detail column flush), and no top inset so the card reaches
                 // the window's top edge.
                 let inset = 8.0
-                let contentHeight = harness.window.contentView?.bounds.height ?? harness.window.frame.height
+                // Compare against the window's real top edge, not the content
+                // view's bounds: a content view stuck a titlebar short still
+                // reports its own short height, which would let a card that
+                // misses the top edge pass.
+                let windowTop = harness.window.frame.height
                 let closeFrame = closeButton.convert(closeButton.bounds, to: nil)
 
                 expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
                 expectEqual(
-                    Double(contentHeight - card.maxY),
+                    Double(windowTop - card.maxY),
                     0,
                     accuracy: 1.0,
                     "the card's top edge reaches the window's top edge"
@@ -1762,9 +1766,12 @@ private final class LayoutBWindowHarness {
         window.isOpaque = true
         window.backgroundColor = Self.opaqueBackdrop
         window.contentMinSize = NSSize(width: 1, height: 1)
-        window.contentView = hosting
+        // Size the window before the content view joins it: with
+        // fullSizeContentView the content view spans the whole frame, and a
+        // setContentSize afterwards overwrites the full-height repair
+        // WindowChromeConfigurator makes when it inserts the style.
         window.setContentSize(size)
-        hosting.frame = NSRect(origin: .zero, size: size)
+        window.contentView = hosting
         window.makeKeyAndOrderFront(nil)
         keyMonitor.start(
             window: window,
