@@ -1202,7 +1202,7 @@ func registerWindowLayoutTests() {
                 // Sample points are given from the top of the window:
                 // the cached bitmap reads from its top-left corner.
                 func bitmapPoint(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
-                    NSPoint(x: x, y: y)
+                    NSPoint(x: x, y: contentView.bounds.height - y)
                 }
                 guard let sidebarFrame = harness.sidebarCardFrame else {
                     TestRunner.fail("main window did not lay out the sidebar card marker")
@@ -1220,11 +1220,11 @@ func registerWindowLayoutTests() {
                 )
                 let canvasPoint = bitmapPoint(
                     scrollFrame.minX + EntryRowMetrics.cardMarginX / 2,
-                    contentView.bounds.height - rowFrame.midY
+                    rowFrame.midY
                 )
                 let cardPoint = bitmapPoint(
                     plateFrame.maxX - 24,
-                    contentView.bounds.height - plateFrame.midY
+                    plateFrame.midY
                 )
 
                 for appearanceName in [NSAppearance.Name.aqua, .darkAqua] {
