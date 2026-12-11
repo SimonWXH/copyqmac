@@ -524,6 +524,7 @@ public enum CatalogKey: String, CaseIterable, Sendable {
     case searchClearHelp
     case inspectorToggleHelp
     case sidebarToggleHelp
+    case sidebarResizeHelp
     case sidebarGlobalHotKeyTooltip
     case accessibilityIndicatorGranted
     case accessibilityIndicatorNotGranted
@@ -1572,6 +1573,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "Toggle Inspector (\u{2325}\u{2318}I)"
         case .sidebarToggleHelp:
             return "Toggle Sidebar (\u{2303}\u{2318}S)"
+        case .sidebarResizeHelp:
+            return "Resize Sidebar"
         case .sidebarGlobalHotKeyTooltip:
             return "Global summon shortcut"
         case .accessibilityIndicatorGranted:
@@ -2763,6 +2766,8 @@ public enum CatalogKey: String, CaseIterable, Sendable {
             return "切换检查器 (\u{2325}\u{2318}I)"
         case .sidebarToggleHelp:
             return "切换侧边栏 (\u{2303}\u{2318}S)"
+        case .sidebarResizeHelp:
+            return "调整边栏宽度"
         case .sidebarGlobalHotKeyTooltip:
             return "全局唤起快捷键"
         case .accessibilityIndicatorGranted:

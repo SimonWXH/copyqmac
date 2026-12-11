@@ -96,6 +96,7 @@ struct LayoutBView: View {
                                 dragBase: $sidebarDragBase,
                                 storedWidth: model.preferences.sidebarWidth,
                                 isVisible: isSidebarVisible,
+                                language: lang,
                                 debouncer: sidebarDebouncer
                             ) { committed in
                                 // Clearing the live width hands rendering back to

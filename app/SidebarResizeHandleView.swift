@@ -78,6 +78,7 @@ struct SidebarResizeHandle: View {
     @Binding var dragBase: CGFloat?
     let storedWidth: Double
     let isVisible: Bool
+    let language: AppLanguage
     let debouncer: ColumnWidthDebouncer<SidebarLayout>
     let onCommit: @MainActor (Double) -> Void
 
@@ -130,7 +131,7 @@ struct SidebarResizeHandle: View {
                 }
         )
         .background(SidebarResizeHandleFrameMarker())
-        .accessibilityLabel(Text("Resize Sidebar"))
+        .accessibilityLabel(Text(Localization.string(.sidebarResizeHelp, language: language)))
     }
 }
 
