@@ -606,12 +606,14 @@ Tools. `tests/` contains a small assertion harness and the suites:
   harness window that starts without `.fullSizeContentView` earning that mask,
   a transparent titlebar, and a hidden title text from the shipped
   `WindowChromeConfigurator` when the hosting view attaches; the floating
-  sidebar card keeping its 8pt leading and bottom inset with its header
+  sidebar card keeping its 8pt top, leading and bottom inset with its header
   buttons inside and the detail column flush at its trailing edge; a second
   window created the way the shipped app creates it, with
   `.fullSizeContentView` at creation so its content view spans the whole
-  frame, in which the card's top edge reaches the window's top edge and both
-  header buttons centre on the traffic lights' real centre; and the sidebar
+  frame, in which the card's top edge sits 8pt below the window's top edge,
+  and the header buttons and all three real traffic lights centre 28pt below
+  that top edge, staying there after a resize and after a full-screen
+  notification; and the sidebar
   list turning off the native selection band so the row's own accent pill is
   the only selection fill
 - sidebar tab row layout: the shipped tab rows filling the sidebar column at

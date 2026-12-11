@@ -84,6 +84,7 @@ struct LayoutBView: View {
                     floatingSidebar(language: lang)
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, Self.sidebarCardInset)
+                        .padding(.top, Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
                 }
 
@@ -131,6 +132,7 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(TrafficLightPositioner())
         .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -153,12 +155,11 @@ struct LayoutBView: View {
         return resolvedSidebarWidth + Self.sidebarCardInset
     }
 
-    /// The card's margin from the window edge (leading and bottom). There is
-    /// no top margin: the card reaches the window's top edge so its 32pt
-    /// header row centres its buttons on the traffic lights. The window
-    /// draws its own traffic-light buttons over the card's top-left corner,
-    /// and the full-size content view is what lets the card extend into
-    /// that titlebar region.
+    /// The card's margin from the window edge (top, leading and bottom). The
+    /// 8pt top margin is what makes the 40pt header row's centre line fall
+    /// 28pt below the window top, where `TrafficLightPositioner` puts the
+    /// real traffic lights. There is no trailing margin: the card's right
+    /// edge meets the detail column flush.
     private static let sidebarCardInset = DesignTokens.ControlMetrics.sidebarCardInset
 
     // MARK: - Floating Sidebar Card
@@ -168,8 +169,8 @@ struct LayoutBView: View {
         let cardShape = RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
         VStack(spacing: 0) {
             // Top row: only the two 28x28 controls. The traffic lights are
-            // the window's own buttons over the card's empty top-left corner,
-            // on this row's centre line.
+            // the window's own buttons, moved onto this row's centre line by
+            // `TrafficLightPositioner`.
             HStack(spacing: DesignTokens.Spacing.xSmall) {
                 Button {
                     model.addTab(named: "Tab \(model.tabs.count + 1)")
@@ -799,6 +800,82 @@ struct SidebarCardFrameMarker: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     final class MarkerNSView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
+// MARK: - Traffic lights
+
+/// Moves the window's real traffic lights onto the sidebar header's centre
+/// line. AppKit puts them about 16pt below the window's top edge; the design
+/// draws its own dots in the card header, whose centre is 28pt below the top
+/// once the card keeps its 8pt inset and the header is 40pt. The window keeps
+/// ownership of its buttons - this only moves them - and re-applies after a
+/// resize or a full-screen transition, because AppKit restores its own
+/// titlebar layout on both.
+struct TrafficLightPositioner: NSViewRepresentable {
+    func makeNSView(context: Context) -> PositionerView { PositionerView() }
+
+    func updateNSView(_ nsView: PositionerView, context: Context) { nsView.apply() }
+
+    final class PositionerView: NSView {
+        private var isApplying = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            guard let window else { return }
+            for name in [
+                NSWindow.didResizeNotification,
+                NSWindow.didEnterFullScreenNotification,
+                NSWindow.didExitFullScreenNotification
+            ] {
+                NotificationCenter.default.addObserver(
+                    self,
+                    selector: #selector(windowGeometryChanged),
+                    name: name,
+                    object: window
+                )
+            }
+            apply()
+        }
+
+        override func layout() {
+            super.layout()
+            apply()
+        }
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+
+        @objc private func windowGeometryChanged() {
+            apply()
+        }
+
+        /// Places each button's centre on the header row's centre. The target
+        /// is built in window coordinates and converted into the button's own
+        /// superview, so a flipped titlebar and an unflipped one both land on
+        /// the same line.
+        func apply() {
+            guard !isApplying, let window else { return }
+            isApplying = true
+            defer { isApplying = false }
+            let centerFromTop = DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop
+            for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                guard let button = window.standardWindowButton(type),
+                      let superview = button.superview
+                else { continue }
+                let centerInWindow = NSPoint(x: 0, y: window.frame.height - centerFromTop)
+                let centerInSuperview = superview.convert(centerInWindow, from: nil)
+                var frame = button.frame
+                let originY = centerInSuperview.y - frame.height / 2
+                guard abs(frame.origin.y - originY) > 0.01 else { continue }
+                frame.origin.y = originY
+                button.frame = frame
+            }
+        }
+
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
