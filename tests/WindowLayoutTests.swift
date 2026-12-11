@@ -1099,7 +1099,10 @@ func registerWindowLayoutTests() {
                     accuracy: 0.8,
                     "the ring starts on the pill's edge, 8 pt inside the list (measured \(Double(first) * spacing) pt)"
                 )
-                let span = Double(last - first) * spacing
+                // The painted extent is every column the ring covers, not the
+                // gap between its first and last one: a 2 pt ring is four
+                // columns on a 2x backing and two on a 1x one.
+                let span = Double(last - first + 1) * spacing
                 expect(
                     span >= 1.5 && span <= 3.0,
                     "the ring covers the design's 2 pt (measured \(span) pt)"
