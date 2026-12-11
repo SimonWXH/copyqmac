@@ -162,6 +162,36 @@ present in the keychain but expired, revoked, or rejected, or if
 instead of silently dropping to ad-hoc and losing the grant.
 `make CODESIGN_IDENTITY=- build` selects ad-hoc signing explicitly.
 
+#### Acceptance builds must use the local identity
+
+Every acceptance or delivery-verification build on this machine - the build
+installed into `/Applications` and checked for the Accessibility grant and
+automatic paste-back - must be signed with the existing
+`CopyQmac Local Code Signing` identity:
+
+```sh
+make CODESIGN_IDENTITY='CopyQmac Local Code Signing' build
+```
+
+Passing the identity explicitly makes the build fail instead of falling back
+when the certificate is missing or unusable, so an acceptance build can never
+silently become ad hoc. Never use an ad-hoc artifact
+(`make CODESIGN_IDENTITY=- build`, or a default build on a machine without
+the certificate) for delivery verification: its designated requirement
+changes every rebuild, macOS keeps the old Accessibility entry switched on
+while refusing the new binary, and the grant has to be removed and re-added
+in System Settings each time. The ad-hoc fallback stays for fresh clones and
+CI runners, and published `.dmg` releases stay ad-hoc by design; neither is
+an acceptance build. If the local identity is missing, stop and report it
+instead of verifying with an ad-hoc build; creating a replacement identity
+is the one-time procedure below, done in Keychain Access by the user.
+
+No agent, script, or CI job may run `tccutil reset` or any other
+whole-machine TCC or permission reset. If the grant does not cover the
+installed binary, stop and report it; only the user changes permissions, by
+removing and re-adding CopyQmac (or toggling it) in System Settings ▸
+Privacy & Security ▸ Accessibility.
+
 #### Creating a local signing identity
 
 To create the self-signed `CopyQmac Local Code Signing` identity once on a
@@ -745,7 +775,10 @@ which hides the prompt - see [Launching the app](#launching-the-app-and-why-it-m
 ## Verifying a delivered install
 
 A merged pull request is not delivery: the bundle in `/Applications` is. Build
-from `main` and follow "Local delivery after a change lands" in
+from `main` with the `CopyQmac Local Code Signing` identity (see
+[Acceptance builds must use the local identity](#acceptance-builds-must-use-the-local-identity);
+an ad-hoc artifact is never a delivery-verification build) and follow
+"Local delivery after a change lands" in
 `.agents/skills/copyqmac-build-and-run/SKILL.md` for the commands and the steps
 that decide it, including installed-binary verification ("Binary verification")
 and the automatic paste-back in a standard AppKit app that proves the
