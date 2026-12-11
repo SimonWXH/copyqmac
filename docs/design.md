@@ -809,7 +809,7 @@ differently.
 | --- | --- | --- |
 | 1 | Sidebar card header 40 pt (toolbar 48 minus the card's 8 pt inset) | `ControlMetrics.sidebarHeaderHeight` is 32 pt, so the header buttons and the card's top line sit 8 pt higher |
 | 2 | Sidebar 210 pt at first open | `SidebarLayout.defaultWidth` is 200 pt (the 160-300 clamp matches) |
-| 3 | Sidebar row glyph 16 pt in a 16 pt slot | `SidebarTabRowMetrics.symbolSize` is 12 pt in the same 16 pt slot |
+| 3 | Sidebar row glyph 16 pt in a 16 pt slot | 16 pt in the same 16 pt slot (`SidebarTabRowMetrics.symbolSize`) |
 | 4 | 6 pt between two item cards | 4 pt (`EntryRowMetrics.cardMarginY` 2 pt at each card's edge) |
 | 5 | The entry number sits in an 18 pt minimum slot | `numberSlotWidth` is 28 pt, sized for grouped digits |
 | 6 | A pin button exists on every row, invisible until hovered or selected | The pin is drawn and is a button only on a pinned row |
@@ -822,6 +822,7 @@ differently.
 | 13 | Selection ring on a named palette is 58% in both appearances | `selectionRingColor` in `app/ItemListView.swift` uses 0.68 for a named palette in dark appearance, 0.58 in light, 0.62 for the System palette, and 0.38 while the window is inactive |
 | 14 | The kind tag and the sidebar icon draw the accent itself, as text and as a glyph | The app draws the tag's text in `ThemeAccent.textColor`, a separate text-safe accent, so a palette whose accent is a tint still keeps readable text |
 | 15 | Tokens the design does not define | `DesignTokens` also carries `iconLarge` 30, `minHitHeight` 24, `previewLineSpacing` 3, `dividerOpacity` 0.35 and `dividerStrongOpacity` 0.65 |
+| 16 | Sidebar count right aligns in a 16 pt minimum slot | 16 pt minimum slot (`SidebarTabRowMetrics.countMinimumSlot`), right aligned |
 
 ## Appendix A: the twenty palettes
 

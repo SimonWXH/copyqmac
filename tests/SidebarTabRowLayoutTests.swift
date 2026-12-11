@@ -141,10 +141,14 @@ func registerSidebarTabRowLayoutTests() {
 
     // MARK: - Design figures
 
-    TestRunner.add("the row uses the design's 32 pt pill, 2 pt gap and 8 pt card inset") {
+    TestRunner.add("the row uses the design's 16 pt glyph, 12 pt padding, 16 pt count slot, 32 pt pill, 2 pt gap and 8 pt card inset") {
         MainActor.assumeIsolated {
+            expectEqual(SidebarTabRowMetrics.symbolSize, 16, "the glyph is 16 pt inside the 16 pt icon slot")
+            expectEqual(SidebarTabRowMetrics.iconSlot, 16, "the icon slot stays 16 pt")
+            expectEqual(SidebarTabRowMetrics.horizontalPadding, 12, "the row pads 12 pt horizontally")
+            expectEqual(SidebarTabRowMetrics.countMinimumSlot, 16, "the count reserves a 16 pt minimum slot")
+            expectEqual(SidebarTabRowMetrics.nameKerning, -0.008 * SidebarTabRowMetrics.nameSize, accuracy: 0.0001, "the name tracks at -0.008 em")
             expectEqual(SidebarTabRowMetrics.iconNameGap, 8, "the icon-to-name gap is 8 pt")
-            expectEqual(SidebarTabRowMetrics.horizontalPadding, 10, "the row pads 10 pt horizontally")
             expectEqual(SidebarTabRowMetrics.pillHeight, 32, "the pill fills the design's 32 pt band")
             expectEqual(SidebarTabRowMetrics.rowGap, 2, "two neighbouring pills leave 2 pt of air")
             expectEqual(SidebarTabRowMetrics.rowBandHeight, 34, "one row's band is the pill plus the gap")
@@ -257,13 +261,40 @@ func registerSidebarTabRowLayoutTests() {
                     TestRunner.fail("an unselected row still paints its icon and name")
                     return
                 }
-                // The icon starts 10 pt inside the pill, which starts 8 pt from
+                // The icon starts 12 pt inside the pill, which starts 8 pt from
                 // the card: nothing but the content paints before that.
                 let iconLeading = SidebarTabRowMetrics.cardInset + SidebarTabRowMetrics.horizontalPadding
                 expect(
                     painted.leading >= iconLeading - 1,
                     "an unselected row must not paint a fill outside its content (painted from \(painted.leading))"
                 )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Pixel proof of the 16 pt glyph and 12 pt inner padding
+
+    TestRunner.add("an offscreen row draws its glyph inside 16 pt and starts content 20 pt from the card edge") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
+                defer { harness.close() }
+                guard let ink = harness.renderedInkColumns(contentWidth: 200, rowHeight: 40, tabName: "Beta") else {
+                    TestRunner.fail("the row must render offscreen ink")
+                    return
+                }
+                // The row was rendered on its own, so ink is measured from
+                // the row edge. The existing pill test measures the 8 pt from
+                // the card to that edge; together they put content 20 pt in.
+                let contentStart = SidebarTabRowMetrics.cardInset + SidebarTabRowMetrics.horizontalPadding
+                expectEqual(contentStart, 20, "the content must start 20 pt from the card edge")
+                expectEqual(ink.left, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the icon's first ink must sit at the 12 pt inner padding (measured \(ink.left))")
+                expect(ink.iconInkHeight > 0, "the icon must paint ink inside its 16 pt slot")
+                expect(ink.iconInkHeight <= SidebarTabRowMetrics.iconSlot + 1, "the icon's ink must fit the 16 pt slot (measured \(ink.iconInkHeight) pt tall)")
+                expect(ink.iconInkWidth <= SidebarTabRowMetrics.iconSlot + 1, "the icon's ink must fit the 16 pt slot (measured \(ink.iconInkWidth) pt wide)")
+                expectEqual(ink.rightMargin, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the count must end at the 12 pt trailing padding (measured \(ink.rightMargin))")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -298,13 +329,13 @@ func registerSidebarTabRowLayoutTests() {
                         long.rightMargin,
                         SidebarTabRowMetrics.horizontalPadding,
                         accuracy: 3,
-                        "the count ends at the row's 10 pt trailing padding (at width \(width))"
+                        "the count ends at the row's 12 pt trailing padding (at width \(width))"
                     )
                     expectEqual(
                         long.left,
                         SidebarTabRowMetrics.horizontalPadding,
                         accuracy: 3,
-                        "the icon starts at the row's 10 pt leading padding (at width \(width))"
+                        "the icon starts at the row's 12 pt leading padding (at width \(width))"
                     )
                     margins.append(long.rightMargin)
                 }
@@ -591,6 +622,93 @@ private final class SidebarTabLayoutHarness {
     struct RenderedColumns {
         let left: CGFloat
         let rightMargin: CGFloat
+    }
+
+    /// One row rendered in a window, with the pixels that carry ink measured
+    /// in points. `rowHeight` can clear the pill's 32 pt so a 16 pt glyph's ink
+    /// is not clipped; the icon slot and the horizontal padding are what the
+    /// measured columns must prove.
+    struct InkColumns {
+        let left: CGFloat
+        let rightMargin: CGFloat
+        let iconInkWidth: CGFloat
+        let iconInkHeight: CGFloat
+    }
+
+    /// Renders the shipped row and reports its ink in points. `iconInk*` looks
+    /// only at the leading 16 pt icon slot, so the name's glyphs cannot inflate
+    /// a measurement of the icon's painted ink.
+    func renderedInkColumns(contentWidth: CGFloat, rowHeight: CGFloat, tabName: String) -> InkColumns? {
+        let store: ClipboardStore
+        do { store = try ClipboardStore(inMemory: true) } catch { return nil }
+        let history = ClipboardHistory(store: store)
+        guard let tab = try? history.addTab(name: tabName) else { return nil }
+        let renderModel = AppModel(history: history)
+        renderModel.bootstrap()
+
+        let host = NSHostingView(rootView: AnyView(SidebarTabRow(model: renderModel, tab: tab).frame(width: contentWidth, height: rowHeight)))
+        host.frame = NSRect(x: 0, y: 0, width: contentWidth, height: rowHeight)
+        let window = NSWindow(
+            contentRect: NSRect(x: 400, y: 500, width: contentWidth, height: rowHeight),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        settle(0.4)
+        host.layoutSubtreeIfNeeded()
+
+        let scaleFactor = max(host.window?.backingScaleFactor ?? 2, 1)
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        window.orderOut(nil)
+        window.contentView = nil
+        guard let image = rep.cgImage else { return nil }
+        let width = image.width
+        let pixelHeight = image.height
+        guard width > 0, pixelHeight > 0,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil, width: width, height: pixelHeight,
+                bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: pixelHeight))
+        guard let pointer = context.data?.bindMemory(to: UInt8.self, capacity: width * pixelHeight * 4) else { return nil }
+        var leftMost = width
+        var rightMost = -1
+        for x in 0..<width {
+            for y in 0..<pixelHeight where pointer[(y * width + x) * 4 + 3] > 10 {
+                leftMost = min(leftMost, x)
+                rightMost = max(rightMost, x)
+                break
+            }
+        }
+        let iconXStart = Int((SidebarTabRowMetrics.horizontalPadding * scaleFactor).rounded())
+        let iconXEnd = min(width, Int(((SidebarTabRowMetrics.horizontalPadding + SidebarTabRowMetrics.iconSlot) * scaleFactor).rounded()))
+        var iconTop = pixelHeight
+        var iconBottom = -1
+        var iconLeft = width
+        var iconRight = -1
+        for x in iconXStart..<min(iconXEnd, width) {
+            for y in 0..<pixelHeight where pointer[(y * width + x) * 4 + 3] > 10 {
+                iconLeft = min(iconLeft, x)
+                iconRight = max(iconRight, x)
+                iconTop = min(iconTop, y)
+                iconBottom = max(iconBottom, y)
+            }
+        }
+        return InkColumns(
+            left: CGFloat(leftMost) / scaleFactor,
+            rightMargin: CGFloat(width - 1 - rightMost) / scaleFactor,
+            iconInkWidth: iconRight >= iconLeft ? CGFloat(iconRight - iconLeft + 1) / scaleFactor : 0,
+            iconInkHeight: iconBottom >= iconTop ? CGFloat(iconBottom - iconTop + 1) / scaleFactor : 0
+        )
     }
 
     /// Renders the shipped row with a real long tab name at `contentWidth` and

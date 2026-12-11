@@ -9,16 +9,20 @@ import SwiftUI
 enum SidebarTabRowMetrics {
     /// 16x16 pt slot every row's icon draws in, so names line up.
     static let iconSlot: CGFloat = 16
-    /// 12 pt symbol inside that slot.
-    static let symbolSize: CGFloat = 12
+    /// 16 pt glyph inside that slot.
+    static let symbolSize: CGFloat = 16
     /// 8 pt between the icon slot and the name.
     static let iconNameGap: CGFloat = DesignTokens.Spacing.medium
     /// 13 pt name.
     static let nameSize: CGFloat = 13
+    /// -0.008 em of tracking on the name: -0.104 pt at 13 pt.
+    static let nameKerning: CGFloat = -0.008 * nameSize
     /// 11 pt monospaced-digit count.
     static let countSize: CGFloat = 11
-    /// 10 pt at the leading and trailing edges.
-    static let horizontalPadding: CGFloat = DesignTokens.Spacing.card
+    /// The count reserves 16 pt even when it shows one digit.
+    static let countMinimumSlot: CGFloat = 16
+    /// 12 pt at the leading and trailing edges.
+    static let horizontalPadding: CGFloat = 12
     /// 32 pt band: the design's `--cqm-sidebar-row-band-height`, which the
     /// selection fill, the hover fill and the drop outline all fill whole.
     static let pillHeight: CGFloat = 32
@@ -72,6 +76,7 @@ struct SidebarTabRow: View {
                     weight: isSelected ? .semibold : .regular
                 ))
                 .lineLimit(1)
+                .kerning(SidebarTabRowMetrics.nameKerning)
                 .truncationMode(.tail)
                 // The name is the row's elastic element: it takes the width the
                 // row offers and truncates with a trailing ellipsis when the
@@ -87,9 +92,8 @@ struct SidebarTabRow: View {
                     weight: isSelected ? .semibold : (count == 0 ? .regular : .medium)
                 ).monospacedDigit())
                 .foregroundStyle(isSelected ? DesignTokens.Colors.label : .secondary)
-                // The count keeps its measured width, so a two-digit count
-                // never squeezes it into an ellipsis.
                 .fixedSize()
+                .frame(minWidth: SidebarTabRowMetrics.countMinimumSlot, alignment: .trailing)
         }
         .padding(.horizontal, SidebarTabRowMetrics.horizontalPadding)
         // The pill fills the design's 32 pt band; the list's row insets are
