@@ -1086,14 +1086,11 @@ func registerWindowLayoutTests() {
                 // The design inset is 8pt: leading and bottom from the window
                 // edge, and no trailing inset (the card's right edge meets the
                 // detail column flush). The card's top reach and the header
-                // buttons' centring on the traffic lights are deliberately not
-                // asserted here: this harness's content view can end a titlebar
-                // below the frame top (668pt vs the 700pt frame in CI), so an
-                // absolute comparison measures the harness, not the product.
-                // Those two facts need a dedicated window test whose content
-                // view spans the full frame; in the real app the shipped window
-                // is created with fullSizeContentView and the chrome configurator
-                // resizes the content view to the full frame.
+                // buttons' centring on the traffic lights are asserted by the
+                // full-frame window test below, not here: this window starts
+                // without fullSizeContentView and its content view can end a
+                // titlebar below the frame top (668pt vs the 700pt frame in
+                // CI), so an absolute comparison here measures the harness.
                 let inset = 8.0
 
                 expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
@@ -1116,6 +1113,59 @@ func registerWindowLayoutTests() {
                     expect(
                         frame.minX >= card.minX && frame.maxX <= card.maxX,
                         "a header button (\(frame)) stays horizontally inside the card (\(card))"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a full-frame window carries the sidebar card to its top edge with the header buttons on the traffic lights' line") {
+        MainActor.assumeIsolated {
+            do {
+                // The shipped window is created with fullSizeContentView
+                // (MainWindowController), so its content view spans the whole
+                // frame and the card's header row can sit on the traffic
+                // lights' line. Reproducing that creation here is what makes the
+                // two absolute comparisons below measure the product: inserting
+                // the style into an existing window afterwards does not reliably
+                // resize an installed content view, which is the geometry the
+                // shared harness above ends up with.
+                let harness = try LayoutBWindowHarness(
+                    root: .mainWindow,
+                    size: NSSize(width: 900, height: 700),
+                    contentSpansFrame: true
+                )
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let contentView = harness.window.contentView,
+                      let card = harness.sidebarCardFrame,
+                      let closeButton = harness.window.standardWindowButton(.closeButton)
+                else {
+                    TestRunner.fail("the window did not lay out a content view, a sidebar card, and its traffic lights")
+                    return
+                }
+                let windowHeight = harness.window.frame.height
+                expectEqual(
+                    Double(contentView.frame.height), Double(windowHeight), accuracy: 1.0,
+                    "the content view spans the window's full frame height (content \(contentView.frame.height), frame \(windowHeight))"
+                )
+                expectEqual(
+                    Double(card.maxY), Double(windowHeight), accuracy: 1.0,
+                    "the card's top edge reaches the window's top edge (card top \(card.maxY), window height \(windowHeight))"
+                )
+
+                // All three traffic lights share this centre line, so the close
+                // button stands for it.
+                let lightsCentre = closeButton.convert(closeButton.bounds, to: nil).midY
+                let buttonFrames = harness.sidebarHeaderButtonFrames
+                expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons")
+                for frame in buttonFrames {
+                    expectEqual(
+                        Double(frame.midY), Double(lightsCentre), accuracy: 1.0,
+                        "a header button centred at \(frame.midY) sits on the traffic lights' centre line at \(lightsCentre)"
                     )
                 }
             } catch {
@@ -1707,7 +1757,8 @@ private final class LayoutBWindowHarness {
         root: Root = .mainWindow,
         size: NSSize = NSSize(width: 900, height: 460),
         sidebarWidth: Double = SidebarLayout.defaultWidth,
-        inspectorColumnWidth: Double = InspectorColumnLayout.defaultWidth
+        inspectorColumnWidth: Double = InspectorColumnLayout.defaultWidth,
+        contentSpansFrame: Bool = false
     ) throws {
         _ = NSApplication.shared
         let store = try ClipboardStore(inMemory: true)
@@ -1737,11 +1788,14 @@ private final class LayoutBWindowHarness {
         }
         hosting.frame = NSRect(origin: .zero, size: size)
         // The main window root has to earn the full-size content view from the
-        // shipped WindowChromeConfigurator, so its window starts without it. The
-        // Layout B root is hosted on its own, so the harness supplies what that
-        // configurator would have done.
+        // shipped WindowChromeConfigurator, so its window starts without it,
+        // unless a test asks for the shipped window's own creation instead:
+        // `contentSpansFrame` mirrors MainWindowController, which passes the
+        // style at creation and so gets a content view spanning the whole frame.
+        // The Layout B root is hosted on its own, so the harness supplies what
+        // that configurator would have done.
         var styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
-        if root == .layoutB {
+        if root == .layoutB || contentSpansFrame {
             styleMask.insert(.fullSizeContentView)
         }
         window = KeyableWindow(
