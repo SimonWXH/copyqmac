@@ -141,11 +141,11 @@ func registerSidebarTabRowLayoutTests() {
 
     // MARK: - Design figures
 
-    TestRunner.add("the row uses the design's 16 pt glyph, 12 pt padding, 16 pt count slot, 32 pt pill, 2 pt gap and 8 pt card inset") {
+    TestRunner.add("the row uses the design's 16 pt glyph, 10 pt padding, 16 pt count slot, 32 pt pill, 2 pt gap and 8 pt card inset") {
         MainActor.assumeIsolated {
             expectEqual(SidebarTabRowMetrics.symbolSize, 16, "the glyph is 16 pt inside the 16 pt icon slot")
             expectEqual(SidebarTabRowMetrics.iconSlot, 16, "the icon slot stays 16 pt")
-            expectEqual(SidebarTabRowMetrics.horizontalPadding, 12, "the row pads 12 pt horizontally")
+            expectEqual(SidebarTabRowMetrics.horizontalPadding, 10, "the row pads 10 pt horizontally")
             expectEqual(SidebarTabRowMetrics.countMinimumSlot, 16, "the count reserves a 16 pt minimum slot")
             expectEqual(SidebarTabRowMetrics.nameKerning, -0.008 * SidebarTabRowMetrics.nameSize, accuracy: 0.0001, "the name tracks at -0.008 em")
             expectEqual(SidebarTabRowMetrics.iconNameGap, 8, "the icon-to-name gap is 8 pt")
@@ -261,7 +261,7 @@ func registerSidebarTabRowLayoutTests() {
                     TestRunner.fail("an unselected row still paints its icon and name")
                     return
                 }
-                // The icon starts 12 pt inside the pill, which starts 8 pt from
+                // The icon starts 10 pt inside the pill, which starts 8 pt from
                 // the card: nothing but the content paints before that.
                 let iconLeading = SidebarTabRowMetrics.cardInset + SidebarTabRowMetrics.horizontalPadding
                 expect(
@@ -274,9 +274,9 @@ func registerSidebarTabRowLayoutTests() {
         }
     }
 
-    // MARK: - Pixel proof of the 16 pt glyph and 12 pt inner padding
+    // MARK: - Pixel proof of the 16 pt glyph and 10 pt inner padding
 
-    TestRunner.add("an offscreen row draws its glyph inside 16 pt and starts content 20 pt from the card edge") {
+    TestRunner.add("an offscreen row draws its glyph inside 16 pt and starts content 18 pt from the card edge") {
         MainActor.assumeIsolated {
             do {
                 let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
@@ -287,14 +287,14 @@ func registerSidebarTabRowLayoutTests() {
                 }
                 // The row was rendered on its own, so ink is measured from
                 // the row edge. The existing pill test measures the 8 pt from
-                // the card to that edge; together they put content 20 pt in.
+                // the card to that edge; together they put content 18 pt in.
                 let contentStart = SidebarTabRowMetrics.cardInset + SidebarTabRowMetrics.horizontalPadding
-                expectEqual(contentStart, 20, "the content must start 20 pt from the card edge")
-                expectEqual(ink.left, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the icon's first ink must sit at the 12 pt inner padding (measured \(ink.left))")
+                expectEqual(contentStart, 18, "the content must start 18 pt from the card edge")
+                expectEqual(ink.left, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the icon's first ink must sit at the 10 pt inner padding (measured \(ink.left))")
                 expect(ink.iconInkHeight > 0, "the icon must paint ink inside its 16 pt slot")
                 expect(ink.iconInkHeight <= SidebarTabRowMetrics.iconSlot + 1, "the icon's ink must fit the 16 pt slot (measured \(ink.iconInkHeight) pt tall)")
                 expect(ink.iconInkWidth <= SidebarTabRowMetrics.iconSlot + 1, "the icon's ink must fit the 16 pt slot (measured \(ink.iconInkWidth) pt wide)")
-                expectEqual(ink.rightMargin, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the count must end at the 12 pt trailing padding (measured \(ink.rightMargin))")
+                expectEqual(ink.rightMargin, SidebarTabRowMetrics.horizontalPadding, accuracy: 3, "the count must end at the 10 pt trailing padding (measured \(ink.rightMargin))")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -329,13 +329,13 @@ func registerSidebarTabRowLayoutTests() {
                         long.rightMargin,
                         SidebarTabRowMetrics.horizontalPadding,
                         accuracy: 3,
-                        "the count ends at the row's 12 pt trailing padding (at width \(width))"
+                        "the count ends at the row's 10 pt trailing padding (at width \(width))"
                     )
                     expectEqual(
                         long.left,
                         SidebarTabRowMetrics.horizontalPadding,
                         accuracy: 3,
-                        "the icon starts at the row's 12 pt leading padding (at width \(width))"
+                        "the icon starts at the row's 10 pt leading padding (at width \(width))"
                     )
                     margins.append(long.rightMargin)
                 }

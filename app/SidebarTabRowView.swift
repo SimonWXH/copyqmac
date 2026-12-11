@@ -21,8 +21,8 @@ enum SidebarTabRowMetrics {
     static let countSize: CGFloat = 11
     /// The count reserves 16 pt even when it shows one digit.
     static let countMinimumSlot: CGFloat = 16
-    /// 12 pt at the leading and trailing edges.
-    static let horizontalPadding: CGFloat = 12
+    /// 10 pt at the leading and trailing edges.
+    static let horizontalPadding: CGFloat = 10
     /// 32 pt band: the design's `--cqm-sidebar-row-band-height`, which the
     /// selection fill, the hover fill and the drop outline all fill whole.
     static let pillHeight: CGFloat = 32
