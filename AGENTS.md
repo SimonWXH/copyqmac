@@ -45,7 +45,7 @@
 
 - 门槛一：`make test` 必须全绿，新行为要有对应套件。布局套件需要窗口服务，在无头环境里跳过它们并说明跳了哪些。
 - 门槛二：`make build` 成功并产出签名后的 bundle。
-- 门槛三：安装到 `/Applications` 后，在一个标准 AppKit 应用里做一次真实的粘贴回写（终端模拟器如 Herdr、kitty 会拦截粘贴快捷键，不能作为唯一验证）。
+- 门槛三：安装到 `/Applications` 后，在一个标准 AppKit 应用里做一次真实的粘贴回写（终端模拟器如 Herdr、kitty 会拦截粘贴快捷键，不能作为唯一验证）。所有验收构建必须使用已有的本地自签名身份 `CopyQmac Local Code Signing`（显式传 `CODESIGN_IDENTITY`，让证书缺失或不可用时构建直接失败），禁止用 ad-hoc（`CODESIGN_IDENTITY=-`）产物做交付验证；任何 agent 或脚本不得执行 `tccutil reset` 或其它整机权限重置，权限变更只能由用户在系统设置里操作，授权不覆盖已安装二进制时停下报告，不要自行重置。
 - 门槛四：需要核对界面时，用 `osascript` 配 System Events 读辅助功能树、触发菜单项，不要接管正在使用的桌面。
 - 构建、签名、安装、重授权与二进制核验的具体命令见 `copyqmac-build-and-run` 技能。
 

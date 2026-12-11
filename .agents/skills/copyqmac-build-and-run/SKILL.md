@@ -35,6 +35,8 @@ description: Build, run, sign, and re-authorize CopyQmac, deliver a landed chang
 - The local identity keeps the leaf-certificate designated requirement constant across rebuilds, so the Accessibility grant survives ordinary reinstalls once granted for an identity-signed build (a first reinstall replacing an older ad-hoc copy still needs one remove-and-add); macOS reports that certificate as untrusted, which still produces a valid signature and passes `codesign --verify --strict`. A recreated certificate is a new leaf, so it is a new code identity and costs the same one-time remove-and-add.
 - If a certificate matching the default or an explicitly requested `CODESIGN_IDENTITY` is present in the keychain but expired or unusable, or if an explicitly requested identity is missing, the build fails; `make CODESIGN_IDENTITY=- build` selects ad hoc signing on purpose.
 - Do not turn an explicitly requested identity that is missing or unusable back into a silent ad-hoc signature: that is the failure mode that drops the grant. The default identity keeps its documented ad-hoc fallback, only when that certificate is absent from the keychain.
+- Acceptance and delivery-verification builds on this machine must use the existing `CopyQmac Local Code Signing` identity, passed explicitly so a missing or unusable certificate fails the build instead of falling back: `make CODESIGN_IDENTITY='CopyQmac Local Code Signing' build`. Never verify delivery with an ad-hoc artifact (`make CODESIGN_IDENTITY=- build`, or a default build on a machine without the certificate): its designated requirement changes every rebuild, so the Accessibility grant has to be removed and re-added in System Settings each time. The ad-hoc fallback remains only for fresh clones, CI runners, and published `.dmg` releases; none of those is an acceptance build. If the local identity is missing, stop and report it; creating a replacement certificate is a one-time Keychain Access procedure for the user (see `docs/build.md#creating-a-local-signing-identity`), never something an agent does with keychain tools.
+- No agent, script, or CI job may run `tccutil reset` or any other whole-machine TCC or permission reset. If the grant does not cover the installed binary, stop and report it; only the user changes permissions, by removing and re-adding CopyQmac (or toggling it) in System Settings ▸ Privacy & Security ▸ Accessibility.
 - `make dmg` re-signs its staged bundle ad hoc before packaging so local builds do not produce identity-signed DMGs. No Apple Developer account and no notarization; downloaded release builds are ad hoc, and their first-launch steps belong in `.github/release-notes.md`.
 
 ## The Accessibility grant
@@ -64,12 +66,12 @@ description: Build, run, sign, and re-authorize CopyQmac, deliver a landed chang
 A merged pull request is not delivery. All five steps must pass, and step 4 is the one that decides it:
 
 1. Quit the running app cleanly with `kill -TERM <pid>`; `osascript` quit leaves it running.
-2. Run `make build`.
+2. Run `make CODESIGN_IDENTITY='CopyQmac Local Code Signing' build` - the acceptance build. Passing the identity explicitly makes a missing or unusable certificate fail the build instead of silently falling back to ad hoc and dropping the Accessibility grant; never substitute `make CODESIGN_IDENTITY=- build` for delivery verification.
 3. Install with `rm -rf /Applications/CopyQmac.app` followed by `ditto build/CopyQmac.app /Applications/CopyQmac.app`. Removing the old bundle first stops `ditto` from merging stale files into the new one.
 4. Verify the installed binary carries this change, and confirm the Accessibility grant still covers it (see Binary verification and Re-grant above).
 5. Batch several landed changes into one rebuild and install cycle, and name any manual step in the same message.
 
-Until step 4 passes, report the change as merged and not yet installed. An ad-hoc reinstall costs one remove-and-add Accessibility re-grant, which is why step 5 batches.
+Until step 4 passes, report the change as merged and not yet installed. An identity-signed reinstall keeps the Accessibility grant, so ordinary acceptance reinstalls need no System Settings visit; batch several landed changes into one rebuild and install cycle anyway, and name any manual step in the same message. An ad-hoc reinstall (a downloaded release, never an acceptance build) still costs one remove-and-add Accessibility re-grant.
 
 ## Binary verification
 
@@ -80,4 +82,4 @@ Until step 4 passes, report the change as merged and not yet installed. An ad-ho
 ## Bounds
 
 - Do not synthesize mouse or keyboard input into the live desktop outside the app's own paste path.
-- Do not remove the local identity signing path or let a missing identity degrade silently to ad hoc, and leave the release-note wording about ad-hoc builds untouched.
+- Do not remove the local identity signing path or let a missing identity degrade silently to ad hoc, leave the release-note wording about ad-hoc builds untouched, run `tccutil reset` or any other whole-machine permission reset, or change permissions yourself: permission changes are the user's, in System Settings only.
