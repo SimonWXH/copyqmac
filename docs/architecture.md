@@ -1103,7 +1103,10 @@ never switches tabs out from under text being edited.
   frosted glass — a behind-window `NSVisualEffectView` under a 72%
   (light) / 66% (dark) tint of the window background — so the desktop shows
   through the list, the preview pane, and the notice strip only as that
-  blurred surface; with Reduce Transparency on, the body is opaque again.
+  blurred surface; with Reduce Transparency on, the body is opaque again. The
+  glass covers the whole frame, including the band behind the card's 8pt top
+  and leading insets, so the window's rounded corner has surface behind it
+  rather than the desktop showing through as a notch.
   The Liquid Glass surfaces are accents inside the window (the notice
   banner's plate and the inspector column's tinted material) over that
   body, not
@@ -1145,8 +1148,11 @@ never switches tabs out from under text being edited.
   the inspector. The sidebar (default 210pt, adjustable 160...300pt) keeps an
   8pt top, leading and bottom inset around its card. Its header row is 40pt
   tall, so the 28x28 New Tab and collapse buttons centre on the traffic
-  lights' line, 28pt below the top; the window moves the system traffic lights
-  onto that line and re-applies after a resize or full-screen transition. Below
+  lights' line, 28pt below the top; while the card shows, the window moves the
+  system traffic lights onto that line and 13pt inside the card's leading edge
+  (the card's 1pt border plus the header's 12pt leading padding), and re-applies
+  after a resize or full-screen transition. Collapsing the card returns the
+  lights to AppKit's own leading place, where the toolbar takes over. Below
   the header, the tab list shows each tab's icon and count plus drag-and-drop tab
   reordering; the list turns off the system's own selection band
   (`selectionHighlightStyle == .none`) because each row draws the prototype's

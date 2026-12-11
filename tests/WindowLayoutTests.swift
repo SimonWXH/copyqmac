@@ -1071,6 +1071,47 @@ func registerWindowLayoutTests() {
         }
     }
 
+    TestRunner.add("the window surface fills the frame behind the sidebar card's top and leading insets") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(
+                    root: .mainWindow,
+                    size: NSSize(width: 900, height: 620),
+                    contentSpansFrame: true
+                )
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let contentView = harness.window.contentView,
+                      let surface = glassBackdrop(in: contentView),
+                      let card = harness.sidebarCardFrame
+                else {
+                    TestRunner.fail("the window did not lay out its glass surface and sidebar card")
+                    return
+                }
+                let surfaceFrame = surface.convert(surface.bounds, to: nil)
+                expectEqual(
+                    Double(surfaceFrame.maxY), Double(harness.window.frame.height), accuracy: 1.0,
+                    "the window surface reaches the frame's top edge (surface \(surfaceFrame), frame height \(harness.window.frame.height))"
+                )
+                expectEqual(
+                    Double(surfaceFrame.minY), 0, accuracy: 1.0,
+                    "the window surface reaches the frame's bottom edge (surface \(surfaceFrame))"
+                )
+                expectEqual(
+                    Double(surfaceFrame.minX), 0, accuracy: 1.0,
+                    "the window surface reaches the frame's leading edge (surface \(surfaceFrame))"
+                )
+                expect(
+                    surfaceFrame.maxY > card.maxY + 1,
+                    "the surface continues behind and above the card, so the card's 8 pt top inset reads as surface rather than a hole (surface top \(surfaceFrame.maxY), card top \(card.maxY))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     TestRunner.add("floating sidebar card keeps the 8pt design inset and its header buttons inside") {
         MainActor.assumeIsolated {
             do {
@@ -1164,6 +1205,10 @@ func registerWindowLayoutTests() {
                     Double(DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop), 28,
                     "the header centre line is 8 pt card inset plus half the 40 pt row"
                 )
+                expectEqual(
+                    Double(DesignTokens.ControlMetrics.sidebarTrafficLightLeadingGap), 13,
+                    "the first traffic light starts 13 pt inside the card's leading edge: the card's 1 pt border plus the header's 12 pt padding, as the prototype measures"
+                )
 
                 @MainActor
                 func assertAbsolutePositions(windowHeight: CGFloat, context: String) {
@@ -1194,6 +1239,15 @@ func registerWindowLayoutTests() {
                         expectEqual(
                             Double(windowHeight - centre), 28, accuracy: 1.0,
                             "the \(name) traffic light centres 28 pt below the window's top edge (\(context): centre \(centre), window height \(windowHeight))"
+                        )
+                    }
+                    if let close = harness.window.standardWindowButton(.closeButton) {
+                        let closeFrame = close.convert(close.bounds, to: nil)
+                        expectEqual(
+                            Double(closeFrame.minX - card.minX),
+                            Double(DesignTokens.ControlMetrics.sidebarTrafficLightLeadingGap),
+                            accuracy: 0.5,
+                            "the close button starts 13 pt inside the card's leading edge (\(context): button \(closeFrame.minX), card \(card.minX))"
                         )
                     }
 
@@ -1235,6 +1289,42 @@ func registerWindowLayoutTests() {
                         "the full-screen notification re-applies the traffic lights' 28 pt line"
                     )
                 }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("collapsing the sidebar returns the traffic lights to AppKit's own leading place") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(
+                    root: .mainWindow,
+                    size: NSSize(width: 900, height: 620),
+                    contentSpansFrame: true
+                )
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let close = harness.window.standardWindowButton(.closeButton) else {
+                    TestRunner.fail("the window has no close button")
+                    return
+                }
+                let expandedX = close.convert(close.bounds, to: nil).minX
+
+                NotificationCenter.default.post(name: .copyQmacToggleSidebar, object: nil)
+                harness.settle(0.4)
+
+                let collapsedFrame = close.convert(close.bounds, to: nil)
+                expect(harness.isSidebarCollapsed, "the toggle collapses the sidebar")
+                expect(
+                    collapsedFrame.minX <= expandedX - 8,
+                    "the collapsed toolbar puts the traffic lights back near the window's leading edge instead of leaving them inside where the card was (expanded \(expandedX), collapsed \(collapsedFrame.minX))"
+                )
+                expectEqual(
+                    Double(harness.window.frame.height - collapsedFrame.midY), 28, accuracy: 1.0,
+                    "the traffic lights stay on the 28 pt line after the sidebar collapses"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
