@@ -28,7 +28,6 @@ struct SidebarTabView: View {
             get: { model.selectedTabID },
             set: {
                 if let id = $0 {
-                    model.setSidebarFocused(true)
                     applySelection(id)
                 }
             }
@@ -117,6 +116,14 @@ struct SidebarTabView: View {
     func applySelection(_ id: Int64) {
         DispatchQueue.main.async { [model] in
             MainActor.assumeIsolated {
+                // The selection writes the model a turn late, so its claim can
+                // land after another holder arrived. It fills an empty one and
+                // never takes the keyboard from the filter or the item list: a
+                // click claims focus in the row's tap, and the list claims it
+                // when it gains focus.
+                if model.keyboardFocus == .none {
+                    model.setSidebarFocused(true)
+                }
                 model.selectTab(id)
             }
         }

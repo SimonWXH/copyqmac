@@ -11,6 +11,10 @@ public enum DesignTokens {
     public enum Colors {
         /// Primary label / text colour.
         public static let label = Color.primary
+        /// Secondary label colour: the design's rest colour for the card
+        /// header's icon buttons and for the fact lines beside a label
+        /// (docs/design.md, Glass and surfaces ▸ Labels).
+        public static let secondaryLabel = Color(nsColor: .secondaryLabelColor)
         /// Tertiary label colour for de-emphasised chrome (for example the
         /// search scope chevron at rest).
         public static let tertiaryLabel = Color(nsColor: .tertiaryLabelColor)
@@ -439,6 +443,15 @@ public enum DesignTokens {
         /// so a text entry reads as a block rather than a dense paragraph.
         public static let previewLineSpacing: CGFloat = 3
 
+        /// The sidebar footer's shortcut label: 10 pt at weight 500 with
+        /// tabular digits (docs/design.md, Main window ▸ Sidebar ▸ Footer).
+        public static let sidebarFooterSize: CGFloat = 10
+
+        /// The same label's tracking: 0.02 em at 10 pt, which is 0.2 pt. Letter
+        /// spacing is stated in em in the design, so the point figure is
+        /// derived here rather than typed, and a size change keeps the ratio.
+        public static let sidebarFooterTracking: CGFloat = 0.02 * sidebarFooterSize
+
         /// Base body font for AppKit rendering.
         public static var defaultBodyFont: NSFont {
             NSFont.preferredFont(forTextStyle: .body)
@@ -468,10 +481,44 @@ public enum DesignTokens {
         public static let hoverDuration: Double = 0.12
         /// Press feedback transition duration.
         public static let pressDuration: Double = 0.08
-        /// Panel / inspector toggle transition duration.
+        /// Panel / inspector toggle transition duration, and the one duration
+        /// the collapse button, the View menu and the inspector toggle share
+        /// (docs/design.md, Motion ▸ Timing).
         public static let panelToggleDuration: Double = 0.18
         /// Subtle tactile scale on press.
         public static let pressScale: CGFloat = 0.97
+
+        /// Whether the system asks apps to reduce motion (System Settings ▸
+        /// Accessibility ▸ Display ▸ Reduce motion). Read at call time, so a
+        /// settings change applies without a relaunch. SwiftUI views read the
+        /// same setting through `EnvironmentValues.accessibilityReduceMotion`;
+        /// this reading is for code that has no view environment, such as a
+        /// button action that has to decide whether to animate at all.
+        public static var reduceMotionRequested: Bool {
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        }
+
+        /// `animation`, or nil when the system asks to reduce motion. Nil is
+        /// how both `withAnimation` and `.animation(_:value:)` state an instant
+        /// cut, so every transition that goes through this stays one place.
+        public static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation? {
+            reduceMotion ? nil : animation
+        }
+
+        /// The sidebar and inspector collapse: `panelToggleDuration` ease-out.
+        public static func panelToggle(reduceMotion: Bool) -> Animation? {
+            resolved(.easeOut(duration: panelToggleDuration), reduceMotion: reduceMotion)
+        }
+
+        /// Hover feedback: `hoverDuration` ease-out.
+        public static func hover(reduceMotion: Bool) -> Animation? {
+            resolved(.easeOut(duration: hoverDuration), reduceMotion: reduceMotion)
+        }
+
+        /// Press feedback: `pressDuration` ease-out.
+        public static func press(reduceMotion: Bool) -> Animation? {
+            resolved(.easeOut(duration: pressDuration), reduceMotion: reduceMotion)
+        }
     }
 }
 
@@ -536,6 +583,7 @@ public struct HoverButtonStyle: ButtonStyle {
         let configuration: Configuration
 
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var isHovering = false
 
         var body: some View {
@@ -557,8 +605,8 @@ public struct HoverButtonStyle: ButtonStyle {
                     }
                     isHovering = hovering
                 }
-                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
-                .animation(.easeOut(duration: DesignTokens.Motion.pressDuration), value: configuration.isPressed)
+                .animation(DesignTokens.Motion.hover(reduceMotion: reduceMotion), value: isHovering)
+                .animation(DesignTokens.Motion.press(reduceMotion: reduceMotion), value: configuration.isPressed)
         }
     }
 }
@@ -586,6 +634,7 @@ public struct PushButtonStyle: ButtonStyle {
         let configuration: Configuration
 
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var isHovering = false
 
         private var fill: Color {
@@ -625,8 +674,8 @@ public struct PushButtonStyle: ButtonStyle {
                     }
                     isHovering = hovering
                 }
-                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
-                .animation(.easeOut(duration: DesignTokens.Motion.pressDuration), value: configuration.isPressed)
+                .animation(DesignTokens.Motion.hover(reduceMotion: reduceMotion), value: isHovering)
+                .animation(DesignTokens.Motion.press(reduceMotion: reduceMotion), value: configuration.isPressed)
         }
     }
 }

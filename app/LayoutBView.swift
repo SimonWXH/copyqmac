@@ -174,20 +174,7 @@ struct LayoutBView: View {
             // the window's own buttons, moved onto this row's centre line by
             // `TrafficLightPositioner`.
             HStack(spacing: DesignTokens.Spacing.xSmall) {
-                Button {
-                    model.addTab(named: "Tab \(model.tabs.count + 1)")
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15))
-                        .foregroundStyle(DesignTokens.Colors.label)
-                        .frame(
-                            width: DesignTokens.ControlMetrics.toolbarControlSize,
-                            height: DesignTokens.ControlMetrics.toolbarControlSize
-                        )
-                }
-                .buttonStyle(.hover)
-                .help(Localization.string(.tabBarNewTabHelp, language: language))
-                .accessibilityLabel(Text(Localization.string(.tabBarNewTabHelp, language: language)))
+                SidebarNewTabButton(model: model, language: language)
 
                 SidebarToggleButton(columnVisibility: $columnVisibility, language: language)
             }
@@ -243,10 +230,10 @@ struct LayoutBView: View {
         let tooltip = Localization.string(tooltipKey, language: language)
 
         HStack(spacing: DesignTokens.Spacing.medium) {
-            Text(Localization.hotKeyLabel(model.preferences.hotKeyDisplayLabel, language: language))
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .help(Localization.string(.sidebarGlobalHotKeyTooltip, language: language))
+            SidebarFooterShortcutLabel(
+                text: Localization.hotKeyLabel(model.preferences.hotKeyDisplayLabel, language: language),
+                help: Localization.string(.sidebarGlobalHotKeyTooltip, language: language)
+            )
 
             Spacer(minLength: 0)
 
@@ -587,7 +574,7 @@ struct LayoutBView: View {
     private func toggleSidebar(animated: Bool) {
         let nextVisibility: NavigationSplitViewVisibility = (columnVisibility == .detailOnly) ? .all : .detailOnly
         if animated {
-            withAnimation(.easeOut(duration: DesignTokens.Motion.panelToggleDuration)) {
+            withAnimation(DesignTokens.Motion.panelToggle(reduceMotion: DesignTokens.Motion.reduceMotionRequested)) {
                 columnVisibility = nextVisibility
             }
         } else {
@@ -604,7 +591,7 @@ struct LayoutBView: View {
             model.endNoteEditing()
         }
         if animated {
-            withAnimation(.easeOut(duration: DesignTokens.Motion.panelToggleDuration)) {
+            withAnimation(DesignTokens.Motion.panelToggle(reduceMotion: DesignTokens.Motion.reduceMotionRequested)) {
                 isInspectorVisible.toggle()
             }
         } else {
@@ -723,6 +710,28 @@ struct LayoutBView: View {
                 return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
             }
         }
+    }
+}
+
+// MARK: - Sidebar footer
+
+/// The footer's global shortcut label: the design states it at 10 pt, weight
+/// 500, tabular digits and 0.02 em of tracking, in the secondary label colour
+/// (docs/design.md, Main window ▸ Sidebar ▸ Footer). The tracking is what keeps
+/// the symbols from reading as one crowded mark.
+struct SidebarFooterShortcutLabel: View {
+    let text: String
+    let help: String
+
+    var body: some View {
+        Text(text)
+            .font(
+                .system(size: DesignTokens.Typography.sidebarFooterSize, weight: .medium)
+                    .monospacedDigit()
+            )
+            .kerning(DesignTokens.Typography.sidebarFooterTracking)
+            .foregroundStyle(DesignTokens.Colors.secondaryLabel)
+            .help(help)
     }
 }
 
