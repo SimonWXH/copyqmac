@@ -211,6 +211,16 @@ edge.
   collapse button carries its pressed state (accent icon over the hover
   fill); collapsed, the same button in the toolbar is plain. Collapsing the
   card hands the whole width to the detail column.
+- **The sidebar resize handle.** The card's trailing edge meets the detail
+  column flush: `SidebarResizeHandle` holds no separator slot and draws no line
+  at rest. Its 8 pt transparent hot zone (`Spacing.medium`) is the detail
+  column's own leading 8 pt and runs that column's full height, so it sits
+  beside the card without covering the tab list's trailing scrollbar gutter;
+  the sidebar's occupied width stays the card plus its leading inset. A 2 pt accent indicator (`Radius.tag`, 48 pt tall) appears in
+  the strip's leading edge only while hovered or dragged. Dragging renders
+  each frame clamped to 160–300 pt, and the settled width is written to
+  `preferences.sidebarWidth`, which the card and the inspector's available
+  width follow.
 - **The toolbar lays out over the list column only.** The window's content
   runs behind the title bar (`.fullSizeContentView`), and the list column's
   own 48 pt toolbar holds its two-line title block, the capsule filter field

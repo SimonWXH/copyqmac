@@ -6,7 +6,9 @@
 // The sidebar and inspector differ only in their limits and container
 // clamping, so each rule is exercised against both layouts.
 
+import AppKit
 import Foundation
+import SwiftUI
 
 func registerColumnWidthTests() {
     TestRunner.currentSuite = "ColumnWidth"
@@ -240,6 +242,167 @@ func registerColumnWidthTests() {
             TestRunner.fail("threw \(error)")
         }
     }
+
+    // MARK: - Sidebar Resize Handle
+
+    TestRunner.add("sidebar drag maps pointer travel one-for-one and clamps to 160 and 300") {
+        expectEqual(
+            SidebarResizeHandleMetrics.hitWidth,
+            DesignTokens.Spacing.medium,
+            "the hot zone is the 8 pt strip"
+        )
+        expectEqual(SidebarResizeHandleMetrics.hitWidth, 8)
+        expectEqual(SidebarResizeHandleMetrics.proposedWidth(baseWidth: 200, translationX: 0), 200)
+        expectEqual(SidebarResizeHandleMetrics.proposedWidth(baseWidth: 200, translationX: 20), 220)
+        expectEqual(SidebarResizeHandleMetrics.proposedWidth(baseWidth: 200, translationX: 40), 240)
+        expectEqual(
+            SidebarResizeHandleMetrics.proposedWidth(baseWidth: 200, translationX: -50),
+            160,
+            "a drag that would reach 150 stops at 160"
+        )
+        expectEqual(
+            SidebarResizeHandleMetrics.proposedWidth(baseWidth: 200, translationX: 200),
+            300,
+            "a drag that would reach 400 stops at 300"
+        )
+    }
+
+    TestRunner.add("sidebar drag renders each frame live and commits the released width to preferences and store") {
+        do {
+            let store = try ClipboardStore(inMemory: true)
+            var appModel: AppModel?
+            var renderedWidths: [Double] = []
+            var commits: [Double] = []
+            try MainActor.assumeIsolated {
+                let history = ClipboardHistory(store: store)
+                _ = try history.defaultTab()
+                let model = AppModel(history: history)
+                appModel = model
+                model.bootstrap()
+                expectEqual(model.preferences.sidebarWidth, 200, "the fixture starts at the default width")
+
+                let debouncer = ColumnWidthDebouncer<SidebarLayout>(delay: .milliseconds(40))
+                var width: CGFloat?
+                var base: CGFloat?
+                @MainActor func dragFrame(_ travel: CGFloat) {
+                    let frame = SidebarResizeDrag.apply(
+                        translationX: travel,
+                        currentWidth: width,
+                        dragBase: base,
+                        storedWidth: model.preferences.sidebarWidth,
+                        isVisible: true,
+                        debouncer: debouncer
+                    ) { committed in
+                        commits.append(committed)
+                        model.updatePreferences { $0.sidebarWidth = committed }
+                    }
+                    width = frame.width
+                    base = frame.base
+                    renderedWidths.append(Double(frame.width))
+                }
+
+                dragFrame(20)
+                dragFrame(40)
+                expectEqual(renderedWidths, [220, 240], "the card renders the pointer's travel frame by frame")
+                dragFrame(200)
+                expectEqual(renderedWidths.last, 300, "a drag past the maximum renders 300")
+                dragFrame(-50)
+                expectEqual(renderedWidths.last, 160, "a drag past the minimum renders 160")
+            }
+
+            let deadline = Date().addingTimeInterval(1.0)
+            while Date() < deadline && commits.isEmpty {
+                _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+            }
+
+            MainActor.assumeIsolated {
+                guard let model = appModel else {
+                    TestRunner.fail("the model was not created")
+                    return
+                }
+                expectEqual(commits, [160], "the settled drag commits the released width once")
+                expectEqual(model.preferences.sidebarWidth, 160, "preferences keep the released width")
+                do {
+                    expectEqual(
+                        try store.preferences().sidebarWidth,
+                        160,
+                        "a relaunch reads the released width from the store"
+                    )
+                } catch {
+                    TestRunner.fail("threw \(error)")
+                }
+            }
+        } catch {
+            TestRunner.fail("threw \(error)")
+        }
+    }
+
+    TestRunner.add("Layout B keeps the sidebar handle's 8 pt hot zone beside the card and the inspector follows the width") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try SidebarHandleLayoutHarness(sidebarWidth: 200)
+                defer { harness.close() }
+
+                guard let card = harness.cardFrame, let strip = harness.handleFrame else {
+                    TestRunner.fail("could not measure the sidebar card and its resize handle")
+                    return
+                }
+                expectEqual(Double(strip.width), 8, accuracy: 0.5, "the hot zone is the 8 pt strip")
+                expectEqual(
+                    Double(strip.minX),
+                    Double(card.maxX),
+                    accuracy: 0.5,
+                    "the hot zone starts at the card's trailing edge"
+                )
+                expectEqual(
+                    Double(strip.height),
+                    Double(harness.contentHeight),
+                    accuracy: 1.0,
+                    "the hot zone runs the detail column's full height"
+                )
+                expectEqual(
+                    Double(harness.renderedSidebarWidth ?? 0),
+                    200,
+                    accuracy: 1.0,
+                    "the card renders the stored width"
+                )
+                expectEqual(
+                    Double(harness.renderedInspectorWidth ?? 0),
+                    280,
+                    accuracy: 1.0,
+                    "the inspector starts at its stored width"
+                )
+
+                harness.model.updatePreferences { $0.sidebarWidth = 300 }
+                harness.settle(0.5)
+
+                expectEqual(
+                    Double(harness.renderedSidebarWidth ?? 0),
+                    300,
+                    accuracy: 1.0,
+                    "the card renders the wider sidebar"
+                )
+                expectEqual(
+                    Double(harness.renderedInspectorWidth ?? 0),
+                    272,
+                    accuracy: 1.0,
+                    "the inspector's available width follows the 100 pt the card took"
+                )
+                guard let widerCard = harness.cardFrame, let widerStrip = harness.handleFrame else {
+                    TestRunner.fail("could not re-measure the card and handle after widening")
+                    return
+                }
+                expectEqual(
+                    Double(widerStrip.minX),
+                    Double(widerCard.maxX),
+                    accuracy: 0.5,
+                    "the hot zone keeps following the card's trailing edge"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
 }
 
 private func exerciseColumnWidthDraft<Layout: ColumnWidthLayout>(
@@ -368,4 +531,122 @@ private func exerciseColumnWidthDraft<Layout: ColumnWidthLayout>(
     draft.cancel()
     expectEqual(draft.hasPendingCommit, false, "\(name): cancel clears the pending commit")
     expectNil(draft.takeCommit())
+}
+
+// MARK: - Layout B sidebar handle harness
+
+/// Hosts the shipped Layout B view in an unshown window so a test can read the
+/// card, the resize handle's hot zone and the two columns' rendered widths.
+@MainActor
+private final class SidebarHandleLayoutHarness {
+    let model: AppModel
+    let window: NSWindow
+    private let hosting: NSHostingView<AnyView>
+
+    init(sidebarWidth: Double, size: NSSize = NSSize(width: 900, height: 460)) throws {
+        _ = NSApplication.shared
+        let store = try ClipboardStore(inMemory: true)
+        var preferences = try store.preferences()
+        preferences.sidebarWidth = sidebarWidth
+        try store.setPreferences(preferences)
+        let history = ClipboardHistory(store: store)
+        _ = try history.defaultTab()
+        model = AppModel(history: history)
+        model.bootstrap()
+        hosting = NSHostingView(rootView: AnyView(SidebarHandleRoot(model: model)))
+        hosting.frame = NSRect(origin: .zero, size: size)
+        window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.setContentSize(size)
+        window.contentView = hosting
+        // Transparent and unfocused: the test reads layout, and the window must
+        // not take the captain's focus or cover other work.
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        settle(0.5)
+    }
+
+    var contentHeight: CGFloat { hosting.bounds.height }
+
+    func settle(_ seconds: TimeInterval) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
+        window.layoutIfNeeded()
+        hosting.layoutSubtreeIfNeeded()
+    }
+
+    /// The card's real frame, exposed by the clear marker the sidebar overlays.
+    var cardFrame: NSRect? { frame(of: SidebarCardFrameMarker.identifier) }
+
+    /// The resize handle's real frame, exposed by its clear marker.
+    var handleFrame: NSRect? { frame(of: SidebarResizeHandleFrameMarker.identifier) }
+
+    /// The tab list's scroll view width, which is the card's rendered width.
+    var renderedSidebarWidth: CGFloat? {
+        firstNonEntryScrollView(in: hosting)?.frame.width
+    }
+
+    /// The inspector split divider spans its column, so its width is the
+    /// inspector's rendered width.
+    var renderedInspectorWidth: CGFloat? {
+        firstDivider(in: hosting)?.frame.width
+    }
+
+    func close() {
+        window.contentView = nil
+    }
+
+    private func frame(of identifier: NSUserInterfaceItemIdentifier) -> NSRect? {
+        func find(in view: NSView) -> NSRect? {
+            if view.identifier == identifier {
+                return view.convert(view.bounds, to: nil)
+            }
+            for subview in view.subviews {
+                if let found = find(in: subview) { return found }
+            }
+            return nil
+        }
+        return find(in: hosting)
+    }
+
+    private func firstNonEntryScrollView(in view: NSView) -> NSScrollView? {
+        if let table = view as? NSTableView,
+           !(table is EntryTableView),
+           let scrollView = table.enclosingScrollView
+        {
+            return scrollView
+        }
+        for subview in view.subviews {
+            if let found = firstNonEntryScrollView(in: subview) { return found }
+        }
+        return nil
+    }
+
+    private func firstDivider(in view: NSView) -> InspectorDividerNSView? {
+        if let divider = view as? InspectorDividerNSView { return divider }
+        for subview in view.subviews {
+            if let found = firstDivider(in: subview) { return found }
+        }
+        return nil
+    }
+}
+
+private struct SidebarHandleRoot: View {
+    @ObservedObject var model: AppModel
+    @FocusState private var searchFocused: Bool
+
+    var body: some View {
+        LayoutBView(
+            model: model,
+            searchFocused: $searchFocused,
+            onDismiss: {}
+        )
+    }
 }
