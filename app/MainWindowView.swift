@@ -26,7 +26,15 @@ struct MainWindowView: View {
             searchFocused: $searchFocused,
             onDismiss: onDismiss
         )
-        .background(WindowBackground(reduceTransparency: reduceTransparency))
+        .background {
+            // The surface has to reach the window's frame, not the layout's
+            // safe-area bounds: the sidebar card keeps an 8 pt inset from the
+            // top and leading edges, and a surface that stopped below the
+            // title bar left the desktop showing through that gap as a missing
+            // corner of the window.
+            WindowBackground(reduceTransparency: reduceTransparency)
+                .ignoresSafeArea()
+        }
         .background(WindowChromeConfigurator(title: model.selectedTab?.name ?? "CopyQmac"))
         .themeAccent(
             paletteID: model.preferences.themePalette,

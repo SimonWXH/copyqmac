@@ -360,6 +360,14 @@ public enum DesignTokens {
         public static var sidebarHeaderCenterFromTop: CGFloat {
             sidebarCardInset + sidebarHeaderHeight / 2
         }
+        /// 13pt from the card's outer leading edge to the first traffic
+        /// light's leading edge: the card's 1pt border plus the header's 12pt
+        /// leading padding. Measured on the prototype, where the card's left
+        /// border sits at x=199 and the first dot starts at x=212. AppKit
+        /// puts the real buttons left of that, on the card's own edge.
+        public static var sidebarTrafficLightLeadingGap: CGFloat {
+            borderWidth + Spacing.large
+        }
         /// Large empty-state symbol size (30pt).
         public static let iconLarge: CGFloat = 30
         /// Standard 1pt border / separator stroke width.

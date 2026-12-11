@@ -132,7 +132,7 @@ struct LayoutBView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(TrafficLightPositioner())
+        .background(TrafficLightPositioner(showsSidebar: isSidebarVisible))
         .ignoresSafeArea(edges: .top)
         .onReceive(NotificationCenter.default.publisher(for: .copyQmacToggleSidebar)) { _ in
             toggleSidebar(animated: NSApp?.currentEvent?.type != .keyDown)
@@ -807,19 +807,38 @@ struct SidebarCardFrameMarker: NSViewRepresentable {
 // MARK: - Traffic lights
 
 /// Moves the window's real traffic lights onto the sidebar header's centre
-/// line. AppKit puts them about 16pt below the window's top edge; the design
-/// draws its own dots in the card header, whose centre is 28pt below the top
-/// once the card keeps its 8pt inset and the header is 40pt. The window keeps
-/// ownership of its buttons - this only moves them - and re-applies after a
-/// resize or a full-screen transition, because AppKit restores its own
-/// titlebar layout on both.
+/// line, and inside the card's leading edge while the card is shown. AppKit
+/// puts them about 16pt below the window's top edge and left of where the
+/// card starts; the design draws its own dots in the card header, whose centre
+/// is 28pt below the top once the card keeps its 8pt inset and the header is
+/// 40pt, and whose first dot starts 13pt inside the card's leading edge. The
+/// window keeps ownership of its buttons - this only moves them - and
+/// re-applies after a resize or a full-screen transition, because AppKit
+/// restores its own titlebar layout on both. With the card collapsed the
+/// toolbar owns the leading edge and the buttons return to AppKit's own place
+/// and spacing.
 struct TrafficLightPositioner: NSViewRepresentable {
-    func makeNSView(context: Context) -> PositionerView { PositionerView() }
+    let showsSidebar: Bool
 
-    func updateNSView(_ nsView: PositionerView, context: Context) { nsView.apply() }
+    func makeNSView(context: Context) -> PositionerView {
+        let view = PositionerView()
+        view.showsSidebar = showsSidebar
+        return view
+    }
+
+    func updateNSView(_ nsView: PositionerView, context: Context) {
+        nsView.showsSidebar = showsSidebar
+    }
 
     final class PositionerView: NSView {
         private var isApplying = false
+        /// AppKit's own leading position for each button, taken before this
+        /// view first moves them. The group keeps AppKit's spacing between
+        /// buttons and can return to where AppKit put it.
+        private var nativeLeading: [NSWindow.ButtonType: CGFloat] = [:]
+        var showsSidebar = false {
+            didSet { apply() }
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -853,25 +872,37 @@ struct TrafficLightPositioner: NSViewRepresentable {
             apply()
         }
 
-        /// Places each button's centre on the header row's centre. The target
-        /// is built in window coordinates and converted into the button's own
-        /// superview, so a flipped titlebar and an unflipped one both land on
-        /// the same line.
+        /// Places each button's centre on the header row's centre, and its
+        /// leading edge 13pt inside the card's while the card is shown. The
+        /// targets are built in window coordinates and converted into the
+        /// button's own superview, so a flipped titlebar and an unflipped one
+        /// both land on the same line.
         func apply() {
             guard !isApplying, let window else { return }
             isApplying = true
             defer { isApplying = false }
             let centerFromTop = DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop
+            let cardLeading = DesignTokens.ControlMetrics.sidebarCardInset
+                + DesignTokens.ControlMetrics.sidebarTrafficLightLeadingGap
             for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
                 guard let button = window.standardWindowButton(type),
                       let superview = button.superview
                 else { continue }
+                if nativeLeading[type] == nil, button.frame.width > 0 {
+                    nativeLeading[type] = superview.convert(button.frame.origin, to: nil).x
+                }
+                guard let nativeX = nativeLeading[type] else { continue }
                 let centerInWindow = NSPoint(x: 0, y: window.frame.height - centerFromTop)
                 let centerInSuperview = superview.convert(centerInWindow, from: nil)
                 var frame = button.frame
                 let originY = centerInSuperview.y - frame.height / 2
-                guard abs(frame.origin.y - originY) > 0.01 else { continue }
+                // The three buttons shift as one group, each keeping the
+                // distance AppKit gave it from the close button.
+                let shift = showsSidebar ? cardLeading - (nativeLeading[.closeButton] ?? nativeX) : 0
+                let originX = superview.convert(NSPoint(x: nativeX + shift, y: 0), from: nil).x
+                guard abs(frame.origin.y - originY) > 0.01 || abs(frame.origin.x - originX) > 0.01 else { continue }
                 frame.origin.y = originY
+                frame.origin.x = originX
                 button.frame = frame
             }
         }
