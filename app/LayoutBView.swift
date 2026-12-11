@@ -189,12 +189,21 @@ struct LayoutBView: View {
                 SidebarToggleButton(columnVisibility: $columnVisibility, language: language)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.horizontal, DesignTokens.Spacing.card)
+            .padding(.leading, DesignTokens.Spacing.large)
+            .padding(.trailing, DesignTokens.Spacing.card)
             .frame(height: DesignTokens.ControlMetrics.sidebarHeaderHeight)
 
             // Flat tab list with no group header.
             SidebarTabView(model: model)
                 .scrollContentBackground(.hidden)
+                // Keeps the hosted table off the source-list style whose
+                // built-in 10 pt top inset the design does not have; see
+                // `SidebarListPlainStyle`.
+                .overlay(alignment: .topLeading) {
+                    SidebarListPlainStyle()
+                        .frame(width: 0, height: 0)
+                }
+                .background(SidebarListPlainStyle())
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             // Bottom area: no divider above it. Summon shortcut at left,

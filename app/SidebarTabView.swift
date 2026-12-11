@@ -1,9 +1,23 @@
 import AppKit
 import SwiftUI
 
+/// The list row inset the plain table style gives every row on its own.
+///
+/// SwiftUI's `.sidebar` list style reserves 16 pt; the plain style reserves
+/// 19 pt, which is what makes the pill's painted edge land `cardInset` from
+/// the card once the negative `rowInsets` pull it back by the difference.
+/// Measured in the layout harness at `.controlSize(.regular)`. At file scope
+/// so the static `rowInsets` initializer can read it.
+let plainListRowInset: CGFloat = 19
+
 // MARK: - Sidebar
 
 struct SidebarTabView: View {
+    /// The design's 4 pt of air above the first row, stated as a top content
+    /// margin on the list; see `SidebarListPlainStyle` for why the margin
+    /// alone cannot carry it.
+    static let listTopInset: CGFloat = DesignTokens.Spacing.xSmall
+
     @ObservedObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -38,6 +52,10 @@ struct SidebarTabView: View {
             }
         }
         .listStyle(.sidebar)
+        // The design puts the first row 4 pt under the card header. The
+        // source-list style's own 10 pt row-stack inset is removed by
+        // `SidebarListPlainStyle`; this margin then carries the figure.
+        .contentMargins(.top, Self.listTopInset, for: .scrollContent)
         .themeAccent(
             paletteID: model.preferences.themePalette,
             colorScheme: colorScheme,
@@ -45,8 +63,8 @@ struct SidebarTabView: View {
         )
         // The row fixes its own height, and `rowInsets` is what turns it into
         // the band the design asks for. `.controlSize(.regular)` is load-bearing:
-        // `listRowInset` is the 16 pt row inset the `.sidebar` style gives at
-        // this size, and the row's negative insets are measured from it.
+        // `plainListRowInset` is the 19 pt row inset the plain table style
+        // gives at this size, and the row's negative insets are measured from it.
         .controlSize(.regular)
         .focused($listFocused)
         .onChange(of: listFocused) { _, focused in
@@ -70,21 +88,21 @@ struct SidebarTabView: View {
     /// 2 pt gap between two neighbouring pills split above and below, and the
     /// band the list lays out measures `SidebarTabRowMetrics.rowBandHeight`.
     ///
-    /// The horizontal figure is negative on purpose. `.listStyle(.sidebar)`
-    /// insets every row by `listRowInset` on its own, and the design puts the
-    /// pill `cardInset` from the card's edge: pulling the row back by the
-    /// difference is what reaches that edge. The row paints into the list's own
-    /// inset, so the pill's rounded ends sit in the band the list reserved.
+    /// The horizontal figure is negative on purpose. The plain table style
+    /// insets every row's leading edge by `plainListRowInset` on its own,
+    /// and the design puts the pill `cardInset` from the card's edge:
+    /// pulling the leading edge back by the difference is what reaches that
+    /// edge. The plain cell's trailing edge sits 2 pt inside the row's
+    /// trailing edge (measured at the painted pill), so the trailing inset
+    /// states the design's figure minus that overhang. The row paints into
+    /// the list's own inset, so the pill's rounded ends sit in the band the
+    /// list reserved.
     static let rowInsets = EdgeInsets(
         top: SidebarTabRowMetrics.rowGap / 2,
-        leading: SidebarTabRowMetrics.cardInset - listRowInset,
+        leading: SidebarTabRowMetrics.cardInset - plainListRowInset,
         bottom: SidebarTabRowMetrics.rowGap / 2,
-        trailing: SidebarTabRowMetrics.cardInset - listRowInset
+        trailing: SidebarTabRowMetrics.cardInset - 2
     )
-
-    /// The inset the `.sidebar` list style gives every row on its own, measured
-    /// in the layout harness at `.controlSize(.regular)`.
-    static let listRowInset: CGFloat = 16
 
     /// Applies the tab a sidebar selection reports.
     ///
@@ -120,6 +138,68 @@ struct SidebarTabView: View {
             let tab = model.tabs[index]
             for _ in 0..<abs(delta) {
                 model.moveTab(tab, delta: step)
+            }
+        }
+    }
+}
+
+// MARK: - List geometry
+
+/// Keeps the sidebar table on the plain style and states the design's
+/// first-row inset on its scroll view.
+///
+/// The design puts the first row 4 pt under the card header, and the
+/// source-list style insets the whole row stack 10 pt from the table's top
+/// edge. `.contentMargins` cannot reach that because it applies to the
+/// scroll view's content, not the table's own row layout, and the
+/// horizontal half of the same inset is already compensated by the
+/// negative `rowInsets`. The source list's selection and row metrics all
+/// come from `SidebarTabView`'s own definitions, so the table's style only
+/// ever contributed that inset; dropping it removes the inset and the
+/// geometry is re-stated below, where the rows take it from. The 4 pt then
+/// lands as the scroll view's top content inset: plain rows start at the
+/// clip view's top, so the inset is the distance to the first row.
+struct SidebarListPlainStyle: NSViewRepresentable {
+    final class UntouchableView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = UntouchableView(frame: .zero)
+        DispatchQueue.main.async { Self.applyRetry(from: view) }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        Self.apply(from: nsView)
+    }
+
+    static func applyRetry(from view: NSView, attempts: Int = 40) {
+        apply(from: view)
+        guard attempts > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.025) { [weak view] in
+            guard let view else { return }
+            applyRetry(from: view, attempts: attempts - 1)
+        }
+    }
+
+    static func apply(from view: NSView) {
+        guard let table = SidebarSelectionHighlightSuppressor.enclosingTable(from: view) else { return }
+        if table.style != .plain { table.style = .plain }
+        // The plain style drops the source-list row metrics, so re-state the
+        // geometry the design fixes on the table itself, where the rows take
+        // it from.
+        table.intercellSpacing = NSSize(width: 3, height: 0)
+        table.rowHeight = SidebarTabRowMetrics.rowBandHeight
+        if let scrollView = table.enclosingScrollView {
+            // The scroll view's automatic content insets are the window's to
+            // manage, not the design's; turn them off so the stated inset is
+            // the one the rows measure.
+            scrollView.automaticallyAdjustsContentInsets = false
+            var insets = scrollView.contentInsets
+            insets.top = SidebarTabView.listTopInset
+            if abs(insets.top - scrollView.contentInsets.top) > 0.5 {
+                scrollView.contentInsets = insets
             }
         }
     }

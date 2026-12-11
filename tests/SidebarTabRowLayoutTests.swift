@@ -36,6 +36,36 @@ func registerSidebarTabRowLayoutTests() {
         }
     }
 
+    // MARK: - The design's list top inset and default width
+
+    TestRunner.add("the sidebar list starts its first row 4 pt below the header at the 210 pt default width") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try SidebarTabLayoutHarness(sidebarWidth: CGFloat(SidebarLayout.defaultWidth))
+                defer { harness.close() }
+                guard let table = harness.table else {
+                    TestRunner.fail("the sidebar list must render")
+                    return
+                }
+                expectEqual(
+                    table.bounds.width,
+                    CGFloat(SidebarLayout.defaultWidth),
+                    "the sidebar card is 210 pt wide at the default width"
+                )
+                let scroll = table.enclosingScrollView
+                let measuredGap = table.rect(ofRow: 0).origin.y + (scroll?.contentInsets.top ?? 0)
+                expectEqual(
+                    measuredGap,
+                    4,
+                    accuracy: 0.5,
+                    "the first row starts 4 pt below the list top (measured \(measuredGap): table\(table.rect(ofRow: 0).origin.y) + inset\(scroll?.contentInsets.top ?? -1))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
     // MARK: - Reordering keeps rows full width
 
     TestRunner.add("reordering tabs through the shipped onMove handler keeps every row full width") {
@@ -419,6 +449,13 @@ private final class SidebarTabLayoutHarness {
         hosting = NSHostingView(
             rootView: AnyView(
                 SidebarTabView(model: model)
+                    // The same shim the shipped window attaches, so this
+                    // harness measures the shipped list.
+                    .overlay(alignment: .topLeading) {
+                        SidebarListPlainStyle()
+                            .frame(width: 0, height: 0)
+                    }
+                    .background(SidebarListPlainStyle())
                     .frame(width: sidebarWidth)
             )
         )
