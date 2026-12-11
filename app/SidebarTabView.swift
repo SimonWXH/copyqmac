@@ -116,10 +116,12 @@ struct SidebarTabView: View {
     func applySelection(_ id: Int64) {
         DispatchQueue.main.async { [model] in
             MainActor.assumeIsolated {
-                // A deferred claim is not the pointer: it must not take the
-                // keyboard from the filter, the same rule the list's own focus
-                // change follows. A click claims focus in the row's tap.
-                if model.keyboardFocus != .filter {
+                // The selection writes the model a turn late, so its claim can
+                // land after another holder arrived. It fills an empty one and
+                // never takes the keyboard from the filter or the item list: a
+                // click claims focus in the row's tap, and the list claims it
+                // when it gains focus.
+                if model.keyboardFocus == .none {
                     model.setSidebarFocused(true)
                 }
                 model.selectTab(id)
