@@ -337,28 +337,57 @@ func registerColumnWidthTests() {
         }
     }
 
-    TestRunner.add("Layout B keeps the sidebar handle's 8 pt hot zone beside the card and the inspector follows the width") {
+    TestRunner.add("Layout B keeps the sidebar handle in an 8 pt strip between the card and the list, bar centered") {
         MainActor.assumeIsolated {
             do {
                 let harness = try SidebarHandleLayoutHarness(sidebarWidth: 200)
                 defer { harness.close() }
 
-                guard let card = harness.cardFrame, let strip = harness.handleFrame else {
-                    TestRunner.fail("could not measure the sidebar card and its resize handle")
+                guard let card = harness.cardFrame,
+                      let strip = harness.handleFrame,
+                      let bar = harness.indicatorFrame
+                else {
+                    TestRunner.fail("could not measure the sidebar card, its resize strip and the accent bar")
                     return
                 }
-                expectEqual(Double(strip.width), 8, accuracy: 0.5, "the hot zone is the 8 pt strip")
+                expectEqual(Double(strip.width), 8, accuracy: 0.5, "the strip is the 8 pt gap between the card and the list column")
                 expectEqual(
                     Double(strip.minX),
                     Double(card.maxX),
                     accuracy: 0.5,
-                    "the hot zone starts at the card's trailing edge"
+                    "the strip starts at the card's trailing edge, so the card no longer meets the list column"
                 )
                 expectEqual(
                     Double(strip.height),
-                    Double(harness.contentHeight),
+                    Double(harness.contentHeight) - 16,
                     accuracy: 1.0,
-                    "the hot zone runs the detail column's full height"
+                    "the strip keeps the design's 8 pt margin above and below"
+                )
+                expectEqual(
+                    Double(strip.minY),
+                    8,
+                    accuracy: 1.0,
+                    "the strip starts 8 pt above the window's bottom edge"
+                )
+                expectEqual(
+                    Double(strip.midY),
+                    Double(harness.contentHeight) / 2,
+                    accuracy: 1.0,
+                    "the strip is centered vertically in the window"
+                )
+                expectEqual(Double(bar.width), 2, accuracy: 0.5, "the accent bar is 2 pt wide")
+                expectEqual(Double(bar.height), 48, accuracy: 0.5, "the accent bar is 48 pt tall")
+                expectEqual(
+                    Double(bar.minX - strip.minX),
+                    Double(SidebarResizeHandleMetrics.indicatorLeadingOffset),
+                    accuracy: 0.5,
+                    "the bar sits 3 pt from the strip's leading edge, so its centre line is the strip's"
+                )
+                expectEqual(
+                    Double(bar.midY),
+                    Double(strip.midY),
+                    accuracy: 0.5,
+                    "the bar is centered vertically in the strip"
                 )
                 expectEqual(
                     Double(harness.renderedSidebarWidth ?? 0),
@@ -384,19 +413,85 @@ func registerColumnWidthTests() {
                 )
                 expectEqual(
                     Double(harness.renderedInspectorWidth ?? 0),
-                    272,
+                    264,
                     accuracy: 1.0,
-                    "the inspector's available width follows the 100 pt the card took"
+                    "the inspector gives up the 8 pt the shared strip now takes from the detail column"
                 )
                 guard let widerCard = harness.cardFrame, let widerStrip = harness.handleFrame else {
-                    TestRunner.fail("could not re-measure the card and handle after widening")
+                    TestRunner.fail("could not re-measure the card and strip after widening")
                     return
                 }
                 expectEqual(
                     Double(widerStrip.minX),
                     Double(widerCard.maxX),
                     accuracy: 0.5,
-                    "the hot zone keeps following the card's trailing edge"
+                    "the strip keeps following the card's trailing edge"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("the 8 pt strip keeps the middle column usable at the window's 640 pt minimum") {
+        MainActor.assumeIsolated {
+            do {
+                // The harness window cannot be asked for 640 pt directly:
+                // SwiftUI's content fitting size grows it to the toolbar's
+                // natural width, so the 640 pt case is checked from the
+                // footprint the rendered 900 pt window measures plus the
+                // shipped clamp the inspector applies to the remaining
+                // container.
+                let harness = try SidebarHandleLayoutHarness(sidebarWidth: SidebarLayout.defaultWidth)
+                defer { harness.close() }
+
+                guard let card = harness.cardFrame,
+                      let strip = harness.handleFrame,
+                      let inspectorWidth = harness.renderedInspectorWidth
+                else {
+                    TestRunner.fail("the window did not lay out the card, the strip and the inspector")
+                    return
+                }
+                expectEqual(Double(card.minX), 8, accuracy: 1.0, "the card keeps its 8 pt leading inset")
+                let occupied = Double(strip.maxX)
+                expectEqual(
+                    occupied,
+                    SidebarLayout.defaultWidth + Double(SidebarResizeHandleMetrics.hitWidth) + 8,
+                    accuracy: 1.0,
+                    "the sidebar footprint is the card, its 8 pt leading inset and the 8 pt strip"
+                )
+                let contentWidth = Double(harness.contentWidth)
+                expectEqual(
+                    Double(inspectorWidth),
+                    InspectorColumnLayout.clampWidth(
+                        InspectorColumnLayout.defaultWidth,
+                        containerWidth: CGFloat(contentWidth - occupied)
+                    ),
+                    accuracy: 1.0,
+                    "the rendered inspector width follows the shipped clamp"
+                )
+
+                // The window never shrinks below 640 pt wide (the design and
+                // `MainWindowController.minimumSize`), so apply the same
+                // shipped rules to that width.
+                let detailAtMinimum = 640 - occupied
+                expect(
+                    detailAtMinimum >= Double(InspectorColumnLayout.minItemListWidth),
+                    "the detail column keeps its 320 pt minimum at 640 pt (detail \(detailAtMinimum) pt)"
+                )
+                let inspectorAtMinimum = InspectorColumnLayout.clampWidth(
+                    InspectorColumnLayout.defaultWidth,
+                    containerWidth: CGFloat(detailAtMinimum)
+                )
+                expectEqual(
+                    inspectorAtMinimum,
+                    InspectorColumnLayout.minWidth,
+                    "the inspector falls back to its 240 pt minimum at 640 pt"
+                )
+                let listAtMinimum = detailAtMinimum - inspectorAtMinimum
+                expect(
+                    listAtMinimum > 0,
+                    "the item list keeps a positive width at 640 pt (list \(listAtMinimum) pt)"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
@@ -573,6 +668,8 @@ private final class SidebarHandleLayoutHarness {
 
     var contentHeight: CGFloat { hosting.bounds.height }
 
+    var contentWidth: CGFloat { hosting.bounds.width }
+
     func settle(_ seconds: TimeInterval) {
         let deadline = Date().addingTimeInterval(seconds)
         while Date() < deadline {
@@ -587,6 +684,9 @@ private final class SidebarHandleLayoutHarness {
 
     /// The resize handle's real frame, exposed by its clear marker.
     var handleFrame: NSRect? { frame(of: SidebarResizeHandleFrameMarker.identifier) }
+
+    /// The accent bar's real frame, exposed by the marker behind it.
+    var indicatorFrame: NSRect? { frame(of: SidebarResizeHandleIndicatorMarker.identifier) }
 
     /// The tab list's scroll view width, which is the card's rendered width.
     var renderedSidebarWidth: CGFloat? {

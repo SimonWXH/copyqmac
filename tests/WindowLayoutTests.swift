@@ -1125,14 +1125,14 @@ func registerWindowLayoutTests() {
                     return
                 }
                 // The design inset is 8pt: top, leading and bottom from the
-                // window edge, and no trailing inset (the card's right edge
-                // meets the detail column flush). The card's absolute top
-                // inset and the header buttons' centring on the traffic
-                // lights are asserted by the full-frame window test below, not
-                // here: this window starts without fullSizeContentView and its
-                // content view can end a titlebar below the frame top (668pt vs
-                // the 700pt frame in CI), so an absolute comparison here
-                // measures the harness.
+                // window edge, and no trailing inset of its own: the 8 pt
+                // resize strip follows the card before the detail column
+                // starts. The card's absolute top inset and the header
+                // buttons' centring on the traffic lights are asserted by the
+                // full-frame window test below, not here: this window starts
+                // without fullSizeContentView and its content view can end a
+                // titlebar below the frame top (668pt vs the 700pt frame in
+                // CI), so an absolute comparison here measures the harness.
                 let inset = 8.0
 
                 expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
@@ -1141,9 +1141,9 @@ func registerWindowLayoutTests() {
                     let detailLeading = listScroll.convert(listScroll.bounds, to: nil).minX
                     expectEqual(
                         Double(detailLeading - card.maxX),
-                        0,
+                        Double(SidebarResizeHandleMetrics.hitWidth),
                         accuracy: 1.0,
-                        "the detail column starts flush at the card's trailing edge, with no trailing inset"
+                        "the detail column starts after the 8 pt strip that follows the card"
                     )
                 } else {
                     TestRunner.fail("the window did not lay out the item list beside the card")

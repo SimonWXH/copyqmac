@@ -86,28 +86,32 @@ struct LayoutBView: View {
                         .padding(.leading, Self.sidebarCardInset)
                         .padding(.top, Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
+
+                    // The 8 pt strip sits between the card and the detail
+                    // column, so the card's trailing edge no longer touches
+                    // the list column and the whole strip is the handle.
+                    SidebarResizeHandle(
+                        width: $sidebarWidth,
+                        dragBase: $sidebarDragBase,
+                        storedWidth: model.preferences.sidebarWidth,
+                        isVisible: isSidebarVisible,
+                        language: lang,
+                        debouncer: sidebarDebouncer
+                    ) { committed in
+                        // Clearing the live width hands rendering back to
+                        // the committed preference, so a later reset or
+                        // repair cannot be shadowed by a stale drag.
+                        model.updatePreferences { $0.sidebarWidth = committed }
+                        sidebarWidth = nil
+                    }
+                    .frame(
+                        width: SidebarResizeHandleMetrics.hitWidth,
+                        height: max(0, geo.size.height - 2 * SidebarResizeHandleMetrics.verticalMargin)
+                    )
                 }
 
                 detailColumn(language: lang)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .leading) {
-                        if isSidebarVisible {
-                            SidebarResizeHandle(
-                                width: $sidebarWidth,
-                                dragBase: $sidebarDragBase,
-                                storedWidth: model.preferences.sidebarWidth,
-                                isVisible: isSidebarVisible,
-                                language: lang,
-                                debouncer: sidebarDebouncer
-                            ) { committed in
-                                // Clearing the live width hands rendering back to
-                                // the committed preference, so a later reset or
-                                // repair cannot be shadowed by a stale drag.
-                                model.updatePreferences { $0.sidebarWidth = committed }
-                                sidebarWidth = nil
-                            }
-                        }
-                    }
 
                 if isInspectorVisible {
                     InspectorResizeHandle(
@@ -144,22 +148,20 @@ struct LayoutBView: View {
         .onChange(of: model.noteBlurToken) { _, _ in noteFocused = false }
     }
 
-    /// The width the sidebar card and its leading inset take out of the
-    /// window, so the inspector's clamp measures the container it shares with
-    /// the item list rather than the whole window. The card's trailing edge
-    /// meets the detail column flush; there is no trailing inset and no
-    /// separator slot, and the resize handle's hot zone lies inside the detail
-    /// column's own leading edge.
+    /// The width the sidebar card, its leading inset and the resize strip
+    /// take out of the window, so the inspector's clamp measures the container
+    /// it shares with the item list rather than the whole window. The strip is
+    /// the handle's own 8 pt hot zone, and the detail column begins after it.
     private var sidebarOccupiedWidth: CGFloat {
         guard isSidebarVisible else { return 0 }
-        return resolvedSidebarWidth + Self.sidebarCardInset
+        return resolvedSidebarWidth + Self.sidebarCardInset + SidebarResizeHandleMetrics.hitWidth
     }
 
     /// The card's margin from the window edge (top, leading and bottom). The
     /// 8pt top margin is what makes the 40pt header row's centre line fall
     /// 28pt below the window top, where `TrafficLightPositioner` puts the
-    /// real traffic lights. There is no trailing margin: the card's right
-    /// edge meets the detail column flush.
+    /// real traffic lights. There is no trailing margin of its own: the 8 pt
+    /// resize strip follows the card before the detail column starts.
     private static let sidebarCardInset = DesignTokens.ControlMetrics.sidebarCardInset
 
     // MARK: - Floating Sidebar Card

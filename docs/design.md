@@ -322,9 +322,11 @@ edge.
   "Accessibility: Not granted", 10 pt in the popover glass at 5 pt radius, and
   it also carries the same words as the button's accessibility label.
 - **Resize handle.** An 8 pt strip between the card and the list column, with an
-  8 pt vertical margin. It is invisible at rest so the card keeps floating; while
-  hovered or dragged it draws a 2 pt accent bar, 48 pt tall, 5 pt radius, in the
-  middle of the strip. Dragging clamps the width to 160-300 pt.
+  8 pt vertical margin above and below. It is invisible at rest so the card keeps
+  floating; while hovered or dragged it draws a 2 pt accent bar, 48 pt tall, 5 pt
+  radius, on the strip's centre line (3 pt from its leading edge). Dragging
+  clamps the width to 160-300 pt. The strip is part of the sidebar's footprint,
+  so the detail column begins after it.
 
 ### Toolbar
 
