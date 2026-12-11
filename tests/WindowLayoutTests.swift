@@ -8,16 +8,6 @@ import AppKit
 import Foundation
 import SwiftUI
 
-/// The columns of a strip that carry more than half of its own peak of accent
-/// blue, which is where a 2 pt ring's paint sits; nil when the strip carries no
-/// such paint, as the row's does while the keyboard is elsewhere.
-func focusRingColumns(_ blueness: [Double]) -> (peak: Double, first: Int, last: Int)? {
-    guard let peak = blueness.max(), peak >= 0.15 else { return nil }
-    let painted = blueness.enumerated().filter { $0.element >= peak / 2 }.map(\.offset)
-    guard let first = painted.first, let last = painted.last else { return nil }
-    return (peak, first, last)
-}
-
 func registerWindowLayoutTests() {
     TestRunner.currentSuite = "WindowLayout"
 
@@ -1052,42 +1042,64 @@ func registerWindowLayoutTests() {
                     size: NSSize(width: 900, height: 620)
                 )
                 defer { harness.close() }
+                // A fixed appearance is what makes the reading repeatable: the
+                // pill's own fill and the ring both move with it, and the test
+                // reads their difference rather than either colour.
+                harness.window.appearance = NSAppearance(named: .aqua)
                 harness.settle(0.6)
 
-                // The ring is the bluest paint in the row's leading strip: a
-                // window that is not key washes the accent towards the card, so
-                // the strip is read by how blue it is rather than against one
-                // fixed colour.
-                func blueness(_ strip: [(r: Double, g: Double, b: Double)]) -> [Double] {
-                    strip.map { $0.b - max($0.r, $0.g) }
+                /// How far each column repainted, channel by channel.
+                func repaint(
+                    _ after: [(r: Double, g: Double, b: Double)],
+                    from before: [(r: Double, g: Double, b: Double)]
+                ) -> [Double] {
+                    zip(after, before).map { pair in
+                        max(
+                            abs(pair.0.r - pair.1.r),
+                            max(abs(pair.0.g - pair.1.g), abs(pair.0.b - pair.1.b))
+                        )
+                    }
                 }
 
-                // The window hands the sidebar the keyboard as it opens, so
-                // the ring is painted from the first render. The test then
-                // takes the keyboard away and gives it back through the app's
-                // own focus signal: those two changes carry nothing else a
-                // publishing model could redraw the row for, which is what the
-                // ring depends on.
+                // The window hands the sidebar the keyboard as it opens, so the
+                // ring is painted from the first render; the test takes the
+                // keyboard away to read the row without it, then gives it back.
                 expect(
                     harness.model.keyboardFocus == .sidebar,
                     "the shipped window gives the sidebar the keyboard when it opens"
                 )
+                harness.model.setSidebarFocused(false)
+                harness.settle(0.4)
+                guard let idle = harness.selectedSidebarRowLeadingStrip() else {
+                    TestRunner.fail("the shipped window must render its selected sidebar row")
+                    return
+                }
+
+                harness.model.setSidebarFocused(true)
+                harness.settle(0.4)
                 guard let focused = harness.selectedSidebarRowLeadingStrip() else {
                     TestRunner.fail("the shipped window must render its selected sidebar row")
                     return
                 }
-                guard let ring = focusRingColumns(blueness(focused.colors)) else {
+                let spacing = Double(focused.spacing)
+                let changed = repaint(focused.colors, from: idle.colors)
+                let fill = Int((Double(SidebarTabRowMetrics.cardInset + 4) / spacing).rounded())
+                expect(
+                    changed[fill] <= 0.05,
+                    "the pill's own fill does not repaint when the keyboard moves (changed by \(changed[fill]))"
+                )
+                let painted = changed.enumerated().filter { $0.element >= 0.1 }.map(\.offset)
+                guard let first = painted.first, let last = painted.last else {
                     TestRunner.fail("the focused sidebar row must paint its focus ring in the shipped window")
                     return
                 }
-                let spacing = Double(focused.spacing)
                 expectEqual(
-                    Double(ring.first) * spacing,
+                    Double(first) * spacing,
                     Double(SidebarTabRowMetrics.cardInset),
                     accuracy: 0.8,
-                    "the ring starts on the pill's edge, 8 pt inside the list (measured \(Double(ring.first) * spacing) pt)"
+                    "the ring starts on the pill's edge, 8 pt inside the list (measured \(Double(first) * spacing) pt)"
                 )
-                let span = Double(ring.last - ring.first) * spacing
+                let span = Double(last - first) * spacing
                 expect(
                     span >= 1.5 && span <= 3.0,
                     "the ring covers the design's 2 pt (measured \(span) pt)"
@@ -1099,20 +1111,10 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("the shipped window must render its selected sidebar row")
                     return
                 }
-                expectNil(
-                    focusRingColumns(blueness(cleared.colors)),
-                    "the ring clears as soon as the keyboard leaves the sidebar"
-                )
-
-                harness.model.setSidebarFocused(true)
-                harness.settle(0.4)
-                guard let returned = harness.selectedSidebarRowLeadingStrip() else {
-                    TestRunner.fail("the shipped window must render its selected sidebar row")
-                    return
-                }
-                expectNotNil(
-                    focusRingColumns(blueness(returned.colors)),
-                    "the ring comes back when the keyboard returns, without the row being rebuilt"
+                let leftover = repaint(cleared.colors, from: idle.colors).max() ?? 0
+                expect(
+                    leftover <= 0.05,
+                    "the ring clears as soon as the keyboard leaves the sidebar (left \(leftover))"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
