@@ -173,35 +173,13 @@ struct SidebarTabRow: View {
         let isDark = colorScheme == .dark
         let palette = ThemePalettes.palette(for: themeAccent.paletteID)
         if isSelected {
-            let stops: (Color, Color) = {
-                if let palette {
-                    let grad = palette.listGradientStops(isDark: isDark)
-                    if isDark {
-                        return (grad.start.color.opacity(0.28), grad.end.color.opacity(0.24))
-                    } else {
-                        let c1 = DesignTokens.Colors.colorMix(grad.start.nsColor, fraction: 0.18, over: .white, backgroundOpacity: 0.22)
-                        let c2 = DesignTokens.Colors.colorMix(grad.end.nsColor, fraction: 0.15, over: .white, backgroundOpacity: 0.16)
-                        return (Color(nsColor: c1), Color(nsColor: c2))
-                    }
-                } else {
-                    // Following the system accent still leaves the default
-                    // pill a near-neutral blue; the design's pill is the
-                    // prototype's blue-to-cyan pair.
-                    let start = DesignTokens.Colors.sidebarSelectionStartNSColor
-                    let end = DesignTokens.Colors.sidebarSelectionEndNSColor
-                    if isDark {
-                        return (
-                            Color(nsColor: start.withAlphaComponent(0.28)),
-                            Color(nsColor: end.withAlphaComponent(0.24))
-                        )
-                    }
-                    let c1 = DesignTokens.Colors.colorMix(start, fraction: 0.20, over: .white, backgroundOpacity: 0.24)
-                    let c2 = DesignTokens.Colors.colorMix(end, fraction: 0.16, over: .white, backgroundOpacity: 0.18)
-                    return (Color(nsColor: c1), Color(nsColor: c2))
-                }
-            }()
+            let stops = DesignTokens.Colors.sidebarSelectionStops(
+                for: themeAccent.paletteID,
+                accent: NSColor(themeAccent.color),
+                isDark: isDark
+            )
             LinearGradient(
-                colors: [stops.0, stops.1],
+                colors: [Color(nsColor: stops.start), Color(nsColor: stops.end)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )

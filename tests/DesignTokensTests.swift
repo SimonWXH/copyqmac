@@ -384,8 +384,9 @@ func registerDesignTokensTests() {
         MainActor.assumeIsolated {
             let scale: CGFloat = 2
             // Hosted in an NSHostingView rather than an ImageRenderer: the
-            // renderer leaves SwiftUI's render state behind for the suites
-            // that run after this one, which then compare their own renders.
+            // chevron's place comes from the layout AppKit gives the menu's
+            // label, so this reads a real hosting hierarchy rather than a
+            // renderer's snapshot of one.
             let hosting = NSHostingView(
                 rootView: SearchScopeLabel(text: "Current", textColor: .red, chevronColor: .blue)
             )
@@ -499,6 +500,549 @@ func registerDesignTokensTests() {
         expect(srgbDistance(start, fixedStart) > 0.1, "the first stop must follow the accent, not #007AFF")
         expect(srgbDistance(end, fixedEnd) > 0.1, "the second stop must not be #5AC8FA")
     }
+
+    // MARK: - Sidebar pill, card fill and card shadow
+
+    // The expected values below are written out from docs/design.md rather
+    // than recomputed here: Selection (the pill's two stops per palette and
+    // appearance), the card gradient's 38/20/9 dark stack, and the card's
+    // two shadow layers. Each one is the design's mix applied to the stop it
+    // names, so a formula that drifts fails here instead of agreeing with
+    // itself.
+    TestRunner.add("the sidebar pill, card fill and card shadow carry the design's values") {
+        // macOS blue as the prototypes render it: #007AFF light, #0A84FF dark.
+        let macBlue = NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1)
+        let macBlueDark = NSColor(srgbRed: 0x0A / 255.0, green: 0x84 / 255.0, blue: 1, alpha: 1)
+
+        // System pill, light: accent 20% over white 24% -> #5AC8FA 16% over
+        // white 18%.
+        let systemLight = DesignTokens.Colors.sidebarSelectionStops(for: .system, accent: macBlue, isDark: false)
+        expectColor(systemLight.start, (0.4898, 0.7339, 1.0000, 0.3920), "system light start")
+        expectColor(systemLight.end, (0.6673, 0.8891, 0.9899, 0.3112), "system light end")
+
+        // System pill, dark: the accent at 30% -> #64D2FF at 22%.
+        let systemDark = DesignTokens.Colors.sidebarSelectionStops(for: .system, accent: macBlueDark, isDark: true)
+        expectColor(systemDark.start, (0.0392, 0.5176, 1.0000, 0.3000), "system dark start")
+        expectColor(systemDark.end, (0.3922, 0.8235, 1.0000, 0.2200), "system dark end")
+
+        // Named pill: Indigo hour samples 25% #403D6E, 50% #826897 and 75%
+        // #DBA29E for a light list, and its pill mixes start 18% over white
+        // 22% -> end 15% over white 16%.
+        let indigoLight = DesignTokens.Colors.sidebarSelectionStops(for: .indigoHour, accent: macBlue, isDark: false)
+        expectColor(indigoLight.start, (0.6259, 0.6200, 0.7160, 0.3604), "named light start")
+        expectColor(indigoLight.end, (0.9259, 0.8087, 0.8005, 0.2860), "named light end")
+
+        // Named pill, dark: the same palette's 0% #23284F and 75% #DBA29E
+        // drawn as bare 28% and 24% tints.
+        let indigoDark = DesignTokens.Colors.sidebarSelectionStops(for: .indigoHour, accent: macBlueDark, isDark: true)
+        expectColor(indigoDark.start, (0.1373, 0.1569, 0.3098, 0.2800), "named dark start")
+        expectColor(indigoDark.end, (0.8588, 0.6353, 0.6196, 0.2400), "named dark end")
+
+        // Card fill, dark named: start 38% over window 58%, mid 20% over
+        // window 54% at 55%, end 9% over window 54%.
+        let card = DesignTokens.Colors.sidebarCardGradientStops(for: .indigoHour, accent: macBlueDark, isDark: true)
+        expectEqual(card.count, 3, "the dark named card is a three-stop gradient")
+        if card.count == 3 {
+            expectEqual(Double(card[0].location), 0, accuracy: 0.0001, "the first card stop sits at the top")
+            expectEqual(Double(card[1].location), 0.55, accuracy: 0.0001, "the middle card stop sits at 55%")
+            expectEqual(Double(card[2].location), 1, accuracy: 0.0001, "the last card stop sits at the bottom")
+            expectColor(card[0].color, (0.1277, 0.1378, 0.2164, 0.7396), "dark named card start")
+            expectColor(card[1].color, (0.1598, 0.1561, 0.2169, 0.6320), "dark named card middle")
+            expectColor(card[2].color, (0.2324, 0.1978, 0.1954, 0.5814), "dark named card end")
+        }
+
+        // The card's two shadows: `0 8 24` label 10% over `0 1 3` label 6% in
+        // light appearance, and black 45% over `0 1 4` black 28% in dark.
+        // SwiftUI's radius is half the CSS blur, so 24 draws at 12 and 4 at 2.
+        let lightLayers = DesignTokens.Shadow.sidebarCardLayers(isDark: false)
+        expectEqual(lightLayers.count, 2, "the card casts two shadow layers")
+        if lightLayers.count == 2 {
+            expectEqual(Double(lightLayers[0].radius), 12, accuracy: 0.001, "light layer one is the 24 pt blur")
+            expectEqual(Double(lightLayers[0].offset.height), 8, accuracy: 0.001, "light layer one drops 8 pt")
+            expectEqual(srgbComponents(lightLayers[0].color).a, 0.10, accuracy: 0.001, "light layer one is label 10%")
+            expectEqual(Double(lightLayers[1].radius), 1.5, accuracy: 0.001, "light layer two is the 3 pt blur")
+            expectEqual(Double(lightLayers[1].offset.height), 1, accuracy: 0.001, "light layer two drops 1 pt")
+            expectEqual(srgbComponents(lightLayers[1].color).a, 0.06, accuracy: 0.001, "light layer two is label 6%")
+        }
+        let darkLayers = DesignTokens.Shadow.sidebarCardLayers(isDark: true)
+        expectEqual(darkLayers.count, 2, "the card casts two shadow layers in dark appearance")
+        if darkLayers.count == 2 {
+            expectEqual(srgbComponents(darkLayers[0].color).a, 0.45, accuracy: 0.001, "dark layer one is black 45%")
+            expectEqual(srgbComponents(darkLayers[1].color).a, 0.28, accuracy: 0.001, "dark layer two is black 28%")
+            expectEqual(Double(darkLayers[1].radius), 2, accuracy: 0.001, "dark layer two is the 4 pt blur")
+            expectEqual(Double(darkLayers[1].offset.height), 1, accuracy: 0.001, "dark layer two drops 1 pt")
+            expectEqual(srgbComponents(darkLayers[1].color).r, 0, accuracy: 0.001, "dark layers are black")
+        }
+    }
+
+    TestRunner.add("a selected sidebar row paints the design's pill in both palettes and appearances") {
+        MainActor.assumeIsolated {
+            let cases: [(name: String, palette: ThemePaletteID, accent: NSColor, isDark: Bool, backdrop: NSColor)] = [
+                ("system light", .system, NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1), false, .white),
+                ("system dark", .system, NSColor(srgbRed: 0x0A / 255.0, green: 0x84 / 255.0, blue: 1, alpha: 1), true, SRGBColor.darkWindowBackground.nsColor),
+                ("named light", .indigoHour, NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1), false, .white),
+                ("named dark", .indigoHour, NSColor(srgbRed: 0x0A / 255.0, green: 0x84 / 255.0, blue: 1, alpha: 1), true, SRGBColor.darkWindowBackground.nsColor)
+            ]
+            for testCase in cases {
+                let stops = DesignTokens.Colors.sidebarSelectionStops(
+                    for: testCase.palette,
+                    accent: testCase.accent,
+                    isDark: testCase.isDark
+                )
+                guard let shipped = selectedSidebarRowPixels(
+                    palette: testCase.palette,
+                    accent: testCase.accent,
+                    isDark: testCase.isDark,
+                    backdrop: testCase.backdrop
+                ),
+                let reference = pillGradientPixels(
+                    start: stops.start,
+                    end: stops.end,
+                    isDark: testCase.isDark,
+                    backdrop: testCase.backdrop
+                ) else {
+                    TestRunner.fail("the pill did not render for \(testCase.name)")
+                    continue
+                }
+                // The shipped row must paint what the tokens hold, drawn by the
+                // same renderer: a row that keeps its own hardcoded pair reads
+                // outside this, while the platform's colour management, which
+                // moves both renderings alike, cancels out.
+                expectClose(
+                    shipped.leading,
+                    reference.leading,
+                    accuracy: 0.01,
+                    "\(testCase.name) pill 15% along the diagonal"
+                )
+                expectClose(
+                    shipped.trailing,
+                    reference.trailing,
+                    accuracy: 0.01,
+                    "\(testCase.name) pill 85% along the diagonal"
+                )
+                let backdrop = srgbComponents(testCase.backdrop)
+                expect(
+                    channelDistance(reference.leading, backdrop) > 0.02
+                        && channelDistance(reference.trailing, backdrop) > 0.02,
+                    "\(testCase.name) pill must be painted, not left as bare backdrop"
+                )
+            }
+        }
+    }
+
+    TestRunner.add("the sidebar card surface paints the design's dark named fill and adds its second shadow") {
+        MainActor.assumeIsolated {
+            let darkWindow = SRGBColor.darkWindowBackground.nsColor
+            let cardSize = CGSize(width: 210, height: 300)
+            let stops = DesignTokens.Colors.sidebarCardGradientStops(
+                for: .indigoHour,
+                accent: NSColor(srgbRed: 0x0A / 255.0, green: 0x84 / 255.0, blue: 1, alpha: 1),
+                isDark: true
+            )
+            guard let shipped = renderedCard(
+                palette: .indigoHour,
+                accent: NSColor(srgbRed: 0x0A / 255.0, green: 0x84 / 255.0, blue: 1, alpha: 1),
+                isDark: true,
+                cardSize: cardSize,
+                shadowLayers: [],
+                backdrop: darkWindow
+            ),
+            let reference = renderedCardGradient(stops: stops, cardSize: cardSize, isDark: true, backdrop: darkWindow)
+            else {
+                TestRunner.fail("the card surface did not render")
+                return
+            }
+            // The surface sits 30 pt inside the rendered frame on every side.
+            let cardTop: CGFloat = 30
+            let middleX = cardTop + cardSize.width / 2
+            for fraction in [0.02, 0.55, 0.98] {
+                let point = CGPoint(x: middleX, y: cardTop + cardSize.height * fraction)
+                guard let drawn = shipped.components(at: point),
+                      let expected = reference.components(at: point)
+                else {
+                    TestRunner.fail("the card fill did not render at \(fraction) of its height")
+                    continue
+                }
+                expectClose(drawn, expected, accuracy: 0.01, "card fill at \(fraction) of its height")
+            }
+
+            // The tight second layer has to reach the pixels: the shipped stack
+            // must leave the card's bottom edge darker than the broad layer
+            // alone, and the two must agree where the tight layer has none.
+            // This one reading goes through ImageRenderer, the only offscreen
+            // renderer here that draws SwiftUI's shadows; it is compared
+            // against a second rendering, so its colour handling does not
+            // matter.
+            guard let shippedShadow = imageRenderedCard(
+                palette: .indigoHour,
+                accent: NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1),
+                isDark: false,
+                cardSize: CGSize(width: 210, height: 120),
+                shadowLayers: nil,
+                backdrop: .white
+            ),
+            let broadOnly = imageRenderedCard(
+                palette: .indigoHour,
+                accent: NSColor(srgbRed: 0, green: 0x7A / 255.0, blue: 1, alpha: 1),
+                isDark: false,
+                cardSize: CGSize(width: 210, height: 120),
+                shadowLayers: Array(DesignTokens.Shadow.sidebarCardLayers(isDark: false).prefix(1)),
+                backdrop: .white
+            ) else {
+                TestRunner.fail("the card shadows did not render")
+                return
+            }
+            let shadowCardTop: CGFloat = 30
+            let cardBottom = shadowCardTop + 120
+            let shadowProbeX = shadowCardTop + 210 / 2
+            guard let shippedNear = shippedShadow.components(at: CGPoint(x: shadowProbeX, y: cardBottom + 2)),
+                  let broadNear = broadOnly.components(at: CGPoint(x: shadowProbeX, y: cardBottom + 2)),
+                  let shippedFar = shippedShadow.components(at: CGPoint(x: shadowProbeX, y: cardBottom + 24)),
+                  let broadFar = broadOnly.components(at: CGPoint(x: shadowProbeX, y: cardBottom + 24))
+            else {
+                TestRunner.fail("the card shadow pixels could not be read")
+                return
+            }
+            expect(
+                shippedNear.r < broadNear.r - 0.004,
+                "2 pt below the card the second layer must darken the edge: shipped \(shippedNear.r) vs broad only \(broadNear.r)"
+            )
+            expect(
+                abs(shippedFar.r - broadFar.r) <= 0.002,
+                "24 pt below the card the tight layer must be gone: shipped \(shippedFar.r) vs broad only \(broadFar.r)"
+            )
+        }
+    }
+}
+
+// MARK: - Colour readings
+
+private typealias ColorComponents = (r: Double, g: Double, b: Double, a: Double)
+
+private func srgbComponents(_ color: NSColor) -> ColorComponents {
+    let resolved = color.usingColorSpace(.sRGB) ?? color
+    return (
+        Double(resolved.redComponent),
+        Double(resolved.greenComponent),
+        Double(resolved.blueComponent),
+        Double(resolved.alphaComponent)
+    )
+}
+
+/// How far apart two colours are in their largest channel.
+private func channelDistance(_ a: ColorComponents, _ b: ColorComponents) -> Double {
+    max(abs(a.r - b.r), max(abs(a.g - b.g), abs(a.b - b.b)))
+}
+
+private func expectColor(
+    _ color: NSColor,
+    _ expected: ColorComponents,
+    _ message: String,
+    accuracy: Double = 0.0015
+) {
+    expectClose(srgbComponents(color), expected, accuracy: accuracy, message)
+}
+
+private func expectClose(
+    _ actual: ColorComponents,
+    _ expected: ColorComponents,
+    accuracy: Double,
+    _ message: String
+) {
+    expect(
+        abs(actual.r - expected.r) <= accuracy
+            && abs(actual.g - expected.g) <= accuracy
+            && abs(actual.b - expected.b) <= accuracy
+            && abs(actual.a - expected.a) <= accuracy,
+        "\(message): drew \(describe(actual)), expected \(describe(expected))"
+    )
+}
+
+private func describe(_ components: ColorComponents) -> String {
+    String(
+        format: "r %.4f g %.4f b %.4f a %.4f",
+        components.r,
+        components.g,
+        components.b,
+        components.a
+    )
+}
+
+// MARK: - Offscreen renders
+
+/// A rendered view's cached pixels, read back in points from its top-left
+/// corner. The glass material is not part of the cache, so the reading is the
+/// view's own pixels over the window's opaque background.
+@MainActor
+private struct RenderedBitmap {
+    let rep: NSBitmapImageRep
+    let scale: CGFloat
+
+    func components(at point: CGPoint) -> ColorComponents? {
+        let x = Int((point.x * scale).rounded())
+        let y = Int((point.y * scale).rounded())
+        guard x >= 0, x < rep.pixelsWide, y >= 0, y < rep.pixelsHigh,
+              let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+        else { return nil }
+        return (
+            Double(color.redComponent),
+            Double(color.greenComponent),
+            Double(color.blueComponent),
+            Double(color.alphaComponent)
+        )
+    }
+}
+
+@MainActor
+private func renderedBitmap(of view: AnyView, size: CGSize, isDark: Bool, backdrop: NSColor) -> RenderedBitmap? {
+    let hosting = NSHostingView(rootView: view)
+    hosting.frame = NSRect(origin: .zero, size: size)
+    let window = NSWindow(
+        contentRect: NSRect(origin: .zero, size: size),
+        styleMask: [.borderless],
+        backing: .buffered,
+        defer: false
+    )
+    window.isReleasedWhenClosed = false
+    window.isOpaque = true
+    window.backgroundColor = backdrop
+    window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+    window.contentView = hosting
+    window.makeKeyAndOrderFront(nil)
+    let deadline = Date().addingTimeInterval(0.4)
+    while Date() < deadline {
+        _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+    }
+    hosting.layoutSubtreeIfNeeded()
+    defer {
+        window.orderOut(nil)
+        window.contentView = nil
+    }
+    guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return nil }
+    hosting.cacheDisplay(in: hosting.bounds, to: rep)
+    return RenderedBitmap(rep: rep, scale: max(CGFloat(rep.pixelsWide) / hosting.bounds.width, 1))
+}
+
+/// An image from `ImageRenderer`, for readings the window's cached pixels do
+/// not carry (SwiftUI draws its shadows outside the cached content).
+@MainActor
+private struct RenderedImage {
+    let image: CGImage
+    let scale: Double
+
+    func components(at point: CGPoint) -> ColorComponents? {
+        let width = image.width
+        let height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &bytes,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let x = Int((Double(point.x) * scale).rounded())
+        let y = Int((Double(point.y) * scale).rounded())
+        guard x >= 0, x < width, y >= 0, y < height else { return nil }
+        let index = (y * width + x) * 4
+        let alpha = Double(bytes[index + 3]) / 255
+        guard alpha > 0 else { return (0, 0, 0, 0) }
+        return (
+            Double(bytes[index]) / 255 / alpha,
+            Double(bytes[index + 1]) / 255 / alpha,
+            Double(bytes[index + 2]) / 255 / alpha,
+            alpha
+        )
+    }
+}
+
+/// The shipped sidebar row, selected, at the size the list lays it out.
+@MainActor
+private func selectedSidebarRow(palette: ThemePaletteID, accent: NSColor, backdrop: NSColor) -> AnyView? {
+    let store: ClipboardStore
+    do { store = try ClipboardStore(inMemory: true) } catch { return nil }
+    let history = ClipboardHistory(store: store)
+    guard let tab = try? history.addTab(name: "Be") else { return nil }
+    let model = AppModel(history: history)
+    model.bootstrap()
+    model.selectTab(tab.id)
+    return AnyView(
+        SidebarTabRow(model: model, tab: tab)
+            .frame(width: pillRenderWidth, height: SidebarTabRowMetrics.pillHeight)
+            .background(Color(nsColor: backdrop))
+            .environment(
+                \.themeAccent,
+                ThemeAccent(paletteID: palette, color: Color(nsColor: accent), textColor: Color(nsColor: accent))
+            )
+    )
+}
+
+/// The design's two stops drawn as the row draws them, for the comparison.
+private func pillGradient(stops: (start: NSColor, end: NSColor), backdrop: NSColor) -> AnyView {
+    AnyView(
+        RoundedRectangle(cornerRadius: SidebarTabRowMetrics.pillRadius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(nsColor: stops.start), Color(nsColor: stops.end)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: pillRenderWidth, height: SidebarTabRowMetrics.pillHeight)
+            .background(Color(nsColor: backdrop))
+    )
+}
+
+private let pillRenderWidth: CGFloat = 200
+
+/// Both points sit on the pill's own diagonal, inside the empty margin above
+/// and below the row's text, where the gradient is at the same place whether
+/// its axis is measured in points or in the rect's normalised units: 30 pt of
+/// 200 is 15% along, and 170 pt is 85%.
+@MainActor
+private func pillPoints() -> (leading: CGPoint, trailing: CGPoint) {
+    let height = SidebarTabRowMetrics.pillHeight
+    func diagonal(atX x: CGFloat) -> CGPoint {
+        CGPoint(x: x, y: x * height / pillRenderWidth)
+    }
+    return (diagonal(atX: 0.15 * pillRenderWidth), diagonal(atX: 0.85 * pillRenderWidth))
+}
+
+@MainActor
+private func selectedSidebarRowPixels(
+    palette: ThemePaletteID,
+    accent: NSColor,
+    isDark: Bool,
+    backdrop: NSColor
+) -> (leading: ColorComponents, trailing: ColorComponents)? {
+    guard let row = selectedSidebarRow(palette: palette, accent: accent, backdrop: backdrop),
+          let bitmap = renderedBitmap(
+              of: row,
+              size: CGSize(width: pillRenderWidth, height: SidebarTabRowMetrics.pillHeight),
+              isDark: isDark,
+              backdrop: backdrop
+          )
+    else { return nil }
+    let points = pillPoints()
+    guard let leading = bitmap.components(at: points.leading),
+          let trailing = bitmap.components(at: points.trailing)
+    else { return nil }
+    return (leading, trailing)
+}
+
+@MainActor
+private func pillGradientPixels(
+    start: NSColor,
+    end: NSColor,
+    isDark: Bool,
+    backdrop: NSColor
+) -> (leading: ColorComponents, trailing: ColorComponents)? {
+    let bitmap = renderedBitmap(
+        of: pillGradient(stops: (start, end), backdrop: backdrop),
+        size: CGSize(width: pillRenderWidth, height: SidebarTabRowMetrics.pillHeight),
+        isDark: isDark,
+        backdrop: backdrop
+    )
+    guard let bitmap else { return nil }
+    let points = pillPoints()
+    guard let leading = bitmap.components(at: points.leading),
+          let trailing = bitmap.components(at: points.trailing)
+    else { return nil }
+    return (leading, trailing)
+}
+
+/// The shipped card surface centred in a padded frame over an opaque backdrop.
+@MainActor
+private func renderedCard(
+    palette: ThemePaletteID,
+    accent: NSColor,
+    isDark: Bool,
+    cardSize: CGSize,
+    shadowLayers: [DesignTokens.Shadow.Layer]?,
+    backdrop: NSColor
+) -> RenderedBitmap? {
+    let card = SidebarCardSurface(
+        paletteID: palette,
+        accent: Color(nsColor: accent),
+        isDark: isDark,
+        shadowLayers: shadowLayers
+    )
+    .frame(width: cardSize.width, height: cardSize.height)
+    return renderedBitmap(
+        of: cardPaddedView(AnyView(card), cardSize: cardSize, backdrop: backdrop),
+        size: cardFrameSize(cardSize),
+        isDark: isDark,
+        backdrop: backdrop
+    )
+}
+
+/// The token's own stops drawn in the card's shape, for the comparison.
+@MainActor
+private func renderedCardGradient(
+    stops: [(color: NSColor, location: CGFloat)],
+    cardSize: CGSize,
+    isDark: Bool,
+    backdrop: NSColor
+) -> RenderedBitmap? {
+    let gradient = RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
+        .fill(
+            LinearGradient(
+                stops: stops.map { Gradient.Stop(color: Color(nsColor: $0.color), location: $0.location) },
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+        .frame(width: cardSize.width, height: cardSize.height)
+    return renderedBitmap(
+        of: cardPaddedView(AnyView(gradient), cardSize: cardSize, backdrop: backdrop),
+        size: cardFrameSize(cardSize),
+        isDark: isDark,
+        backdrop: backdrop
+    )
+}
+
+private let cardRenderMargin: CGFloat = 30
+
+private func cardFrameSize(_ cardSize: CGSize) -> CGSize {
+    CGSize(width: cardSize.width + cardRenderMargin * 2, height: cardSize.height + cardRenderMargin * 2)
+}
+
+@MainActor
+private func cardPaddedView(_ card: AnyView, cardSize: CGSize, backdrop: NSColor) -> AnyView {
+    let frame = cardFrameSize(cardSize)
+    return AnyView(
+        Color(nsColor: backdrop)
+            .frame(width: frame.width, height: frame.height)
+            .overlay(card)
+    )
+}
+
+@MainActor
+private func imageRenderedCard(
+    palette: ThemePaletteID,
+    accent: NSColor,
+    isDark: Bool,
+    cardSize: CGSize,
+    shadowLayers: [DesignTokens.Shadow.Layer]?,
+    backdrop: NSColor
+) -> RenderedImage? {
+    let card = SidebarCardSurface(
+        paletteID: palette,
+        accent: Color(nsColor: accent),
+        isDark: isDark,
+        shadowLayers: shadowLayers
+    )
+    .frame(width: cardSize.width, height: cardSize.height)
+    let appearance: ColorScheme = isDark ? .dark : .light
+    let view = cardPaddedView(AnyView(card), cardSize: cardSize, backdrop: backdrop)
+        .environment(\EnvironmentValues.colorScheme, appearance)
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 2
+    guard let image = renderer.cgImage else { return nil }
+    return RenderedImage(image: image, scale: 2)
 }
 
 private func srgbDistance(_ a: NSColor, _ b: NSColor) -> Double {

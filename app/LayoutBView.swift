@@ -202,8 +202,14 @@ struct LayoutBView: View {
             sidebarFooter(language: language)
         }
         .background(.ultraThinMaterial)
-        .background(sidebarCardGradient)
         .clipShape(cardShape)
+        .background(
+            SidebarCardSurface(
+                paletteID: themeAccent.paletteID,
+                accent: themeAccent.color,
+                isDark: colorScheme == .dark
+            )
+        )
         .overlay(
             cardShape
                 .strokeBorder(sidebarBorderColor, lineWidth: DesignTokens.ControlMetrics.borderWidth)
@@ -214,12 +220,6 @@ struct LayoutBView: View {
                 .frame(height: DesignTokens.Spacing.hairline)
                 .padding(.horizontal, DesignTokens.Radius.card)
         }
-        .shadow(
-            color: colorScheme == .dark ? Color.black.opacity(0.45) : Color.black.opacity(0.10),
-            radius: 12,
-            x: 0,
-            y: 8
-        )
         .overlay(SidebarCardFrameMarker())
     }
 
@@ -261,45 +261,6 @@ struct LayoutBView: View {
         }
         .padding(.vertical, DesignTokens.Spacing.medium)
         .padding(.horizontal, DesignTokens.Spacing.card)
-    }
-
-    private var sidebarCardGradient: LinearGradient {
-        let isDark = colorScheme == .dark
-        let windowBg = DesignTokens.Colors.resolvedWindowBackgroundNSColor(
-            appearance: NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance()
-        )
-        let labelColor = DesignTokens.Colors.resolvedLabelNSColor(
-            appearance: NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance()
-        )
-        let palette = ThemePalettes.palette(for: themeAccent.paletteID)
-        if let palette {
-            let stops = palette.listGradientStops(isDark: isDark)
-            if isDark {
-                let base1 = DesignTokens.Colors.colorMix(labelColor, fraction: 0.06, over: windowBg, backgroundOpacity: 0.62)
-                let base2 = DesignTokens.Colors.colorMix(labelColor, fraction: 0.05, over: windowBg, backgroundOpacity: 0.58)
-                let c1 = DesignTokens.Colors.colorMix(stops.start.nsColor, fraction: 0.14, over: base1)
-                let c2 = DesignTokens.Colors.colorMix(stops.end.nsColor, fraction: 0.10, over: base2)
-                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
-            } else {
-                let c1 = DesignTokens.Colors.colorMix(stops.start.nsColor, fraction: 0.065, over: windowBg, backgroundOpacity: 0.68)
-                let c2 = DesignTokens.Colors.colorMix(stops.mid.nsColor, fraction: 0.06, over: windowBg, backgroundOpacity: 0.64)
-                let c3 = DesignTokens.Colors.colorMix(stops.end.nsColor, fraction: 0.10, over: windowBg, backgroundOpacity: 0.64)
-                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2), Color(nsColor: c3)], startPoint: .top, endPoint: .bottom)
-            }
-        } else {
-            let accent = NSColor(themeAccent.color)
-            if isDark {
-                let base1 = DesignTokens.Colors.colorMix(labelColor, fraction: 0.06, over: windowBg, backgroundOpacity: 0.62)
-                let base2 = DesignTokens.Colors.colorMix(labelColor, fraction: 0.05, over: windowBg, backgroundOpacity: 0.58)
-                let c1 = DesignTokens.Colors.colorMix(accent, fraction: 0.14, over: base1)
-                let c2 = DesignTokens.Colors.colorMix(accent, fraction: 0.10, over: base2)
-                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
-            } else {
-                let c1 = DesignTokens.Colors.colorMix(accent, fraction: 0.05, over: windowBg, backgroundOpacity: 0.70)
-                let c2 = DesignTokens.Colors.colorMix(accent, fraction: 0.04, over: windowBg, backgroundOpacity: 0.66)
-                return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
-            }
-        }
     }
 
     private var sidebarBorderColor: Color {
@@ -749,6 +710,66 @@ struct LayoutBView: View {
                 let c2 = DesignTokens.Colors.colorMix(endAccent, fraction: 0.035, over: windowBg, backgroundOpacity: 0.62)
                 return LinearGradient(colors: [Color(nsColor: c1), Color(nsColor: c2)], startPoint: .top, endPoint: .bottom)
             }
+        }
+    }
+}
+
+// MARK: - Sidebar card surface
+
+/// The sidebar card's own fill plus its shadow stack. The border, the top
+/// specular and the glass material stay with the card in `LayoutBView`, which
+/// draws them over the content; this view is only what sits behind the
+/// content, so an offscreen render can read the fill and the shadows without
+/// the material's vibrancy in the way.
+struct SidebarCardSurface: View {
+    let paletteID: ThemePaletteID
+    let accent: Color
+    let isDark: Bool
+    /// The stack to draw. Nil is the design's stack for the appearance; a test
+    /// narrows it to prove the tight layer on its own reaches the pixels.
+    var shadowLayers: [DesignTokens.Shadow.Layer]?
+
+    private var cardShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
+    }
+
+    var body: some View {
+        let stops = DesignTokens.Colors.sidebarCardGradientStops(
+            for: paletteID,
+            accent: NSColor(accent),
+            isDark: isDark
+        )
+        LinearGradient(
+            stops: stops.map { Gradient.Stop(color: Color(nsColor: $0.color), location: $0.location) },
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .clipShape(cardShape)
+        .modifier(
+            SidebarCardShadowStack(
+                layers: shadowLayers ?? DesignTokens.Shadow.sidebarCardLayers(isDark: isDark)
+            )
+        )
+    }
+}
+
+/// Applies a stack of shadow layers in order, broadest first. Each SwiftUI
+/// shadow derives from what is already drawn, so the tighter layer also
+/// darkens the broad halo under it; at these alphas that is what the design's
+/// two stacked shadows look like.
+private struct SidebarCardShadowStack: ViewModifier {
+    let layers: [DesignTokens.Shadow.Layer]
+
+    func body(content: Content) -> some View {
+        layers.reduce(AnyView(content)) { view, layer in
+            AnyView(
+                view.shadow(
+                    color: Color(nsColor: layer.color),
+                    radius: layer.radius,
+                    x: layer.offset.width,
+                    y: layer.offset.height
+                )
+            )
         }
     }
 }

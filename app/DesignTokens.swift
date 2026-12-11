@@ -115,20 +115,102 @@ public enum DesignTokens {
             return (start, colorMix(.white, fraction: 0.30, over: start))
         }
 
-        /// Prototype sidebar selection pill: blue (#4FACFE) to cyan (#00F2FE).
-        /// Kept as tokens so the row never inlines the design's colour values.
-        public static let sidebarSelectionStartNSColor = NSColor(
-            srgbRed: 0x4F / 255,
-            green: 0xAC / 255,
-            blue: 0xFE / 255,
+        /// The System palette's selected-pill end stop in light appearance:
+        /// the cyan the design's pill runs to (docs/design.md, Main window ▸
+        /// Sidebar ▸ Selection).
+        public static let sidebarSelectionEndLight = NSColor(
+            srgbRed: 0x5A / 255,
+            green: 0xC8 / 255,
+            blue: 0xFA / 255,
             alpha: 1
         )
-        public static let sidebarSelectionEndNSColor = NSColor(
-            srgbRed: 0,
-            green: 0xF2 / 255,
-            blue: 0xFE / 255,
+        /// The same stop in dark appearance: `#64D2FF`.
+        public static let sidebarSelectionEndDark = NSColor(
+            srgbRed: 0x64 / 255,
+            green: 0xD2 / 255,
+            blue: 0xFF / 255,
             alpha: 1
         )
+
+        /// The selected sidebar pill's two stops for one palette and
+        /// appearance, in the design's own terms: a named palette draws its
+        /// list stops over white in light appearance and as bare tints in dark
+        /// appearance, and the System palette runs from the resolved accent to
+        /// the fixed cyan above, so changing the macOS accent still moves the
+        /// pill (docs/design.md, Main window ▸ Sidebar ▸ Selection).
+        public static func sidebarSelectionStops(
+            for paletteID: ThemePaletteID,
+            accent: NSColor,
+            isDark: Bool
+        ) -> (start: NSColor, end: NSColor) {
+            let accentColor = accent.usingColorSpace(.sRGB) ?? accent
+            guard let palette = ThemePalettes.palette(for: paletteID) else {
+                if isDark {
+                    return (
+                        colorMix(accentColor, fraction: 0.30, over: .clear),
+                        colorMix(sidebarSelectionEndDark, fraction: 0.22, over: .clear)
+                    )
+                }
+                return (
+                    colorMix(accentColor, fraction: 0.20, over: .white, backgroundOpacity: 0.24),
+                    colorMix(sidebarSelectionEndLight, fraction: 0.16, over: .white, backgroundOpacity: 0.18)
+                )
+            }
+            let stops = palette.listGradientStops(isDark: isDark)
+            if isDark {
+                return (
+                    colorMix(stops.start.nsColor, fraction: 0.28, over: .clear),
+                    colorMix(stops.end.nsColor, fraction: 0.24, over: .clear)
+                )
+            }
+            return (
+                colorMix(stops.start.nsColor, fraction: 0.18, over: .white, backgroundOpacity: 0.22),
+                colorMix(stops.end.nsColor, fraction: 0.15, over: .white, backgroundOpacity: 0.16)
+            )
+        }
+
+        /// The sidebar card's fill gradient, top to bottom, as the stops and
+        /// their locations (docs/design.md, Main window ▸ Sidebar ▸ Card
+        /// gradient). The named dark card is the design's 38/20/9 stack, which
+        /// keeps the palette legible over the darker glass; the light card and
+        /// the System card keep the two-stop fills the prototypes draw.
+        public static func sidebarCardGradientStops(
+            for paletteID: ThemePaletteID,
+            accent: NSColor,
+            isDark: Bool
+        ) -> [(color: NSColor, location: CGFloat)] {
+            let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua) ?? NSAppearance()
+            let windowBackground = resolvedWindowBackgroundNSColor(appearance: appearance)
+            let label = resolvedLabelNSColor(appearance: appearance)
+            let accentColor = accent.usingColorSpace(.sRGB) ?? accent
+            if let palette = ThemePalettes.palette(for: paletteID) {
+                let stops = palette.listGradientStops(isDark: isDark)
+                if isDark {
+                    return [
+                        (colorMix(stops.start.nsColor, fraction: 0.38, over: windowBackground, backgroundOpacity: 0.58), 0),
+                        (colorMix(stops.mid.nsColor, fraction: 0.20, over: windowBackground, backgroundOpacity: 0.54), 0.55),
+                        (colorMix(stops.end.nsColor, fraction: 0.09, over: windowBackground, backgroundOpacity: 0.54), 1)
+                    ]
+                }
+                return [
+                    (colorMix(stops.start.nsColor, fraction: 0.065, over: windowBackground, backgroundOpacity: 0.68), 0),
+                    (colorMix(stops.mid.nsColor, fraction: 0.06, over: windowBackground, backgroundOpacity: 0.64), 0.5),
+                    (colorMix(stops.end.nsColor, fraction: 0.10, over: windowBackground, backgroundOpacity: 0.64), 1)
+                ]
+            }
+            if isDark {
+                let base1 = colorMix(label, fraction: 0.06, over: windowBackground, backgroundOpacity: 0.62)
+                let base2 = colorMix(label, fraction: 0.05, over: windowBackground, backgroundOpacity: 0.58)
+                return [
+                    (colorMix(accentColor, fraction: 0.14, over: base1), 0),
+                    (colorMix(accentColor, fraction: 0.10, over: base2), 1)
+                ]
+            }
+            return [
+                (colorMix(accentColor, fraction: 0.05, over: windowBackground, backgroundOpacity: 0.70), 0),
+                (colorMix(accentColor, fraction: 0.04, over: windowBackground, backgroundOpacity: 0.66), 1)
+            ]
+        }
 
         /// SwiftUI accent colour for a specific palette, appearance, and Increase Contrast state.
         public static func accentColor(
@@ -207,6 +289,47 @@ public enum DesignTokens {
         /// Opacity for a divider over a tinted surface, such as the inspector's
         /// metadata hairline, where the 0.35 `dividerOpacity` disappears.
         public static let dividerStrongOpacity: Double = 0.65
+    }
+
+    // MARK: - Shadows
+
+    public enum Shadow {
+        /// One layer of a shadow stack, in points. `radius` is SwiftUI's shadow
+        /// radius, which is half the design's CSS blur: the design's `0 8 24`
+        /// card shadow draws at radius 12.
+        public struct Layer: Equatable {
+            public let color: NSColor
+            public let radius: CGFloat
+            public let offset: CGSize
+
+            public init(color: NSColor, radius: CGFloat, offset: CGSize) {
+                self.color = color
+                self.radius = radius
+                self.offset = offset
+            }
+        }
+
+        /// The sidebar card's stack (docs/design.md, Glass and surfaces ▸
+        /// Shadows): a broad `0 8 24` at label 10% over a tight `0 1 3` at
+        /// label 6% in light appearance, and black 45% over a `0 1 4` black
+        /// 28% in dark. The tight layer is what keeps the card's edge from
+        /// reading as a smear of the broad one.
+        public static func sidebarCardLayers(isDark: Bool) -> [Layer] {
+            // sRGB rather than the generic-grey `NSColor.black`, so a reader
+            // of the layer can take its components without a conversion. In
+            // light appearance the design's `label` layer colour is black.
+            let black = SRGBColor.black.nsColor
+            if isDark {
+                return [
+                    Layer(color: black.withAlphaComponent(0.45), radius: 12, offset: CGSize(width: 0, height: 8)),
+                    Layer(color: black.withAlphaComponent(0.28), radius: 2, offset: CGSize(width: 0, height: 1))
+                ]
+            }
+            return [
+                Layer(color: black.withAlphaComponent(0.10), radius: 12, offset: CGSize(width: 0, height: 8)),
+                Layer(color: black.withAlphaComponent(0.06), radius: 1.5, offset: CGSize(width: 0, height: 1))
+            ]
+        }
     }
 
     // MARK: - Control Metrics
