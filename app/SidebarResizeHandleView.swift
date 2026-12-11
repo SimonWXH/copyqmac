@@ -14,11 +14,18 @@ import SwiftUI
 enum SidebarResizeHandleMetrics {
     /// The strip's interactive width (`Spacing.medium`), the prototype's 8 px.
     static let hitWidth = DesignTokens.Spacing.medium
+    /// The clearance the strip keeps from the window's top and bottom edges,
+    /// so the card's shadow shows above and below the handle (the design's
+    /// 8 pt vertical margin).
+    static let verticalMargin: CGFloat = DesignTokens.Spacing.medium
     /// The accent bar drawn while the handle is hovered or dragged.
     static let indicatorWidth: CGFloat = 2
     /// The indicator's height, centered vertically in the strip like the
     /// prototype's 48 px bar.
     static let indicatorHeight: CGFloat = 48
+    /// The bar's leading offset inside the strip: (8 - 2) / 2, so the bar's
+    /// centre line is the strip's centre line.
+    static var indicatorLeadingOffset: CGFloat { (hitWidth - indicatorWidth) / 2 }
 
     /// The width one drag frame proposes: the width the drag started from plus
     /// the pointer's horizontal travel, clamped to the sidebar's 160...300 range.
@@ -88,7 +95,7 @@ struct SidebarResizeHandle: View {
     private var isActive: Bool { isHovering || dragBase != nil }
 
     var body: some View {
-        ZStack(alignment: .leading) {
+        ZStack {
             Color.clear
             RoundedRectangle(cornerRadius: DesignTokens.Radius.tag, style: .continuous)
                 .fill(isActive ? themeAccent.color : Color.clear)
@@ -96,6 +103,7 @@ struct SidebarResizeHandle: View {
                     width: SidebarResizeHandleMetrics.indicatorWidth,
                     height: SidebarResizeHandleMetrics.indicatorHeight
                 )
+                .background(SidebarResizeHandleIndicatorMarker())
                 .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isActive)
         }
         .frame(width: SidebarResizeHandleMetrics.hitWidth)
@@ -141,6 +149,25 @@ struct SidebarResizeHandle: View {
 /// frame. It draws nothing and cannot steal a drag.
 struct SidebarResizeHandleFrameMarker: NSViewRepresentable {
     static let identifier = NSUserInterfaceItemIdentifier("SidebarResizeHandle")
+
+    func makeNSView(context: Context) -> NSView {
+        let view = MarkerNSView()
+        view.identifier = Self.identifier
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class MarkerNSView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
+/// A clear, non-interactive marker that gives a layout test the accent bar's
+/// real frame, so the bar's offset inside the strip can be measured rather
+/// than recomputed.
+struct SidebarResizeHandleIndicatorMarker: NSViewRepresentable {
+    static let identifier = NSUserInterfaceItemIdentifier("SidebarResizeHandleIndicator")
 
     func makeNSView(context: Context) -> NSView {
         let view = MarkerNSView()
