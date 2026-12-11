@@ -211,6 +211,10 @@ edge.
   collapse button carries its pressed state (accent icon over the hover
   fill); collapsed, the same button in the toolbar is plain. Collapsing the
   card hands the whole width to the detail column.
+- **The sidebar resize handle.** An 8 pt transparent hot zone sits between the
+  card and the detail column with no full-height separator line; a 2 pt accent
+  indicator appears on hover or drag, the width clamps to 160–300 pt, and the
+  committed width is written to `preferences.sidebarWidth` on release.
 - **The toolbar lays out over the list column only.** The window's content
   runs behind the title bar (`.fullSizeContentView`), and the list column's
   own 48 pt toolbar holds its two-line title block, the capsule filter field

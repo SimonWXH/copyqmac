@@ -48,8 +48,10 @@ struct LayoutBView: View {
     @State private var noteFocused = false
     @State private var dragRatio: Double?
     @State private var sidebarWidth: CGFloat?
+    @State private var sidebarDragBase: CGFloat?
     @State private var inspectorWidth: CGFloat?
     @State private var inspectorDragBase: CGFloat?
+    @State private var sidebarDebouncer = ColumnWidthDebouncer<SidebarLayout>()
     @State private var inspectorDebouncer = ColumnWidthDebouncer<InspectorColumnLayout>()
     @State private var scopeMenuTarget: SearchScopeMenuTarget?
 
@@ -83,6 +85,17 @@ struct LayoutBView: View {
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
+
+                    SidebarResizeHandle(
+                        width: $sidebarWidth,
+                        dragBase: $sidebarDragBase,
+                        storedWidth: model.preferences.sidebarWidth,
+                        isVisible: isSidebarVisible,
+                        debouncer: sidebarDebouncer
+                    ) { committed in
+                        model.updatePreferences { $0.sidebarWidth = committed }
+                    }
+                    .zIndex(5)
                 }
 
                 detailColumn(language: lang)
