@@ -384,8 +384,9 @@ func registerDesignTokensTests() {
         MainActor.assumeIsolated {
             let scale: CGFloat = 2
             // Hosted in an NSHostingView rather than an ImageRenderer: the
-            // renderer leaves SwiftUI's render state behind for the suites
-            // that run after this one, which then compare their own renders.
+            // chevron's place comes from the layout AppKit gives the menu's
+            // label, so this reads a real hosting hierarchy rather than a
+            // renderer's snapshot of one.
             let hosting = NSHostingView(
                 rootView: SearchScopeLabel(text: "Current", textColor: .red, chevronColor: .blue)
             )
