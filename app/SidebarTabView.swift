@@ -116,10 +116,12 @@ struct SidebarTabView: View {
     func applySelection(_ id: Int64) {
         DispatchQueue.main.async { [model] in
             MainActor.assumeIsolated {
-                // The focus signal is published, so it moves with the
-                // selection on the same deferred turn instead of during the
-                // List's update.
-                model.setSidebarFocused(true)
+                // A deferred claim is not the pointer: it must not take the
+                // keyboard from the filter, the same rule the list's own focus
+                // change follows. A click claims focus in the row's tap.
+                if model.keyboardFocus != .filter {
+                    model.setSidebarFocused(true)
+                }
                 model.selectTab(id)
             }
         }
