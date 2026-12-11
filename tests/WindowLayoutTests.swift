@@ -891,6 +891,245 @@ func registerWindowLayoutTests() {
         }
     }
 
+    // MARK: - Card header icon buttons
+
+    TestRunner.add("the card header's icon buttons rest in the secondary label colour, take the label colour on hover, and keep the pressed accent") {
+        MainActor.assumeIsolated {
+            do {
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                _ = try history.defaultTab()
+                let model = AppModel(history: history)
+                model.bootstrap()
+
+                guard let pixels = renderedPixels(
+                    of: AnyView(
+                        ZStack {
+                            Color.white
+                            SidebarNewTabButton(model: model, language: .english)
+                        }
+                        .frame(width: 28, height: 28)
+                    ),
+                    colorScheme: .light
+                ) else {
+                    TestRunner.fail("could not render the New Tab button")
+                    return
+                }
+                let secondary = resolvedOverWhite(.secondaryLabelColor) ?? (0, 0, 0)
+                let label = resolvedOverWhite(.labelColor) ?? (0, 0, 0)
+                let secondaryPixels = pixelCount(in: pixels, near: secondary, tolerance: 0.08)
+                let labelPixels = pixelCount(in: pixels, near: label, tolerance: 0.08)
+                expect(
+                    secondaryPixels > 20,
+                    "the New Tab glyph must rest in the secondary label colour (secondary pixels \(secondaryPixels))"
+                )
+                expectEqual(
+                    labelPixels,
+                    0,
+                    "no part of the New Tab glyph may draw the label colour at rest (label pixels \(labelPixels))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+
+            // The pointer states the render cannot reach, read from the shipped
+            // style's own decisions.
+            expectEqual(
+                SidebarHeaderIconButtonStyle.tone(isActive: false, isHovering: false, isPressed: false),
+                .secondaryLabel,
+                "an idle header button draws the secondary label colour"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.tone(isActive: false, isHovering: true, isPressed: false),
+                .label,
+                "hovering returns the glyph to the label colour"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.tone(isActive: false, isHovering: true, isPressed: true),
+                .label,
+                "a mouse-down on an idle header button keeps the label colour"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.tone(isActive: true, isHovering: false, isPressed: false),
+                .accent,
+                "the collapse button keeps the accent glyph while the card is shown"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.fill(isActive: false, isHovering: false, isPressed: false),
+                .none,
+                "an idle header button is flat at rest"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.fill(isActive: false, isHovering: true, isPressed: false),
+                .hover,
+                "hovering fills the button"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.fill(isActive: true, isHovering: false, isPressed: false),
+                .hover,
+                "the shown collapse button keeps the hover fill"
+            )
+            expectEqual(
+                SidebarHeaderIconButtonStyle.fill(isActive: false, isHovering: true, isPressed: true),
+                .pressed,
+                "a mouse-down draws the pressed fill"
+            )
+        }
+    }
+
+    // MARK: - Reduce Motion
+
+    TestRunner.add("Reduce Motion turns the sidebar's collapse, hover and press transitions into instant cuts") {
+        MainActor.assumeIsolated {
+            expectNil(
+                DesignTokens.Motion.panelToggle(reduceMotion: true),
+                "the collapse is an instant cut under Reduce Motion"
+            )
+            expectNil(
+                DesignTokens.Motion.hover(reduceMotion: true),
+                "hover feedback is an instant cut under Reduce Motion"
+            )
+            expectNil(
+                DesignTokens.Motion.press(reduceMotion: true),
+                "press feedback is an instant cut under Reduce Motion"
+            )
+
+            expectEqual(
+                DesignTokens.Motion.panelToggle(reduceMotion: false),
+                .easeOut(duration: 0.18),
+                "the collapse eases out over the design's 0.18 s"
+            )
+            expectEqual(
+                DesignTokens.Motion.hover(reduceMotion: false),
+                .easeOut(duration: 0.12),
+                "hover feedback eases out over the design's 0.12 s"
+            )
+            expectEqual(
+                DesignTokens.Motion.press(reduceMotion: false),
+                .easeOut(duration: 0.08),
+                "press feedback eases out over the design's 0.08 s"
+            )
+            expectEqual(
+                DesignTokens.Motion.panelToggleDuration,
+                0.18,
+                accuracy: 1e-9,
+                "one collapse duration is shared by every path"
+            )
+
+            let system = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            expectEqual(
+                DesignTokens.Motion.reduceMotionRequested,
+                system,
+                "the collapse button's action reads the system's own Reduce Motion setting"
+            )
+            let probe = ReduceMotionEnvironmentProbe()
+            defer { probe.close() }
+            expectEqual(
+                probe.environmentValue,
+                system,
+                "the SwiftUI setting the shipped views read agrees with the system's Reduce Motion setting"
+            )
+        }
+    }
+
+    // MARK: - Row focus ring
+
+    TestRunner.add("a focused sidebar row draws the design's 2 pt accent ring 2 pt inside the pill") {
+        MainActor.assumeIsolated {
+            do {
+                expectEqual(SidebarTabRowMetrics.focusRingWidth, 2, "the focus ring is 2 pt wide")
+                expectEqual(SidebarTabRowMetrics.focusRingInset, 2, "the focus ring sits 2 pt inside the pill")
+
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                let first = try history.defaultTab()
+                _ = try history.addTab(name: "Beta")
+                let model = AppModel(history: history)
+                model.bootstrap()
+                model.selectTab(first.id)
+                guard let tab = model.tabs.first(where: { $0.id == first.id }) else {
+                    TestRunner.fail("the selected tab must still be listed")
+                    return
+                }
+
+                model.setSidebarFocused(true)
+                guard let focused = renderedRowFocusBand(model: model, tab: tab) else {
+                    TestRunner.fail("the focused row must render")
+                    return
+                }
+                expectNotNil(
+                    focused.firstAccentColumn,
+                    "the focused row must paint an accent ring (no accent column found)"
+                )
+                if let firstColumn = focused.firstAccentColumn, let lastColumn = focused.lastAccentColumn {
+                    expectEqual(
+                        Double(firstColumn),
+                        Double(SidebarTabRowMetrics.focusRingInset),
+                        accuracy: 0.6,
+                        "the ring's outer edge sits 2 pt inside the pill's edge (measured \(firstColumn) pt)"
+                    )
+                    expectEqual(
+                        Double(lastColumn - firstColumn + 1),
+                        Double(SidebarTabRowMetrics.focusRingWidth),
+                        accuracy: 0.6,
+                        "the ring is 2 pt wide (measured \(lastColumn - firstColumn + 1) pt)"
+                    )
+                }
+
+                model.setSidebarFocused(false)
+                var idleAfterReading: CGFloat? = nil
+                guard let idle = renderedRowFocusBand(model: model, tab: tab) else {
+                    TestRunner.fail("the unfocused row must render")
+                    return
+                }
+                expectNil(
+                    idle.firstAccentColumn,
+                    "a row without the keyboard must draw no focus ring (found an accent column at \(String(describing: idle.firstAccentColumn)))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Footer shortcut tracking
+
+    TestRunner.add("the footer shortcut label carries the design's 0.02 em of tracking") {
+        MainActor.assumeIsolated {
+            expectEqual(
+                DesignTokens.Typography.sidebarFooterTracking,
+                0.02 * 10,
+                accuracy: 1e-9,
+                "0.02 em at 10 pt is 0.2 pt"
+            )
+
+            let text = "\u{2303}\u{2325}\u{21E7}V"
+            guard let tracked = renderedInkSpan(of: AnyView(SidebarFooterShortcutLabel(text: text, help: ""))),
+                  let plain = renderedInkSpan(of: AnyView(
+                    Text(text).font(
+                        .system(size: DesignTokens.Typography.sidebarFooterSize, weight: .medium)
+                            .monospacedDigit()
+                    )
+                  ))
+            else {
+                TestRunner.fail("both labels must render")
+                return
+            }
+            let added = tracked - plain
+            let expected = DesignTokens.Typography.sidebarFooterTracking * CGFloat(text.count - 1)
+            expect(
+                added > 0.2,
+                "the shipped label must draw wider than the same text without tracking (tracked \(tracked) pt, plain \(plain) pt)"
+            )
+            expectEqual(
+                Double(added),
+                Double(expected),
+                accuracy: 0.6,
+                "the label gains 0.2 pt per glyph gap (gained \(added) pt, expected \(expected) pt)"
+            )
+        }
+    }
+
     TestRunner.add("Layout B sidebar toggles via View menu notification") {
         MainActor.assumeIsolated {
             do {
@@ -1682,6 +1921,201 @@ func registerWindowLayoutTests() {
                 "the window routes ⌃⌘S to the sidebar toggle button again"
             )
             expectEqual(harness.columnVisibility, .all, "⌃⌘S expands the sidebar")
+        }
+    }
+}
+
+// MARK: - Rendered pixel helpers
+
+/// One render of a SwiftUI view at 2x, so measurements come back in points.
+@MainActor
+private func renderedImage(of view: AnyView, scale: CGFloat = 2) -> CGImage? {
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = scale
+    return renderer.cgImage
+}
+
+/// A view's RGBA bytes in light appearance at 2x.
+@MainActor
+private func renderedPixels(of view: AnyView, colorScheme: ColorScheme) -> [UInt8]? {
+    guard let image = renderedImage(of: AnyView(view.environment(\.colorScheme, colorScheme))) else { return nil }
+    return pixelBytes(of: image)
+}
+
+/// An sRGB colour resolved in light appearance, as components from 0 to 1.
+private func resolvedComponents(_ color: NSColor) -> (red: Double, green: Double, blue: Double)? {
+    guard let appearance = NSAppearance(named: .aqua) else { return nil }
+    var resolved: NSColor?
+    appearance.performAsCurrentDrawingAppearance {
+        resolved = color.usingColorSpace(.sRGB)
+    }
+    guard let srgb = resolved else { return nil }
+    return (Double(srgb.redComponent), Double(srgb.greenComponent), Double(srgb.blueComponent))
+}
+
+/// A dynamic label colour as it lands on a white surface: the colour AppKit
+/// resolves in light appearance, composited over white by its own alpha. The
+/// test states the composite itself, so a rendered glyph can be compared with
+/// the colour the design names.
+private func resolvedOverWhite(_ color: NSColor) -> (red: Double, green: Double, blue: Double)? {
+    guard let appearance = NSAppearance(named: .aqua) else { return nil }
+    var resolved: NSColor?
+    appearance.performAsCurrentDrawingAppearance {
+        resolved = color.usingColorSpace(.sRGB)
+    }
+    guard let srgb = resolved else { return nil }
+    let alpha = Double(srgb.alphaComponent)
+    func over(_ component: CGFloat) -> Double { Double(component) * alpha + (1 - alpha) }
+    return (over(srgb.redComponent), over(srgb.greenComponent), over(srgb.blueComponent))
+}
+
+/// How many opaque pixels sit within `tolerance` of `color` on every channel.
+private func pixelCount(
+    in pixels: [UInt8],
+    near color: (red: Double, green: Double, blue: Double),
+    tolerance: Double
+) -> Int {
+    var count = 0
+    for offset in stride(from: 0, to: pixels.count - 3, by: 4) where pixels[offset + 3] >= 250 {
+        let delta = max(
+            abs(Double(pixels[offset]) / 255 - color.red),
+            max(
+                abs(Double(pixels[offset + 1]) / 255 - color.green),
+                abs(Double(pixels[offset + 2]) / 255 - color.blue)
+            )
+        )
+        if delta <= tolerance { count += 1 }
+    }
+    return count
+}
+
+/// The width, in points, from a view's first inked column to its last. A
+/// transparent render is used, so any drawn pixel counts as ink and the figure
+/// is the text's own extent. The threshold is one level rather than a visible
+/// one: a glyph drawn in a translucent label colour has antialiased edges a
+/// handful of levels above zero, and those edges are exactly the part that
+/// carries the extra tracking.
+@MainActor
+private func renderedInkSpan(of view: AnyView) -> CGFloat? {
+    let scale: CGFloat = 2
+    guard let image = renderedImage(of: view, scale: scale), let pixels = pixelBytes(of: image) else { return nil }
+    let width = image.width
+    let height = image.height
+    guard width > 0, height > 0 else { return nil }
+    var leftMost = width
+    var rightMost = -1
+    for x in 0..<width {
+        for y in 0..<height where pixels[(y * width + x) * 4 + 3] > 1 {
+            leftMost = min(leftMost, x)
+            rightMost = max(rightMost, x)
+            break
+        }
+    }
+    guard rightMost >= leftMost else { return nil }
+    return CGFloat(rightMost - leftMost + 1) / scale
+}
+
+/// Where the row's accent focus ring paints, measured from the pill's leading
+/// edge in points, within the first 12 pt of the row. The region below the
+/// ring's depth is all the assertion needs, and stopping there keeps the
+/// trailing edge's ring out of the reading.
+private struct RowFocusBand {
+    let firstAccentColumn: CGFloat?
+    let lastAccentColumn: CGFloat?
+}
+
+@MainActor
+private func renderedRowFocusBand(
+    model: AppModel,
+    tab: ClipboardTab,
+    width: CGFloat = 200,
+    height: CGFloat = 32
+) -> RowFocusBand? {
+    let scale: CGFloat = 2
+    guard let image = renderedImage(
+        of: AnyView(
+            SidebarTabRow(model: model, tab: tab)
+                .environment(\.colorScheme, .light)
+                .background(Color.white)
+                .frame(width: width, height: height)
+        ),
+        scale: scale
+    ), let pixels = pixelBytes(of: image) else { return nil }
+    guard let accent = resolvedComponents(NSColor(ThemeAccent.system.color)) else { return nil }
+
+    let pixelWidth = image.width
+    let pixelHeight = image.height
+    let y = pixelHeight / 2
+    let leadingWindow = min(Int((12 * scale).rounded()), pixelWidth)
+    var first: Int?
+    var last: Int?
+    for x in 0..<leadingWindow {
+        let offset = (y * pixelWidth + x) * 4
+        guard pixels[offset + 3] >= 250 else { continue }
+        let delta = max(
+            abs(Double(pixels[offset]) / 255 - accent.red),
+            max(
+                abs(Double(pixels[offset + 1]) / 255 - accent.green),
+                abs(Double(pixels[offset + 2]) / 255 - accent.blue)
+            )
+        )
+        if delta <= 0.12 {
+            if first == nil { first = x }
+            last = x
+        }
+    }
+    return RowFocusBand(
+        firstAccentColumn: first.map { CGFloat($0) / scale },
+        lastAccentColumn: last.map { CGFloat($0) / scale }
+    )
+}
+
+// MARK: - Reduce Motion environment probe
+
+private final class BoolBox {
+    var value: Bool?
+}
+
+/// Reads the Reduce Motion value SwiftUI hands a view, so a test can compare the
+/// environment the shipped views read with the system's own setting.
+@MainActor
+private final class ReduceMotionEnvironmentProbe {
+    private let window: NSWindow
+    private let box = BoolBox()
+
+    init() {
+        _ = NSApplication.shared
+        let hosting = NSHostingView(rootView: Probe(box: box))
+        hosting.frame = NSRect(x: 0, y: 0, width: 40, height: 40)
+        window = NSWindow(
+            contentRect: hosting.frame,
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.makeKeyAndOrderFront(nil)
+        let deadline = Date().addingTimeInterval(0.4)
+        while Date() < deadline {
+            _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
+    }
+
+    var environmentValue: Bool? { box.value }
+
+    func close() {
+        window.contentView = nil
+    }
+
+    private struct Probe: View {
+        let box: BoolBox
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            Color.clear
+                .onAppear { box.value = reduceMotion }
+                .onChange(of: reduceMotion) { _, value in box.value = value }
         }
     }
 }

@@ -283,9 +283,12 @@ edge.
   and below it.
 - **Header.** Traffic lights drawn as three 12 pt dots, 8 pt apart, at the
   leading edge; then, at the trailing edge, a New Tab button and a collapse
-  button, each 28x28 pt with a 15 pt glyph, 4 pt apart. Both buttons are flat at
-  rest, take the hover fill when hovered, and the collapse button stays pressed
-  while the card is shown (hover fill, accent glyph).
+  button, each 28x28 pt with a 15 pt glyph, 4 pt apart, at the tag radius. Both
+  buttons are flat at rest, with the glyph in the secondary label colour; hover
+  takes the hover fill and returns the glyph to the label colour, and a
+  mouse-down takes the pressed fill and the 0.97 scale. The collapse button stays
+  pressed while the card is shown: hover fill, accent glyph. Focus draws a 2 pt
+  accent outline at 1 pt offset.
 - **List.** 4 pt above, 8 pt at the sides, 8 pt below, with 2 pt between rows, so
   each row occupies a 34 pt band: a 32 pt pill and the 2 pt of air between
   neighbours.
@@ -312,10 +315,16 @@ edge.
   entry that middle stop is the accent itself.
 - **Drop target.** While an entry can be dropped on the row, its 2 pt border is
   the accent. Static, no animation, and the pill's silhouette does not change.
+- **Focus.** While the sidebar owns the keyboard, the selected row draws a 2 pt
+  accent ring inset 2 pt: `.sidebar-row:focus-visible` states an `outline: 2px`
+  at `outline-offset: -2px`, so the ring covers the pill from 2 pt to 4 pt inside
+  its edge rather than sitting on it. It is not hover feedback and it does not
+  change the pill's silhouette.
 - **Transition.** Only the background eases, over 0.12 s.
 - **Footer.** 8 pt above and below, 10 pt at the sides: the global summon
-  shortcut label at 10 pt, weight 500, tabular digits, letter spacing 0.02 em, in
-  the secondary label colour; and, at the trailing edge, an 8 pt status dot on a
+  shortcut label at 10 pt, weight 500, tabular digits, letter spacing 0.02 em
+  (0.2 pt at that size), in the secondary label colour; and, at the trailing
+  edge, an 8 pt status dot on a
   20x20 pt circular hit target. The dot is `notice` while the Accessibility
   grant is missing and `success` once it is granted, each with a 2 pt ring of the
   same colour at 22%. A tooltip above it reads "Accessibility: Granted" or
@@ -718,9 +727,11 @@ tooltip; text that is data wraps.
 ## Motion
 
 - **Timing.** Hover 0.12 s ease-out; press 0.08 s with a 0.97 scale; the sidebar
-  width animates over 0.18 s when the collapse button is pressed and instantly
-  when the keyboard shortcut collapses it; the settings switch slides over
-  0.14 s.
+  width animates over one 0.18 s ease-out whenever a control collapses or opens
+  it - the card header's collapse button, the View menu's toggle command and the
+  inspector's toggle all state the same figure - and instantly when the keyboard
+  shortcut collapses it, because a key press has no drag-like continuity to
+  follow; the settings switch slides over 0.14 s.
 - **What moves.** Backgrounds and box shadows ease on hover; press scales a
   button; the sidebar width eases; the switch knob slides; a tooltip fades 2 pt
   upward into place; the search clear button and the scope menu appear and
@@ -728,7 +739,9 @@ tooltip; text that is data wraps.
 - **What does not move.** Selection, the pin appearing, row height changes, tab
   switching and every layout change are instant. The drop outline is static:
   never pulsing, never scaling.
-- **Reduce Motion** turns all of it into an instant cut.
+- **Reduce Motion** turns all of it into an instant cut. Every transition the app
+  animates itself resolves through one place, `DesignTokens.Motion`, which
+  returns no animation at all when the system asks for reduced motion.
 - Tooltips keep the system's timing; the app adds no delay of its own.
 
 ## Accessibility
@@ -835,6 +848,7 @@ differently.
 | 13 | The kind tag and the sidebar icon draw the accent itself, as text and as a glyph | The app draws the tag's text in `ThemeAccent.textColor`, a separate text-safe accent, so a palette whose accent is a tint still keeps readable text |
 | 14 | Tokens the design does not define | `DesignTokens` also carries `iconLarge` 30, `minHitHeight` 24, `previewLineSpacing` 3, `dividerOpacity` 0.35 and `dividerStrongOpacity` 0.65 |
 | 15 | Sidebar count right aligns in a 16 pt minimum slot | 16 pt minimum slot (`SidebarTabRowMetrics.countMinimumSlot`), right aligned |
+| 16 | Every focusable control draws a 2 pt accent focus ring | The sidebar row draws the design's inset ring; the card header's buttons, the resize handles and the toolbar buttons keep AppKit's own focus ring |
 
 ## Appendix A: the twenty palettes
 

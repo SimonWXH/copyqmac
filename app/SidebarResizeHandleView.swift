@@ -90,6 +90,7 @@ struct SidebarResizeHandle: View {
     let onCommit: @MainActor (Double) -> Void
 
     @Environment(\.themeAccent) private var themeAccent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
 
     private var isActive: Bool { isHovering || dragBase != nil }
@@ -104,7 +105,7 @@ struct SidebarResizeHandle: View {
                     height: SidebarResizeHandleMetrics.indicatorHeight
                 )
                 .background(SidebarResizeHandleIndicatorMarker())
-                .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isActive)
+                .animation(DesignTokens.Motion.hover(reduceMotion: reduceMotion), value: isActive)
         }
         .frame(width: SidebarResizeHandleMetrics.hitWidth)
         .contentShape(Rectangle())

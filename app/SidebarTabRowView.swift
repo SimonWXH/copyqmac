@@ -35,6 +35,13 @@ enum SidebarTabRowMetrics {
     static let cardInset: CGFloat = DesignTokens.ControlMetrics.sidebarCardInset
     /// 2 pt accent outline while an entry drop on this row is allowed.
     static let dropOutlineWidth: CGFloat = 2
+    /// 2 pt accent ring drawn while the sidebar owns the keyboard, inset by
+    /// `focusRingInset`: the design's `outline: 2px` at `outline-offset: -2px`
+    /// on `.sidebar-row:focus-visible`, which puts the ring between 2 pt and
+    /// 4 pt inside the pill's edge instead of on it.
+    static let focusRingWidth: CGFloat = 2
+    /// 2 pt between the pill's edge and the focus ring's outer edge.
+    static let focusRingInset: CGFloat = 2
     /// 8 pt: the one shape the selection pill, the hover fill and the drop
     /// outline share, so a state change never changes the silhouette.
     static let pillRadius: CGFloat = DesignTokens.Radius.panel
@@ -56,11 +63,17 @@ struct SidebarTabRow: View {
     /// invalidates every view that read it, without a selection change.
     @Environment(\.themeAccent) private var themeAccent
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var acceptsDrop: Bool { model.canMoveSelection(toTabID: tab.id) }
     private var count: Int { model.tabEntryCounts[tab.id] ?? 0 }
     private var isSelected: Bool { model.selectedTabID == tab.id }
     private var showsDropOutline: Bool { isDropTarget && acceptsDrop }
+    /// The row carries the keyboard ring while its list owns the keyboard, the
+    /// app's `.sidebar` focus signal, which the list sets from its own focus
+    /// state and from a row click. Reading that one signal is what keeps the
+    /// list from having a second focus authority to keep in step.
+    private var showsFocusRing: Bool { isSelected && model.keyboardFocus == .sidebar }
 
     var body: some View {
         let lang = model.preferences.language
@@ -104,12 +117,21 @@ struct SidebarTabRow: View {
         .onHover { hovering in
             isHovering = hovering
         }
-        .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
+        .animation(DesignTokens.Motion.hover(reduceMotion: reduceMotion), value: isHovering)
         .overlay(
             SidebarTabRowMetrics.pillShape
                 .strokeBorder(
                     showsDropOutline ? themeAccent.color : Color.clear,
                     lineWidth: SidebarTabRowMetrics.dropOutlineWidth
+                )
+                .allowsHitTesting(false)
+        )
+        .overlay(
+            SidebarTabRowMetrics.pillShape
+                .inset(by: SidebarTabRowMetrics.focusRingInset)
+                .strokeBorder(
+                    showsFocusRing ? themeAccent.color : Color.clear,
+                    lineWidth: SidebarTabRowMetrics.focusRingWidth
                 )
                 .allowsHitTesting(false)
         )
