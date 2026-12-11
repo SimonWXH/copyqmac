@@ -85,21 +85,27 @@ struct LayoutBView: View {
                         .frame(width: resolvedSidebarWidth)
                         .padding(.leading, Self.sidebarCardInset)
                         .padding(.bottom, Self.sidebarCardInset)
-
-                    SidebarResizeHandle(
-                        width: $sidebarWidth,
-                        dragBase: $sidebarDragBase,
-                        storedWidth: model.preferences.sidebarWidth,
-                        isVisible: isSidebarVisible,
-                        debouncer: sidebarDebouncer
-                    ) { committed in
-                        model.updatePreferences { $0.sidebarWidth = committed }
-                    }
-                    .zIndex(5)
                 }
 
                 detailColumn(language: lang)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .leading) {
+                        if isSidebarVisible {
+                            SidebarResizeHandle(
+                                width: $sidebarWidth,
+                                dragBase: $sidebarDragBase,
+                                storedWidth: model.preferences.sidebarWidth,
+                                isVisible: isSidebarVisible,
+                                debouncer: sidebarDebouncer
+                            ) { committed in
+                                // Clearing the live width hands rendering back to
+                                // the committed preference, so a later reset or
+                                // repair cannot be shadowed by a stale drag.
+                                model.updatePreferences { $0.sidebarWidth = committed }
+                                sidebarWidth = nil
+                            }
+                        }
+                    }
 
                 if isInspectorVisible {
                     InspectorResizeHandle(
@@ -138,7 +144,9 @@ struct LayoutBView: View {
     /// The width the sidebar card and its leading inset take out of the
     /// window, so the inspector's clamp measures the container it shares with
     /// the item list rather than the whole window. The card's trailing edge
-    /// meets the detail column flush; there is no trailing inset.
+    /// meets the detail column flush; there is no trailing inset and no
+    /// separator slot, and the resize handle's hot zone lies inside the detail
+    /// column's own leading edge.
     private var sidebarOccupiedWidth: CGFloat {
         guard isSidebarVisible else { return 0 }
         return resolvedSidebarWidth + Self.sidebarCardInset
