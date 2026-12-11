@@ -1142,7 +1142,7 @@ never switches tabs out from under text being edited.
   label. A `View > Toggle Sidebar` menu
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts) collapses the card and `View > Toggle Inspector` (Cmd-Opt-I) hides
-  the inspector. The sidebar (default 200pt, adjustable 160...300pt) keeps an
+  the inspector. The sidebar (default 210pt, adjustable 160...300pt) keeps an
   8pt leading and bottom inset around its card. Its header row starts at the
   window's top edge and is 32pt tall, so the 28x28 New Tab and collapse buttons
   centre on the traffic lights' real centre, 16pt below the top. Below the

@@ -16,7 +16,7 @@ func registerSidebarWidthTests() {
     // MARK: - Clamping and Constraints
 
     TestRunner.add("SidebarLayout clamping enforces 160...300 range") {
-        expectEqual(SidebarLayout.defaultWidth, 200)
+        expectEqual(SidebarLayout.defaultWidth, 210)
         expectEqual(SidebarLayout.minWidth, 160)
         expectEqual(SidebarLayout.maxWidth, 300)
 
@@ -40,15 +40,15 @@ func registerSidebarWidthTests() {
 
     // MARK: - Preferences Default & Serialization
 
-    TestRunner.add("sidebarWidth defaults to 200 in Preferences.defaultValue") {
+    TestRunner.add("sidebarWidth defaults to 210 in Preferences.defaultValue") {
         let prefs = Preferences.defaultValue
-        expectEqual(prefs.sidebarWidth, 200)
+        expectEqual(prefs.sidebarWidth, 210)
     }
 
     TestRunner.add("sidebarWidth decode fallback for missing key resolves to default") {
         let json = #"{"defaultMaxItems":250,"language":"en"}"#
         let decoded = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        expectEqual(decoded.sidebarWidth, 200, "missing sidebarWidth must fall back to 200")
+        expectEqual(decoded.sidebarWidth, 210, "missing sidebarWidth must fall back to 210")
     }
 
     TestRunner.add("sidebarWidth in json is clamped on decode") {
@@ -68,7 +68,7 @@ func registerSidebarWidthTests() {
     TestRunner.add("sidebarWidth survives store round-trip") {
         let store = try ClipboardStore(inMemory: true)
         var prefs = try store.preferences()
-        expectEqual(prefs.sidebarWidth, 200, "fresh store defaults to 200")
+        expectEqual(prefs.sidebarWidth, 210, "fresh store defaults to 210")
 
         prefs.sidebarWidth = 240
         try store.setPreferences(prefs)

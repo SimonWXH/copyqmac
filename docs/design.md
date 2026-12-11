@@ -819,7 +819,7 @@ differently.
 | # | Design | App today |
 | --- | --- | --- |
 | 1 | Sidebar card header 40 pt (toolbar 48 minus the card's 8 pt inset) | `ControlMetrics.sidebarHeaderHeight` is 32 pt, so the header buttons and the card's top line sit 8 pt higher |
-| 2 | Sidebar 210 pt at first open | `SidebarLayout.defaultWidth` is 200 pt (the 160-300 clamp matches) |
+| 2 | Sidebar 210 pt at first open | `SidebarLayout.defaultWidth` is 210 pt (the 160-300 clamp matches) |
 | 3 | Sidebar row glyph 16 pt in a 16 pt slot | 16 pt in the same 16 pt slot (`SidebarTabRowMetrics.symbolSize`) |
 | 4 | 6 pt between two item cards | 4 pt (`EntryRowMetrics.cardMarginY` 2 pt at each card's edge) |
 | 5 | The entry number sits in an 18 pt minimum slot | `numberSlotWidth` is 28 pt, sized for grouped digits |

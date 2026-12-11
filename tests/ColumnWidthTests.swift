@@ -189,7 +189,7 @@ func registerColumnWidthTests() {
                 appModel = model
                 model.bootstrap()
 
-                expectEqual(model.preferences.sidebarWidth, 200, "sidebar: fresh model uses the default width")
+                expectEqual(model.preferences.sidebarWidth, SidebarLayout.defaultWidth, "sidebar: fresh model uses the default width")
                 expectEqual(model.preferences.inspectorColumnWidth, 280, "inspector: fresh model uses the default width")
 
                 let sidebar = ColumnWidthDebouncer<SidebarLayout>(delay: .milliseconds(30))
@@ -279,7 +279,7 @@ func registerColumnWidthTests() {
                 let model = AppModel(history: history)
                 appModel = model
                 model.bootstrap()
-                expectEqual(model.preferences.sidebarWidth, 200, "the fixture starts at the default width")
+                expectEqual(model.preferences.sidebarWidth, SidebarLayout.defaultWidth, "the fixture starts at the default width")
 
                 let debouncer = ColumnWidthDebouncer<SidebarLayout>(delay: .milliseconds(40))
                 var width: CGFloat?
@@ -303,7 +303,7 @@ func registerColumnWidthTests() {
 
                 dragFrame(20)
                 dragFrame(40)
-                expectEqual(renderedWidths, [220, 240], "the card renders the pointer's travel frame by frame")
+                expectEqual(renderedWidths, [SidebarLayout.defaultWidth + 20, SidebarLayout.defaultWidth + 40], "the card renders the pointer's travel frame by frame")
                 dragFrame(200)
                 expectEqual(renderedWidths.last, 300, "a drag past the maximum renders 300")
                 dragFrame(-50)
