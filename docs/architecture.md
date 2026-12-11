@@ -1095,8 +1095,8 @@ never switches tabs out from under text being edited.
   Reduce Transparency setting is on) and a frame the user can drag to resize. The style mask also carries
   `.fullSizeContentView`, and `WindowChromeConfigurator` sets
   `titlebarAppearsTransparent = true` and `titleVisibility = .hidden` when the
-  hosting view attaches, because that is what lets the floating sidebar card's
-  header row start at the window's top edge, level with the traffic lights,
+  hosting view attaches, because that is what lets the floating sidebar card
+  keep the design's 8pt inset from the window's top, leading and bottom edges
   while the toolbar lays out over the detail column instead of crossing the
   window above the sidebar. The visual contract for that card is in
   [Design](design.md#window-chrome). The SwiftUI root draws the window body as
@@ -1143,10 +1143,11 @@ never switches tabs out from under text being edited.
   action (Control-Command-S; animated on menu clicks, instant on keyboard
   shortcuts) collapses the card and `View > Toggle Inspector` (Cmd-Opt-I) hides
   the inspector. The sidebar (default 210pt, adjustable 160...300pt) keeps an
-  8pt leading and bottom inset around its card. Its header row starts at the
-  window's top edge and is 32pt tall, so the 28x28 New Tab and collapse buttons
-  centre on the traffic lights' real centre, 16pt below the top. Below the
-  header, the tab list shows each tab's icon and count plus drag-and-drop tab
+  8pt top, leading and bottom inset around its card. Its header row is 40pt
+  tall, so the 28x28 New Tab and collapse buttons centre on the traffic
+  lights' line, 28pt below the top; the window moves the system traffic lights
+  onto that line and re-applies after a resize or full-screen transition. Below
+  the header, the tab list shows each tab's icon and count plus drag-and-drop tab
   reordering; the list turns off the system's own selection band
   (`selectionHighlightStyle == .none`) because each row draws the prototype's
   translucent accent pill itself. The detail column's own 48pt toolbar holds

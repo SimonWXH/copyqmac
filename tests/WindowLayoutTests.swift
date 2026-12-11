@@ -1083,14 +1083,15 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("the window did not lay out a sidebar card")
                     return
                 }
-                // The design inset is 8pt: leading and bottom from the window
-                // edge, and no trailing inset (the card's right edge meets the
-                // detail column flush). The card's top reach and the header
-                // buttons' centring on the traffic lights are asserted by the
-                // full-frame window test below, not here: this window starts
-                // without fullSizeContentView and its content view can end a
-                // titlebar below the frame top (668pt vs the 700pt frame in
-                // CI), so an absolute comparison here measures the harness.
+                // The design inset is 8pt: top, leading and bottom from the
+                // window edge, and no trailing inset (the card's right edge
+                // meets the detail column flush). The card's absolute top
+                // inset and the header buttons' centring on the traffic
+                // lights are asserted by the full-frame window test below, not
+                // here: this window starts without fullSizeContentView and its
+                // content view can end a titlebar below the frame top (668pt vs
+                // the 700pt frame in CI), so an absolute comparison here
+                // measures the harness.
                 let inset = 8.0
 
                 expectEqual(Double(card.minX), inset, accuracy: 1.0, "the card's leading edge keeps the 8pt design inset")
@@ -1121,30 +1122,29 @@ func registerWindowLayoutTests() {
         }
     }
 
-    TestRunner.add("a full-frame window carries the sidebar card to its top edge with the header buttons on the traffic lights' line") {
+    TestRunner.add("a full-frame window keeps the sidebar card 8 pt below the top with the header buttons and traffic lights on the 28 pt line") {
         MainActor.assumeIsolated {
             do {
                 // The shipped window is created with fullSizeContentView
                 // (MainWindowController), so its content view spans the whole
-                // frame and the card's header row can sit on the traffic
-                // lights' line. Reproducing that creation here is what makes the
-                // two absolute comparisons below measure the product: inserting
-                // the style into an existing window afterwards does not reliably
-                // resize an installed content view, which is the geometry the
-                // shared harness above ends up with.
+                // frame and the card can keep the design's 8pt top inset while
+                // the traffic lights sit on the header row's centre line.
+                // Reproducing that creation here is what makes the absolute
+                // comparisons below measure the product: inserting the style
+                // into an existing window afterwards does not reliably resize
+                // an installed content view, which is the geometry the shared
+                // harness above ends up with.
                 let harness = try LayoutBWindowHarness(
                     root: .mainWindow,
-                    size: NSSize(width: 900, height: 700),
+                    size: NSSize(width: 900, height: 620),
                     contentSpansFrame: true
                 )
                 defer { harness.close() }
                 harness.settle(0.4)
 
-                guard let contentView = harness.window.contentView,
-                      let card = harness.sidebarCardFrame,
-                      let closeButton = harness.window.standardWindowButton(.closeButton)
+                guard let contentView = harness.window.contentView
                 else {
-                    TestRunner.fail("the window did not lay out a content view, a sidebar card, and its traffic lights")
+                    TestRunner.fail("the window did not lay out a content view")
                     return
                 }
                 let windowHeight = harness.window.frame.height
@@ -1153,19 +1153,86 @@ func registerWindowLayoutTests() {
                     "the content view spans the window's full frame height (content \(contentView.frame.height), frame \(windowHeight))"
                 )
                 expectEqual(
-                    Double(card.maxY), Double(windowHeight), accuracy: 1.0,
-                    "the card's top edge reaches the window's top edge (card top \(card.maxY), window height \(windowHeight))"
+                    Double(DesignTokens.ControlMetrics.sidebarCardInset), 8,
+                    "the card keeps the design's 8 pt inset"
+                )
+                expectEqual(
+                    Double(DesignTokens.ControlMetrics.sidebarHeaderHeight), 40,
+                    "the header row is the design's 40 pt"
+                )
+                expectEqual(
+                    Double(DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop), 28,
+                    "the header centre line is 8 pt card inset plus half the 40 pt row"
                 )
 
-                // All three traffic lights share this centre line, so the close
-                // button stands for it.
-                let lightsCentre = closeButton.convert(closeButton.bounds, to: nil).midY
-                let buttonFrames = harness.sidebarHeaderButtonFrames
-                expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons")
-                for frame in buttonFrames {
+                @MainActor
+                func assertAbsolutePositions(windowHeight: CGFloat, context: String) {
+                    guard let card = harness.sidebarCardFrame else {
+                        TestRunner.fail("the window did not lay out a sidebar card (\(context))")
+                        return
+                    }
                     expectEqual(
-                        Double(frame.midY), Double(lightsCentre), accuracy: 1.0,
-                        "a header button centred at \(frame.midY) sits on the traffic lights' centre line at \(lightsCentre)"
+                        Double(windowHeight - card.maxY), 8, accuracy: 1.0,
+                        "the card's top edge sits 8 pt below the window's top edge (\(context): card top \(card.maxY), window height \(windowHeight))"
+                    )
+                    expectEqual(
+                        Double(card.height), Double(windowHeight - 16), accuracy: 1.0,
+                        "the card spans the window height minus its 8 pt top and bottom insets (\(context))"
+                    )
+
+                    // All three traffic lights share the centre line.
+                    for (type, name) in [
+                        (NSWindow.ButtonType.closeButton, "close"),
+                        (.miniaturizeButton, "miniaturize"),
+                        (.zoomButton, "zoom")
+                    ] {
+                        guard let button = harness.window.standardWindowButton(type) else {
+                            TestRunner.fail("the window has no \(name) button (\(context))")
+                            continue
+                        }
+                        let centre = button.convert(button.bounds, to: nil).midY
+                        expectEqual(
+                            Double(windowHeight - centre), 28, accuracy: 1.0,
+                            "the \(name) traffic light centres 28 pt below the window's top edge (\(context): centre \(centre), window height \(windowHeight))"
+                        )
+                    }
+
+                    let buttonFrames = harness.sidebarHeaderButtonFrames
+                    expectEqual(buttonFrames.count, 2, "the header carries exactly the new-tab and collapse buttons (\(context))")
+                    for frame in buttonFrames {
+                        expectEqual(
+                            Double(windowHeight - frame.midY), 28, accuracy: 1.0,
+                            "a header button centres 28 pt below the window's top edge (\(context): centre \(frame.midY))"
+                        )
+                    }
+                }
+
+                assertAbsolutePositions(windowHeight: windowHeight, context: "first layout at 900x620")
+
+                // A resize must move the card's top inset with the new height and
+                // land the traffic lights on the new header line again.
+                harness.window.setFrame(
+                    NSRect(x: harness.window.frame.origin.x, y: harness.window.frame.origin.y, width: 900, height: 700),
+                    display: true
+                )
+                harness.settle(0.3)
+                assertAbsolutePositions(windowHeight: harness.window.frame.height, context: "after resizing to 900x700")
+
+                // AppKit restores its own titlebar layout during a full-screen
+                // transition, so the observer path has to put the buttons back.
+                if let close = harness.window.standardWindowButton(.closeButton) {
+                    var displaced = close.frame
+                    displaced.origin.y -= 12
+                    close.frame = displaced
+                    NotificationCenter.default.post(
+                        name: NSWindow.didEnterFullScreenNotification,
+                        object: harness.window
+                    )
+                    harness.settle(0.2)
+                    let centre = close.convert(close.bounds, to: nil).midY
+                    expectEqual(
+                        Double(harness.window.frame.height - centre), 28, accuracy: 1.0,
+                        "the full-screen notification re-applies the traffic lights' 28 pt line"
                     )
                 }
             } catch {
@@ -1896,6 +1963,8 @@ private final class LayoutBWindowHarness {
             let frame = view.convert(view.bounds, to: nil)
             let inHeader = frame.minY >= card.maxY - DesignTokens.ControlMetrics.sidebarHeaderHeight - 1
                 && frame.maxY <= card.maxY + 1
+                && frame.minX >= card.minX - 1
+                && frame.maxX <= card.maxX + 1
             if abs(frame.width - size) <= 1, abs(frame.height - size) <= 1, inHeader {
                 let key = "\(Int(frame.minX)),\(Int(frame.minY)),\(Int(frame.width)),\(Int(frame.height))"
                 if seen.insert(key).inserted { frames.append(frame) }

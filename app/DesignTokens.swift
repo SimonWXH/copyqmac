@@ -345,16 +345,21 @@ public enum DesignTokens {
         public static let compactHitTarget: CGFloat = 24
         /// Standard macOS toolbar control size (28pt).
         public static let toolbarControlSize: CGFloat = 28
-        /// Height of the sidebar header row (32pt). A 28pt control centred in
-        /// it sits on the traffic lights' real centre, 16pt below the window
-        /// top.
-        public static let sidebarHeaderHeight: CGFloat = 32
+        /// Height of the sidebar header row (40pt). The 28pt controls
+        /// centred in it sit 28pt below the window top, because the card
+        /// keeps the design's 8pt top inset; the window moves the real
+        /// traffic lights onto that same line.
+        public static let sidebarHeaderHeight: CGFloat = 40
         /// 8pt margin of the floating sidebar card from the window edge:
-        /// leading and bottom. There is no top margin, so the header row
-        /// starts at the window's top edge and its buttons centre on the
-        /// traffic lights, and no trailing margin, so the card's right edge
-        /// meets the detail column flush.
+        /// top, leading and bottom. There is no trailing margin, so the
+        /// card's right edge meets the detail column flush.
         public static let sidebarCardInset: CGFloat = 8
+        /// The header row's centre line, measured from the window's top
+        /// edge: the 8pt card inset plus half the 40pt header. The real
+        /// traffic lights are moved onto it.
+        public static var sidebarHeaderCenterFromTop: CGFloat {
+            sidebarCardInset + sidebarHeaderHeight / 2
+        }
         /// Large empty-state symbol size (30pt).
         public static let iconLarge: CGFloat = 30
         /// Standard 1pt border / separator stroke width.

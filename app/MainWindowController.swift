@@ -7,10 +7,9 @@
 // step with the system's Reduce Transparency setting, as
 // `AppearanceManager` already does for Increase Contrast.
 //
-// The sidebar is a floating card inside that canvas: it keeps a leading and a
-// bottom inset, its header row starts at the window's top edge so the traffic
-// lights sit on the same line as its buttons, and the toolbar belongs to the
-// detail column.
+// The sidebar is a floating card inside that canvas: it keeps a top, leading
+// and bottom inset, the window moves its real traffic lights onto the header
+// row's centre line, and the toolbar belongs to the detail column.
 
 import AppKit
 import SwiftUI
@@ -42,9 +41,9 @@ final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerPr
         self.activationPolicy = activationPolicy
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 620),
-            // The full-size content view is what lets the sidebar card's header
-            // start at the window's top edge, on the traffic lights' line,
-            // while the toolbar lays out over the detail column.
+            // The full-size content view is what lets the sidebar card keep the
+            // design's 8pt top inset while the toolbar lays out over the detail
+            // column.
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false

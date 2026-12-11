@@ -144,7 +144,7 @@ private struct WindowChromeConfigurator: NSViewRepresentable {
                 // this style is set at window creation, but not reliably when
                 // it is inserted afterwards. Without an explicit resize the
                 // hosting view stays a titlebar short and the sidebar header
-                // sits below the traffic lights instead of on their line.
+                // sits below the traffic lights instead of level with them.
                 window.contentView?.frame = NSRect(origin: .zero, size: window.frame.size)
             }
             if window.title != title {
