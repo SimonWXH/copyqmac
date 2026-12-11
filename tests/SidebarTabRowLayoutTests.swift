@@ -141,17 +141,23 @@ func registerSidebarTabRowLayoutTests() {
 
     // MARK: - Design figures
 
-    TestRunner.add("the row uses the design system's spacing figures and sits in its content band") {
+    TestRunner.add("the row uses the design's 32 pt pill, 2 pt gap and 8 pt card inset") {
         MainActor.assumeIsolated {
             expectEqual(SidebarTabRowMetrics.iconNameGap, 8, "the icon-to-name gap is 8 pt")
-            expectEqual(SidebarTabRowMetrics.verticalPadding, 4, "the row pads 4 pt vertically")
             expectEqual(SidebarTabRowMetrics.horizontalPadding, 10, "the row pads 10 pt horizontally")
-            expectEqual(SidebarTabRowMetrics.dropOutlineRadius, 6, "the drop outline radius is 6 pt")
+            expectEqual(SidebarTabRowMetrics.pillHeight, 32, "the pill fills the design's 32 pt band")
+            expectEqual(SidebarTabRowMetrics.rowGap, 2, "two neighbouring pills leave 2 pt of air")
+            expectEqual(SidebarTabRowMetrics.rowBandHeight, 34, "one row's band is the pill plus the gap")
+            expectEqual(SidebarTabRowMetrics.cardInset, 8, "the pill sits 8 pt from the card's edge")
+            expectEqual(SidebarTabRowMetrics.dropOutlineWidth, 2, "the drop outline is 2 pt wide")
 
-            // The row's own content is the 16 pt icon slot plus 4 pt of
-            // vertical padding, so it measures 24 pt with no fixed height. The
-            // sidebar list draws that content in the 32 pt band the design
-            // record names, which the system fixes per style and platform.
+            // One shape for every state: the pill, the hover fill and the drop
+            // outline all draw `pillShape`, so the selection silhouette never
+            // changes when an entry drag passes over the row.
+            expectEqual(SidebarTabRowMetrics.pillRadius, 8, "the one pill shape's corner radius is 8 pt")
+
+            // The row content is the pill itself; the list's row insets carry
+            // the gap, so the content measures the band minus that gap.
             do {
                 let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
                 defer { harness.close() }
@@ -161,9 +167,9 @@ func registerSidebarTabRowLayoutTests() {
                 }
                 expectEqual(
                     contentHeight,
-                    24,
+                    SidebarTabRowMetrics.pillHeight,
                     accuracy: 0.5,
-                    "the row content measures 24 pt (measured \(contentHeight))"
+                    "the row content measures the 32 pt pill (measured \(contentHeight))"
                 )
                 guard let band = harness.rowBandHeight() else {
                     TestRunner.fail("the sidebar list must render at least one row")
@@ -171,9 +177,92 @@ func registerSidebarTabRowLayoutTests() {
                 }
                 expectEqual(
                     band,
-                    32,
+                    SidebarTabRowMetrics.rowBandHeight,
                     accuracy: 0.5,
-                    "the sidebar style draws the row content in a 32 pt band (measured \(band))"
+                    "the sidebar style draws the pill in a 34 pt band (measured \(band))"
+                )
+                guard let pitch = harness.rowPitch() else {
+                    TestRunner.fail("the sidebar list must render two rows")
+                    return
+                }
+                expectEqual(
+                    pitch,
+                    34,
+                    accuracy: 0.5,
+                    "two neighbouring rows start 34 pt apart (measured \(pitch))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - The pill spans the row and clears the card's edge
+
+    TestRunner.add("the selected row paints a 32 pt pill 8 pt from the card on both sides") {
+        MainActor.assumeIsolated {
+            do {
+                for width in [SidebarLayout.minWidth, SidebarLayout.defaultWidth, SidebarLayout.maxWidth] {
+                    let harness = try SidebarTabLayoutHarness(sidebarWidth: CGFloat(width))
+                    defer { harness.close() }
+                    guard let row = harness.model.tabs.firstIndex(where: { $0.id == harness.model.selectedTabID }) else {
+                        TestRunner.fail("the sidebar must select a tab at width \(width)")
+                        return
+                    }
+                    guard let pill = harness.paintedPill(row: row) else {
+                        TestRunner.fail("the selected row must paint its pill at width \(width)")
+                        return
+                    }
+                    expectEqual(
+                        pill.leading,
+                        SidebarTabRowMetrics.cardInset,
+                        accuracy: 1,
+                        "at width \(width) the pill starts 8 pt from the card's leading edge (measured \(pill.leading))"
+                    )
+                    expectEqual(
+                        SidebarTabRowMetrics.cardInset,
+                        pill.trailing,
+                        accuracy: 1,
+                        "at width \(width) the pill ends 8 pt before the card's trailing edge (measured \(pill.trailing))"
+                    )
+                    expectEqual(
+                        pill.height,
+                        SidebarTabRowMetrics.pillHeight,
+                        accuracy: 0.5,
+                        "at width \(width) the pill is 32 pt tall (measured \(pill.height))"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - An unselected row paints no fill
+
+    TestRunner.add("an unselected row paints no pill beside its content") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try SidebarTabLayoutHarness(sidebarWidth: 200)
+                defer { harness.close() }
+                guard let selected = harness.model.tabs.firstIndex(where: { $0.id == harness.model.selectedTabID }) else {
+                    TestRunner.fail("the sidebar must select a tab")
+                    return
+                }
+                guard let row = harness.model.tabs.indices.first(where: { $0 != selected }) else {
+                    TestRunner.fail("the sidebar must render more than one row")
+                    return
+                }
+                guard let painted = harness.paintedPill(row: row) else {
+                    TestRunner.fail("an unselected row still paints its icon and name")
+                    return
+                }
+                // The icon starts 10 pt inside the pill, which starts 8 pt from
+                // the card: nothing but the content paints before that.
+                let iconLeading = SidebarTabRowMetrics.cardInset + SidebarTabRowMetrics.horizontalPadding
+                expect(
+                    painted.leading >= iconLeading - 1,
+                    "an unselected row must not paint a fill outside its content (painted from \(painted.leading))"
                 )
             } catch {
                 TestRunner.fail("threw \(error)")
@@ -338,9 +427,8 @@ private final class SidebarTabLayoutHarness {
         table?.rowView(atRow: row, makeIfNecessary: false)
     }
 
-    /// The row content's intrinsic height: the icon slot plus the row's own
-    /// padding. The list draws it in a band of its own, so this is the height
-    /// the design's figures pin down.
+    /// The row content's height: the row fixes its own pill at 32 pt, so this
+    /// is the figure the design's band is built from.
     func rowContentHeight() -> CGFloat? {
         let store: ClipboardStore
         do { store = try ClipboardStore(inMemory: true) } catch { return nil }
@@ -360,13 +448,94 @@ private final class SidebarTabLayoutHarness {
         return table.rect(ofRow: 0).height
     }
 
+    /// The distance between two neighbouring rows' origins, which is the pill
+    /// height plus the gap the list leaves between bands.
+    func rowPitch() -> CGFloat? {
+        guard let table, table.numberOfRows > 1 else { return nil }
+        return table.rect(ofRow: 1).origin.y - table.rect(ofRow: 0).origin.y
+    }
+
+    /// What one row's pill covers, in the list's own points.
+    ///
+    /// The row's content reaches past the cell the table allocates it, so the
+    /// cell's frame cannot say where the pill's edges are: the rendered pixels
+    /// can. `leading` and `trailing` are measured from the list's edges, which
+    /// are the card's inner edges.
+    struct PaintedBand {
+        let leading: CGFloat
+        let trailing: CGFloat
+        let height: CGFloat
+    }
+
+    /// The painted pill of the row at `row`, or nil when the row paints nothing.
+    func paintedPill(row: Int) -> PaintedBand? {
+        guard let table,
+              let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds)
+        else { return nil }
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        let scale = max(window.backingScaleFactor, 1)
+        let width = rep.pixelsWide
+        let imageHeight = rep.pixelsHigh
+        let band = table.convert(table.rect(ofRow: row), to: hosting)
+        let yStart = max(0, Int((band.minY * scale).rounded()))
+        let yEnd = min(imageHeight, Int((band.maxY * scale).rounded()))
+        guard yStart < yEnd else { return nil }
+
+        // Everything left of the list's own row inset is row background, so the
+        // first column of the band is the colour a pill has to differ from.
+        guard let background = rep.colorAt(x: 0, y: yStart) else { return nil }
+        func paints(x: Int, y: Int) -> Bool {
+            guard let color = rep.colorAt(x: x, y: y) else { return false }
+            let delta = max(
+                abs(color.redComponent - background.redComponent),
+                abs(color.greenComponent - background.greenComponent),
+                abs(color.blueComponent - background.blueComponent),
+                abs(color.alphaComponent - background.alphaComponent)
+            )
+            return delta > 0.01
+        }
+
+        var minX = width
+        var maxX = -1
+        for y in yStart..<yEnd {
+            for x in 0..<width where paints(x: x, y: y) {
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+            }
+        }
+        guard maxX >= 0 else { return nil }
+
+        // The pill's vertical extent, read down the middle of the band, where
+        // the fill runs its full height: two points inside the leading edge
+        // would cut the 8 pt corner and under-report the pill.
+        let probeX = (minX + maxX) / 2
+        var top = yEnd
+        var bottom = yStart
+        for y in yStart..<yEnd where paints(x: probeX, y: y) {
+            top = min(top, y)
+            bottom = max(bottom, y)
+        }
+        return PaintedBand(
+            leading: CGFloat(minX) / scale,
+            trailing: CGFloat(width - 1 - maxX) / scale,
+            height: bottom >= top ? CGFloat(bottom - top + 1) / scale : 0
+        )
+    }
+
+    /// The row's hosted content, told apart from the full-width separator and
+    /// background layers that share the row view: it is the subview that is
+    /// tall enough to hold a pill.
+    static func pillCell(in rowView: NSTableRowView) -> NSView? {
+        rowView.subviews
+            .filter { $0.frame.height > SidebarTabRowMetrics.pillHeight / 2 && $0.frame.width > 10 }
+            .max { $0.frame.height < $1.frame.height }
+    }
+
     /// The inset cell content view of a row, as opposed to the full-width
     /// separator drawing view that shares the row.
     func cellView(row: Int) throws -> NSView {
-        let rowView = try unwrap(rowView(atRow: row) as NSView?, "row \(row) must have a row view")
-        let cell = rowView.subviews.first { subview in
-            subview.frame.origin.x > 1 && subview.frame.width > 10
-        }
+        let rowView = try unwrap(rowView(atRow: row), "row \(row) must have a row view")
+        let cell = Self.pillCell(in: rowView)
         return try unwrap(cell, "row \(row) must have an inset cell content view")
     }
 
@@ -379,14 +548,14 @@ private final class SidebarTabLayoutHarness {
         settle(0.2)
     }
 
-    /// Every rendered row's cell content view must fill its row view minus the
-    /// sidebar's fixed horizontal insets (about 32 pt) with a little slack.
+    /// Every rendered row's pill must fill its row view minus the design's
+    /// 8 pt card insets on both sides, with a little slack.
     func allRowCellsFillColumn() -> Bool {
         guard let table else { return false }
         guard table.numberOfRows > 0 else { return false }
         for row in 0..<table.numberOfRows {
             guard let rowView = table.rowView(atRow: row, makeIfNecessary: false) else { continue }
-            guard let cell = rowView.subviews.first(where: { $0.frame.origin.x > 1 && $0.frame.width > 10 }) else {
+            guard let cell = Self.pillCell(in: rowView) else {
                 return false
             }
             if cell.frame.width < rowView.frame.width - 34 {

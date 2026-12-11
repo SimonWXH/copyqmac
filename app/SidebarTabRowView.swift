@@ -17,16 +17,27 @@ enum SidebarTabRowMetrics {
     static let nameSize: CGFloat = 13
     /// 11 pt monospaced-digit count.
     static let countSize: CGFloat = 11
-    /// 4 pt above and below the row content.
-    static let verticalPadding: CGFloat = DesignTokens.Spacing.xSmall
     /// 10 pt at the leading and trailing edges.
     static let horizontalPadding: CGFloat = DesignTokens.Spacing.card
+    /// 32 pt band: the design's `--cqm-sidebar-row-band-height`, which the
+    /// selection fill, the hover fill and the drop outline all fill whole.
+    static let pillHeight: CGFloat = 32
+    /// 2 pt of air between two neighbouring bands, as the design's list has.
+    static let rowGap: CGFloat = DesignTokens.Spacing.xxSmall
+    /// The band the list lays out for one row: the pill plus its share of the
+    /// gap above and below, so two pills sit `rowGap` apart.
+    static let rowBandHeight: CGFloat = pillHeight + rowGap
+    /// 8 pt between the pill's edge and the card's edge, on both sides.
+    static let cardInset: CGFloat = DesignTokens.ControlMetrics.sidebarCardInset
     /// 2 pt accent outline while an entry drop on this row is allowed.
     static let dropOutlineWidth: CGFloat = 2
-    /// 6 pt corner radius on that outline.
-    static let dropOutlineRadius: CGFloat = DesignTokens.Radius.media
-    /// 8 pt corner radius on the row selection/hover pill.
-    static let panelRadius: CGFloat = DesignTokens.Radius.panel
+    /// 8 pt: the one shape the selection pill, the hover fill and the drop
+    /// outline share, so a state change never changes the silhouette.
+    static let pillRadius: CGFloat = DesignTokens.Radius.panel
+    /// The pill's shape, drawn by every state of the row.
+    static var pillShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: pillRadius, style: .continuous)
+    }
 }
 
 // MARK: - Sidebar Tab Row
@@ -80,27 +91,23 @@ struct SidebarTabRow: View {
                 // never squeezes it into an ellipsis.
                 .fixedSize()
         }
-        .padding(.vertical, SidebarTabRowMetrics.verticalPadding)
         .padding(.horizontal, SidebarTabRowMetrics.horizontalPadding)
-        .background(
-            rowBackground
-                .clipShape(RoundedRectangle(cornerRadius: SidebarTabRowMetrics.panelRadius, style: .continuous))
-        )
+        // The pill fills the design's 32 pt band; the list's row insets are
+        // what leave the 2 pt of air between two neighbouring pills.
+        .frame(height: SidebarTabRowMetrics.pillHeight)
+        .background(rowBackground.clipShape(SidebarTabRowMetrics.pillShape))
         .contentShape(Rectangle())
         .onHover { hovering in
             isHovering = hovering
         }
         .animation(.easeOut(duration: DesignTokens.Motion.hoverDuration), value: isHovering)
         .overlay(
-            RoundedRectangle(
-                cornerRadius: SidebarTabRowMetrics.dropOutlineRadius,
-                style: .continuous
-            )
-            .strokeBorder(
-                showsDropOutline ? themeAccent.color : Color.clear,
-                lineWidth: SidebarTabRowMetrics.dropOutlineWidth
-            )
-            .allowsHitTesting(false)
+            SidebarTabRowMetrics.pillShape
+                .strokeBorder(
+                    showsDropOutline ? themeAccent.color : Color.clear,
+                    lineWidth: SidebarTabRowMetrics.dropOutlineWidth
+                )
+                .allowsHitTesting(false)
         )
         .background(SidebarSelectionHighlightSuppressor())
         .listRowBackground(Color.clear)
