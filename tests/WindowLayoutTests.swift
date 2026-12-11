@@ -1883,6 +1883,14 @@ private struct LayoutBRoot: View {
 private final class KeyableWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var isKeyWindow: Bool { true }
+
+    /// Keeps the window at the size a test asks for even when the CI display is
+    /// narrower: ordering the window front otherwise clamps it to the screen,
+    /// so a layout test that measures a 1200 pt window would silently measure
+    /// the display instead.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
+    }
 }
 
 @MainActor
