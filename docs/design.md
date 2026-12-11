@@ -223,7 +223,8 @@ colours do not change with the layer, so contrast does not change either.
 - **Shadows.** The main window casts `0 24 56` label 16% plus `0 4 16` label 9%
   plus its specular. The settings window casts `0 24 60` label 22% plus
   `0 4 16` label 10%. The sidebar card casts `0 8 24` label 10% plus `0 1 3`
-  label 6% (dark: black 45% and 28%). A popover casts
+  label 6%, and in dark appearance `0 8 24` black 45% plus `0 1 4` black 28%.
+  A popover casts
   `0 12 32` label 22% (the settings icon picker) or the sidebar's own shadow (the
   search scope menu); a toast and a tooltip use the sidebar's shadow.
 
@@ -267,6 +268,16 @@ edge.
 
 - **Geometry.** 210 pt wide at first open, clamped to 160-300 pt, and the chosen
   width persists. The card draws a border, a shadow and its own gradient.
+- **Card gradient.** A vertical gradient behind the content, over the card's
+  glass, drawn with the palette's own list stops (`index.html`,
+  `--cqm-surface-sidebar-background`). The System palette runs from
+  the accent at 5% over window 70% to the accent at 4% over window 66% in light
+  appearance, and from the accent at 14% over (label 6% over window 62%) to the
+  accent at 10% over (label 5% over window 58%) in dark appearance. A named
+  palette draws `start` 6.5% over window 68%, `mid` 6% over window 64% at 50%
+  and `end` 10% over window 64% in light appearance, and `start` 38% over
+  window 58%, `mid` 20% over window 54% at 55% and `end` 9% over window 54% in
+  dark.
 - **Structure.** One flat list of tabs: no groups, no section headers, no
   disclosure triangles. The card header and the footer are the only things above
   and below it.
