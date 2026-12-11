@@ -8,6 +8,16 @@ import AppKit
 import Foundation
 import SwiftUI
 
+/// The columns of a strip that carry more than half of its own peak of accent
+/// blue, which is where a 2 pt ring's paint sits; nil when the strip carries no
+/// such paint, as the row's does while the keyboard is elsewhere.
+func focusRingColumns(_ blueness: [Double]) -> (peak: Double, first: Int, last: Int)? {
+    guard let peak = blueness.max(), peak >= 0.15 else { return nil }
+    let painted = blueness.enumerated().filter { $0.element >= peak / 2 }.map(\.offset)
+    guard let first = painted.first, let last = painted.last else { return nil }
+    return (peak, first, last)
+}
+
 func registerWindowLayoutTests() {
     TestRunner.currentSuite = "WindowLayout"
 
@@ -1034,11 +1044,86 @@ func registerWindowLayoutTests() {
 
     // MARK: - Row focus ring
 
-    TestRunner.add("a focused sidebar row draws the design's 2 pt accent ring 2 pt inside the pill") {
+    TestRunner.add("the shipped sidebar draws its row focus ring when the keyboard arrives and clears it when the keyboard leaves") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(
+                    root: .layoutB,
+                    size: NSSize(width: 900, height: 620)
+                )
+                defer { harness.close() }
+                harness.settle(0.6)
+
+                // The ring is the bluest paint in the row's leading strip: a
+                // window that is not key washes the accent towards the card, so
+                // the strip is read by how blue it is rather than against one
+                // fixed colour.
+                func blueness(_ strip: [(r: Double, g: Double, b: Double)]) -> [Double] {
+                    strip.map { $0.b - max($0.r, $0.g) }
+                }
+
+                // The window hands the sidebar the keyboard as it opens, so
+                // the ring is painted from the first render. The test then
+                // takes the keyboard away and gives it back through the app's
+                // own focus signal: those two changes carry nothing else a
+                // publishing model could redraw the row for, which is what the
+                // ring depends on.
+                expect(
+                    harness.model.keyboardFocus == .sidebar,
+                    "the shipped window gives the sidebar the keyboard when it opens"
+                )
+                guard let focused = harness.selectedSidebarRowLeadingStrip() else {
+                    TestRunner.fail("the shipped window must render its selected sidebar row")
+                    return
+                }
+                guard let ring = focusRingColumns(blueness(focused.colors)) else {
+                    TestRunner.fail("the focused sidebar row must paint its focus ring in the shipped window")
+                    return
+                }
+                let spacing = Double(focused.spacing)
+                expectEqual(
+                    Double(ring.first) * spacing,
+                    Double(SidebarTabRowMetrics.cardInset),
+                    accuracy: 0.8,
+                    "the ring starts on the pill's edge, 8 pt inside the list (measured \(Double(ring.first) * spacing) pt)"
+                )
+                let span = Double(ring.last - ring.first) * spacing
+                expect(
+                    span >= 1.5 && span <= 3.0,
+                    "the ring covers the design's 2 pt (measured \(span) pt)"
+                )
+
+                harness.model.setSidebarFocused(false)
+                harness.settle(0.4)
+                guard let cleared = harness.selectedSidebarRowLeadingStrip() else {
+                    TestRunner.fail("the shipped window must render its selected sidebar row")
+                    return
+                }
+                expectNil(
+                    focusRingColumns(blueness(cleared.colors)),
+                    "the ring clears as soon as the keyboard leaves the sidebar"
+                )
+
+                harness.model.setSidebarFocused(true)
+                harness.settle(0.4)
+                guard let returned = harness.selectedSidebarRowLeadingStrip() else {
+                    TestRunner.fail("the shipped window must render its selected sidebar row")
+                    return
+                }
+                expectNotNil(
+                    focusRingColumns(blueness(returned.colors)),
+                    "the ring comes back when the keyboard returns, without the row being rebuilt"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("a focused sidebar row draws the design's 2 pt accent ring on the pill's edge") {
         MainActor.assumeIsolated {
             do {
                 expectEqual(SidebarTabRowMetrics.focusRingWidth, 2, "the focus ring is 2 pt wide")
-                expectEqual(SidebarTabRowMetrics.focusRingInset, 2, "the focus ring sits 2 pt inside the pill")
 
                 let store = try ClipboardStore(inMemory: true)
                 let history = ClipboardHistory(store: store)
@@ -1064,9 +1149,9 @@ func registerWindowLayoutTests() {
                 if let firstColumn = focused.firstAccentColumn, let lastColumn = focused.lastAccentColumn {
                     expectEqual(
                         Double(firstColumn),
-                        Double(SidebarTabRowMetrics.focusRingInset),
+                        0,
                         accuracy: 0.6,
-                        "the ring's outer edge sits 2 pt inside the pill's edge (measured \(firstColumn) pt)"
+                        "the ring starts at the pill's own edge (measured \(firstColumn) pt)"
                     )
                     expectEqual(
                         Double(lastColumn - firstColumn + 1),
@@ -1077,7 +1162,6 @@ func registerWindowLayoutTests() {
                 }
 
                 model.setSidebarFocused(false)
-                var idleAfterReading: CGFloat? = nil
                 guard let idle = renderedRowFocusBand(model: model, tab: tab) else {
                     TestRunner.fail("the unfocused row must render")
                     return
@@ -2467,6 +2551,64 @@ private final class LayoutBWindowHarness {
     var noteEditor: NSTextView? { Self.firstEditableTextView(in: hosting) }
 
     var sidebarTable: NSTableView? { Self.firstTableView(in: hosting) }
+
+    /// The selected sidebar row's leading strip, one entry per backed pixel
+    /// column from the list's leading edge, read from the shipped window's own
+    /// render.
+    ///
+    /// Read from the window rather than from a freshly built row: the ring has
+    /// to appear when the keyboard arrives, which means the row is redrawn by a
+    /// model change, and only a window render can show that happening. The
+    /// pixels are composited onto an opaque backdrop first, because the card is
+    /// glass and the cached bitmap carries its own alpha.
+    func selectedSidebarRowLeadingStrip() -> (colors: [(r: Double, g: Double, b: Double)], spacing: CGFloat)? {
+        guard let table = sidebarTable, table.numberOfRows > 0 else { return nil }
+        hosting.layoutSubtreeIfNeeded()
+        guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return nil }
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        guard let image = rep.cgImage else { return nil }
+        let width = image.width
+        let height = image.height
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.setFillColor(CGColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let pointer = context.data?.bindMemory(to: UInt8.self, capacity: width * height * 4) else {
+            return nil
+        }
+        let pixels = UnsafeBufferPointer(start: pointer, count: width * height * 4)
+
+        let scale = max(window.backingScaleFactor, 1)
+        let band = hosting.convert(table.rect(ofRow: 0), from: table)
+        let listLeading = hosting.convert(NSPoint(x: 0, y: 0), from: table).x
+        // The bitmap's rows start at the top. A hosting view is flipped, so a
+        // row band measured in its coordinates already counts from the top.
+        let topOrigin = hosting.isFlipped ? band.midY : hosting.bounds.height - band.midY
+        let y = Int((topOrigin * scale).rounded())
+        let xStart = Int((listLeading * scale).rounded())
+        let xEnd = min(width, Int(((listLeading + 14) * scale).rounded()))
+        guard y >= 0, y < height, xStart < xEnd else { return nil }
+
+        let colors = (xStart..<xEnd).map { x -> (r: Double, g: Double, b: Double) in
+            let offset = (y * width + x) * 4
+            return (
+                Double(pixels[offset]) / 255,
+                Double(pixels[offset + 1]) / 255,
+                Double(pixels[offset + 2]) / 255
+            )
+        }
+        return (colors, 1 / scale)
+    }
 
     /// The card's real frame in window coordinates, exposed by the clear
     /// marker the sidebar overlays.

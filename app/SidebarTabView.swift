@@ -28,7 +28,6 @@ struct SidebarTabView: View {
             get: { model.selectedTabID },
             set: {
                 if let id = $0 {
-                    model.setSidebarFocused(true)
                     applySelection(id)
                 }
             }
@@ -117,6 +116,10 @@ struct SidebarTabView: View {
     func applySelection(_ id: Int64) {
         DispatchQueue.main.async { [model] in
             MainActor.assumeIsolated {
+                // The focus signal is published, so it moves with the
+                // selection on the same deferred turn instead of during the
+                // List's update.
+                model.setSidebarFocused(true)
                 model.selectTab(id)
             }
         }

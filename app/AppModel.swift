@@ -241,8 +241,10 @@ final class AppModel: ObservableObject {
     private var pendingNotes = NoteDraftBuffer()
     private var preserveSelectionAfterCaptureEviction = false
     /// Which part of the main window owns the keyboard. One signal, so the
-    /// window key monitor cannot see two claims on the same key.
-    private(set) var keyboardFocus: ListFocus = .none
+    /// window key monitor cannot see two claims on the same key. Published,
+    /// because the sidebar row's focus ring is drawn from it: an unpublished
+    /// value would leave the ring to whatever else happened to redraw the row.
+    @Published private(set) var keyboardFocus: ListFocus = .none
 
     /// Row content is driven by caches rather than by work in a view body. A
     /// row only looks these up; the expensive preview, thumbnail, and file-icon

@@ -35,13 +35,13 @@ enum SidebarTabRowMetrics {
     static let cardInset: CGFloat = DesignTokens.ControlMetrics.sidebarCardInset
     /// 2 pt accent outline while an entry drop on this row is allowed.
     static let dropOutlineWidth: CGFloat = 2
-    /// 2 pt accent ring drawn while the sidebar owns the keyboard, inset by
-    /// `focusRingInset`: the design's `outline: 2px` at `outline-offset: -2px`
-    /// on `.sidebar-row:focus-visible`, which puts the ring between 2 pt and
-    /// 4 pt inside the pill's edge instead of on it.
+    /// 2 pt accent ring drawn while the sidebar owns the keyboard. It sits on
+    /// the pill's own edge, in the same 2 pt band the drop outline uses: the
+    /// design's `.sidebar-row:focus-visible` states `outline: 2px` with
+    /// `outline-offset: -2px`, and that offset is where the ring starts rather
+    /// than an inner margin - CSS draws the outline outward from the offset
+    /// path, so the ring covers the pill's outermost 2 pt.
     static let focusRingWidth: CGFloat = 2
-    /// 2 pt between the pill's edge and the focus ring's outer edge.
-    static let focusRingInset: CGFloat = 2
     /// 8 pt: the one shape the selection pill, the hover fill and the drop
     /// outline share, so a state change never changes the silhouette.
     static let pillRadius: CGFloat = DesignTokens.Radius.panel
@@ -128,7 +128,6 @@ struct SidebarTabRow: View {
         )
         .overlay(
             SidebarTabRowMetrics.pillShape
-                .inset(by: SidebarTabRowMetrics.focusRingInset)
                 .strokeBorder(
                     showsFocusRing ? themeAccent.color : Color.clear,
                     lineWidth: SidebarTabRowMetrics.focusRingWidth

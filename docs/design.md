@@ -316,9 +316,11 @@ edge.
 - **Drop target.** While an entry can be dropped on the row, its 2 pt border is
   the accent. Static, no animation, and the pill's silhouette does not change.
 - **Focus.** While the sidebar owns the keyboard, the selected row draws a 2 pt
-  accent ring inset 2 pt: `.sidebar-row:focus-visible` states an `outline: 2px`
-  at `outline-offset: -2px`, so the ring covers the pill from 2 pt to 4 pt inside
-  its edge rather than sitting on it. It is not hover feedback and it does not
+  accent ring on the pill's own edge: `.sidebar-row:focus-visible` states
+  `outline: 2px` with `outline-offset: -2px`, and the offset is where the ring
+  starts rather than an inner margin, so the ring covers the pill's outermost
+  2 pt - the same band the drop outline uses, in place of the 2 pt transparent
+  border the row reserves for it. It is not hover feedback and it does not
   change the pill's silhouette.
 - **Transition.** Only the background eases, over 0.12 s.
 - **Footer.** 8 pt above and below, 10 pt at the sides: the global summon
