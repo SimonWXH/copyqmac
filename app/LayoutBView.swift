@@ -110,28 +110,43 @@ struct LayoutBView: View {
                     )
                 }
 
-                detailColumn(language: lang)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    mainToolbar(language: lang)
 
-                if isInspectorVisible {
-                    InspectorResizeHandle(
-                        width: $inspectorWidth,
-                        dragBase: $inspectorDragBase,
-                        renderedWidth: clampedInspector,
-                        storedWidth: model.preferences.inspectorColumnWidth,
-                        isVisible: isInspectorVisible,
-                        containerWidth: containerWidth,
-                        language: lang,
-                        debouncer: inspectorDebouncer
-                    ) { committed in
-                        model.updatePreferences { $0.inspectorColumnWidth = committed }
+                    HStack(spacing: 0) {
+                        ItemListView(
+                            model: model,
+                            maxTextLines: model.preferences.itemListMaxLines,
+                            onDismiss: onDismiss
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay(alignment: .bottom) {
+                            listFeedbackStrip(language: lang)
+                        }
+
+                        if isInspectorVisible {
+                            InspectorResizeHandle(
+                                width: $inspectorWidth,
+                                dragBase: $inspectorDragBase,
+                                renderedWidth: clampedInspector,
+                                storedWidth: model.preferences.inspectorColumnWidth,
+                                isVisible: isInspectorVisible,
+                                containerWidth: containerWidth,
+                                language: lang,
+                                debouncer: inspectorDebouncer
+                            ) { committed in
+                                model.updatePreferences { $0.inspectorColumnWidth = committed }
+                            }
+                            .zIndex(5)
+
+                            inspectorContent(language: lang)
+                                .frame(width: clampedInspector)
+                                .frame(maxHeight: .infinity)
+                        }
                     }
-                    .zIndex(5)
-
-                    inspectorContent(language: lang)
-                        .frame(width: clampedInspector)
-                        .frame(maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -276,25 +291,6 @@ struct LayoutBView: View {
         }
     }
 
-    // MARK: - Detail Column
-
-    @ViewBuilder
-    private func detailColumn(language: AppLanguage) -> some View {
-        VStack(spacing: 0) {
-            mainToolbar(language: language)
-
-            ItemListView(
-                model: model,
-                maxTextLines: model.preferences.itemListMaxLines,
-                onDismiss: onDismiss
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                listFeedbackStrip(language: language)
-            }
-        }
-    }
-
     // MARK: - Main Toolbar
 
     @ViewBuilder
@@ -355,11 +351,12 @@ struct LayoutBView: View {
             }
         }
         .padding(.horizontal, DesignTokens.Spacing.large)
-        .frame(height: 48)
+        .frame(height: DesignTokens.ControlMetrics.toolbarHeight)
         .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) {
             Divider().opacity(DesignTokens.Surface.dividerOpacity)
         }
+        .overlay(LayoutFrameMarker(identifier: LayoutFrameMarker.mainToolbarIdentifier))
     }
 
     @ViewBuilder
@@ -657,6 +654,7 @@ struct LayoutBView: View {
         }
         .background(.ultraThinMaterial)
         .background(inspectorBackgroundGradient)
+        .overlay(LayoutFrameMarker(identifier: LayoutFrameMarker.inspectorContentIdentifier))
     }
 
     private var inspectorBackgroundGradient: LinearGradient {
@@ -805,6 +803,29 @@ struct SidebarCardFrameMarker: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = MarkerNSView()
         view.identifier = Self.identifier
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class MarkerNSView: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
+// MARK: - Layout frame marker
+
+/// A clear, non-interactive marker that gives a layout test a view's real
+/// frame, for the toolbar band and the inspector column.
+struct LayoutFrameMarker: NSViewRepresentable {
+    static let mainToolbarIdentifier = NSUserInterfaceItemIdentifier("MainToolbar")
+    static let inspectorContentIdentifier = NSUserInterfaceItemIdentifier("InspectorContent")
+
+    let identifier: NSUserInterfaceItemIdentifier
+
+    func makeNSView(context: Context) -> NSView {
+        let view = MarkerNSView()
+        view.identifier = identifier
         return view
     }
 
