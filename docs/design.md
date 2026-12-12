@@ -258,9 +258,18 @@ edge.
 - **Collapsing the sidebar** hands the full width to the detail column. The
   toolbar then shows the window's traffic lights at its leading edge and a Show
   Sidebar button in place of them; the list column, its toolbar and the
-  inspector are otherwise unchanged.
+  inspector are otherwise unchanged. Both controls share the collapsed centre
+  line: 26 pt below the window top, the card header's 28 pt line lifted by the
+  design's 2 pt, so the lights and the button read on one line.
 - **The inspector collapses** the same way: the toolbar's inspector toggle turns
   plain, and the list column's trailing edge becomes the window's.
+- **Title changes re-place the lights in the same turn.** Switching tabs rewrites
+  the window title, and AppKit's own titlebar layout runs inside that assignment
+  and restores its own button placement. The shipped positioner re-places the
+  buttons synchronously in that same turn, inside a transaction with implicit
+  animations disabled, so no displayed frame ever holds the restored position.
+  A deferred (next-main-loop) repair left one frame on the restored place,
+  which read as the lights flashing back on every tab switch.
 - **The detail column is transparent.** It draws no surface of its own: the
   window's glass shows through behind the toolbar, and the list's canvas and the
   inspector's gradient are the two surfaces inside it.
@@ -364,12 +373,15 @@ at `separator` 75%.
   label colour and an accent chevron. Focus draws the standard focus ring, and
   the field with focus inside it takes a 2 pt accent outline inset 1 pt plus an
   accent border.
-- **Scope menu.** Right-aligned under the scope button, minimum 148 pt wide,
-  4 pt padding, 8 pt radius, the popover glass and the sidebar shadow, with 2 pt
-  between items.
+- **Scope menu.** Right-aligned under the scope button, 4 pt below the button's
+  bottom edge, minimum 148 pt wide, 4 pt padding, 8 pt radius, the popover glass
+  and the sidebar shadow, with 2 pt between items.
   Each item is 24 pt tall, 5 pt radius, 12 pt text, padding 0 8 pt, a 6 pt gap,
   and an 11 pt accent checkmark that is visible only on the checked item, which
   is also weight 500. Hover and keyboard focus both take the selection fill.
+  The popup point is computed from the scope button's own frame in flipped
+  coordinates, so the menu lands directly beneath the search field rather than
+  at the window's top-right.
 - **Inspector toggle.** 28x28 pt at the trailing edge, 15 pt glyph, flat at rest,
   hover fill on hover, and its pressed state is the hover fill with the accent
   glyph. It shows the inspector's outline with a trailing rail, and the sidebar
@@ -452,10 +464,12 @@ the top, a scrollable preview, and the note editor below it.
 
 - **Geometry.** 260 pt wide at first open, clamped to 240-560 pt, and it gives
   width back to the list column first. It has no leading inset.
-- **Leading edge.** The 5 pt resize strip between the list and the column draws
-  the boundary: a 1 pt `separator` line at rest, 2 pt in the accent while hovered
-  or dragged, and a column-resize cursor. The strip overlaps both neighbours by
-  2 pt so the line sits on the seam.
+- **Leading edge.** The resize handle's 1 pt slot draws the boundary: a 1 pt
+  `separator` line at rest, 2 pt in the accent while hovered or dragged, and a
+  column-resize cursor. The handle's hot zone starts at the hairline.
+  There is no gap slot between the list's trailing edge and the column: the
+  two surfaces meet at the hairline, and the handle overlays the inspector
+  side of the seam.
 - **Background.** A vertical gradient over the window's glass.
 
   | | Light (180°) | Dark (180°) |

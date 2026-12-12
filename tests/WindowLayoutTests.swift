@@ -555,6 +555,19 @@ func registerWindowLayoutTests() {
                     TestRunner.fail("the inspector toggle button did not render a measurable frame")
                 }
                 expectEqual(Double(inspector.width), 280, accuracy: 0.5, "the inspector column stays 280pt wide")
+
+                // The handle's hot zone starts at the hairline's slot and the
+                // column reads the same edge, so no 8 pt dead strip sits
+                // between the list's trailing edge and the inspector.
+                let listTrailing = list.maxX
+                expectEqual(
+                    Double(inspector.minX - listTrailing), 1, accuracy: 0.5,
+                    "the inspector column starts at the hairline's slot, not 8 pt past it (list \(listTrailing), inspector \(inspector.minX), hairline 1 pt)"
+                )
+                expectEqual(
+                    Double(InspectorResizeHandleMetrics.hairlineWidth), 1, accuracy: 0.5,
+                    "the boundary hairline keeps its 1 pt slot"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -1745,9 +1758,26 @@ func registerWindowLayoutTests() {
                     "the collapsed toolbar puts the traffic lights back near the window's leading edge instead of leaving them inside where the card was (expanded \(expandedX), collapsed \(collapsedFrame.minX))"
                 )
                 expectEqual(
-                    Double(harness.window.frame.height - collapsedFrame.midY), 28, accuracy: 1.0,
-                    "the traffic lights stay on the 28 pt line after the sidebar collapses"
+                    Double(harness.window.frame.height - collapsedFrame.midY), 26, accuracy: 1.0,
+                    "the traffic lights ride the collapsed 26 pt line (28 pt card line minus the 2 pt collapsed lift) after the sidebar collapses"
                 )
+                // The Show Sidebar button shares that line: both controls sit
+                // at 26 pt, so the two centres coincide horizontally aligned
+                // on the same centre line, 2 pt above the expanded card's.
+                let controls = harness.collapsedToolbarControlFrames
+                expect(!controls.isEmpty, "the collapsed toolbar still renders its 28x28 controls (\(controls.count))")
+                if let toggle = controls.first(where: { $0.minX > collapsedFrame.maxX }) {
+                    expectEqual(
+                        Double(harness.window.frame.height - toggle.midY),
+                        Double(harness.window.frame.height - collapsedFrame.midY),
+                        accuracy: 1.0,
+                        "the Show Sidebar button shares the traffic lights' collapsed centre line (button \(harness.window.frame.height - toggle.midY), lights \(harness.window.frame.height - collapsedFrame.midY))"
+                    )
+                    expectEqual(
+                        Double(harness.window.frame.height - toggle.midY), 26, accuracy: 1.0,
+                        "the Show Sidebar button centres 26 pt below the window top in the collapsed state (the 28 pt card line minus the 2 pt lift)"
+                    )
+                }
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -2162,6 +2192,38 @@ func registerWindowLayoutTests() {
                         "a name on the card's glass and the same label ink on the selection pill must match in \(component) (unselected \(oldRow.color), selected \(selectedRow.color))"
                     )
                 }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // Intent (COP2-60): the scope popup lands 4 pt below the scope button's
+    // bottom edge, trailing-aligned, in flipped hosting coordinates - not in
+    // the window's top-right. Source: docs/design.md, Scope menu.
+    TestRunner.add("the scope popup lands under the search field, trailing-aligned") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .mainWindow)
+                defer { harness.close() }
+                harness.settle(0.35)
+
+                guard let buttonFrame = harness.scopeButtonFrame else {
+                    TestRunner.fail("the scope button did not render a measurable frame")
+                    return
+                }
+                let expected = LayoutBView.scopeMenuPopupPoint(
+                    anchorBounds: buttonFrame,
+                    isFlipped: true
+                )
+                expectEqual(
+                    Double(expected.y), Double(buttonFrame.maxY + 4), accuracy: 0.5,
+                    "the popup top sits 4 pt below the scope button's bottom edge (button \(buttonFrame), expected \(expected.y))"
+                )
+                expectEqual(
+                    Double(expected.x), Double(buttonFrame.maxX), accuracy: 0.5,
+                    "the popup is trailing-aligned with the scope button (button maxX \(buttonFrame.maxX), expected \(expected.x))"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -2934,6 +2996,31 @@ private final class LayoutBWindowHarness {
         return frames
     }
 
+    /// The leading toolbar controls' drawn frames in window coordinates. The
+    /// collapsed state carries no card, so `sidebarHeaderButtonFrames` cannot
+    /// find them; this reads every 28x28 control inside the toolbar band
+    /// instead, so a test can compare the Show Sidebar button's centre with
+    /// the traffic lights' centre directly.
+    var collapsedToolbarControlFrames: [NSRect] {
+        guard let toolbar = mainToolbarFrame else { return [] }
+        let size = DesignTokens.ControlMetrics.toolbarControlSize
+        var frames: [NSRect] = []
+        var seen = Set<String>()
+        func walk(_ view: NSView) {
+            let frame = view.convert(view.bounds, to: hosting)
+            let windowFrame = view.convert(view.bounds, to: nil)
+            let inBand = frame.minX >= toolbar.minX - 1 && frame.maxX <= toolbar.maxX + 1
+                && frame.minY >= toolbar.minY - 1 && frame.maxY <= toolbar.maxY + 1
+            if abs(frame.width - size) <= 1.5, abs(frame.height - size) <= 1.5, inBand {
+                let key = "\(Int(windowFrame.minX)),\(Int(windowFrame.minY))"
+                if seen.insert(key).inserted { frames.append(windowFrame) }
+            }
+            for subview in view.subviews { walk(subview) }
+        }
+        walk(hosting)
+        return frames.sorted { $0.minX < $1.minX }
+    }
+
     var entryListScrollView: NSScrollView? {
         var found: NSScrollView?
         func walk(_ view: NSView) {
@@ -2966,6 +3053,42 @@ private final class LayoutBWindowHarness {
             return nil
         }
         return firstMatching(in: hosting)
+    }
+
+    /// The scope menu's anchor view: the first scope button's drawn control,
+    /// so a test can compare the popup's landing point against the button's
+    /// own frame.
+    var scopeButtonFrame: NSRect? {
+        var candidates: [NSRect] = []
+        func walk(_ view: NSView) {
+            if view.accessibilityIdentifier() == "SearchScopeButton"
+                || view.identifier?.rawValue == "SearchScopeButton" {
+                let frame = view.convert(view.bounds, to: hosting)
+                if frame.width > 0, frame.height > 0 { candidates.append(frame) }
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(hosting)
+        if let smallest = candidates.min(by: { $0.width * $0.height < $1.width * $1.height }) {
+            return smallest
+        }
+        // SwiftUI may not surface the identifier on a hosted view in this
+        // harness; fall back to the trailing-most 20 pt capsule inside the
+        // toolbar band, which is the scope button's own drawn frame.
+        guard let toolbar = mainToolbarFrame else { return nil }
+        var inBand: [NSRect] = []
+        func walkBand(_ view: NSView) {
+            let frame = view.convert(view.bounds, to: hosting)
+            let withinBand = frame.minX >= toolbar.minX - 1 && frame.maxX <= toolbar.maxX + 1
+                && frame.minY >= toolbar.minY - 1 && frame.maxY <= toolbar.maxY + 1
+            if withinBand, abs(frame.height - DesignTokens.ControlMetrics.minHitTarget) <= 1.5,
+               frame.width >= 40, frame.width <= 120 {
+                inBand.append(frame)
+            }
+            view.subviews.forEach(walkBand)
+        }
+        walkBand(hosting)
+        return inBand.max(by: { ($0.maxX, -$0.width) < ($1.maxX, -$1.width) })
     }
 
     /// The rendered width of the Layout B inspector column, measured via the
