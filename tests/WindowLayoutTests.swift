@@ -1600,6 +1600,22 @@ func registerWindowLayoutTests() {
                 harness.settle(0.3)
                 assertAbsolutePositions(windowHeight: harness.window.frame.height, context: "after resizing to 900x700")
 
+                // Switching tabs rewrites the window's title, and AppKit re-runs
+                // its own titlebar layout on that change. The shipped window
+                // does this on every tab switch, so the buttons have to survive
+                // it without a resize or a full-screen transition to put them
+                // back.
+                harness.model.selectTab(harness.secondTab.id)
+                harness.settle(0.3)
+                expectEqual(
+                    harness.window.title, harness.secondTab.name,
+                    "switching tabs rewrites the window title, which is what re-runs AppKit's titlebar layout"
+                )
+                assertAbsolutePositions(
+                    windowHeight: harness.window.frame.height,
+                    context: "after switching tabs at 900x700"
+                )
+
                 // AppKit restores its own titlebar layout during a full-screen
                 // transition, so the observer path has to put the buttons back.
                 if let close = harness.window.standardWindowButton(.closeButton) {
@@ -2010,6 +2026,66 @@ func registerWindowLayoutTests() {
                 "the window routes ⌃⌘S to the sidebar toggle button again"
             )
             expectEqual(harness.columnVisibility, .all, "⌃⌘S expands the sidebar")
+        }
+    }
+
+    TestRunner.add("a sidebar row draws its name in the design's label ink whichever layer it sits on") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(
+                    root: .mainWindow,
+                    size: NSSize(width: 900, height: 620),
+                    contentSpansFrame: true
+                )
+                defer { harness.close() }
+                harness.settle(0.6)
+
+                // Tabs that were there before the list settled, and one the plus
+                // button creates afterwards: the table hosts the two rows at
+                // different moments, and the name's colour must not depend on
+                // that. The first tab then carries the selection, so the newest
+                // row is unselected and both a selected and unselected name can
+                // be read.
+                for index in 1...4 {
+                    harness.model.addTab(named: "Tab \(index + 1)")
+                    harness.settle(0.2)
+                }
+                harness.model.addTab(named: "Tab 6")
+                harness.settle(0.5)
+                harness.model.selectTab(harness.model.tabs[0].id)
+                harness.settle(0.5)
+
+                guard let selectedRow = harness.sidebarRowNameInk(row: 0),
+                      let oldRow = harness.sidebarRowNameInk(row: 1),
+                      let newRow = harness.sidebarRowNameInk(row: 6)
+                else {
+                    TestRunner.fail("the sidebar must render the selected, an old and the new row")
+                    return
+                }
+
+                for (component, pair) in [
+                    ("red", (oldRow.color.r, newRow.color.r)),
+                    ("green", (oldRow.color.g, newRow.color.g)),
+                    ("blue", (oldRow.color.b, newRow.color.b))
+                ] {
+                    expectEqual(
+                        pair.0, pair.1, accuracy: 0.03,
+                        "an old row and the row created after it must draw the same name \(component) (old \(oldRow.color), new \(newRow.color))"
+                    )
+                }
+                for (component, pair) in [
+                    ("red", (oldRow.color.r, selectedRow.color.r)),
+                    ("green", (oldRow.color.g, selectedRow.color.g)),
+                    ("blue", (oldRow.color.b, selectedRow.color.b))
+                ] {
+                    expectEqual(
+                        pair.0, pair.1, accuracy: 0.03,
+                        "a name on the card's glass and the same label ink on the selection pill must match in \(component) (unselected \(oldRow.color), selected \(selectedRow.color))"
+                    )
+                }
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
         }
     }
 }
@@ -2613,6 +2689,72 @@ private final class LayoutBWindowHarness {
             )
         }
         return (colors, 1 / scale)
+    }
+
+    /// The ink of one sidebar row's name: the darkest pixel inside the band the
+    /// name draws in, which is a glyph core, read from the shipped window's own
+    /// render onto an opaque backdrop.
+    ///
+    /// The window covers the name's own column span, from the end of the icon
+    /// slot to before the count's trailing slot, so a row's icon cannot be
+    /// mistaken for its name.
+    func sidebarRowNameInk(row: Int) -> (color: (r: Double, g: Double, b: Double), luminance: Double)? {
+        guard let table = sidebarTable, row >= 0, row < table.numberOfRows else { return nil }
+        hosting.layoutSubtreeIfNeeded()
+        guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return nil }
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        guard let image = rep.cgImage else { return nil }
+        let width = image.width
+        let height = image.height
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return nil }
+        context.setFillColor(CGColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let pointer = context.data?.bindMemory(to: UInt8.self, capacity: width * height * 4) else {
+            return nil
+        }
+        let pixels = UnsafeBufferPointer(start: pointer, count: width * height * 4)
+
+        let scale = max(window.backingScaleFactor, 1)
+        let band = hosting.convert(table.rect(ofRow: row), from: table)
+        let listLeading = hosting.convert(NSPoint(x: 0, y: 0), from: table).x
+        let top = hosting.isFlipped ? band.minY : hosting.bounds.height - band.maxY
+        let bottom = hosting.isFlipped ? band.maxY : hosting.bounds.height - band.minY
+        let yStart = max(0, Int((top * scale).rounded()))
+        let yEnd = min(height, Int((bottom * scale).rounded()))
+        let nameLeading = listLeading
+            + SidebarTabRowMetrics.horizontalPadding
+            + SidebarTabRowMetrics.iconSlot
+            + SidebarTabRowMetrics.iconNameGap
+            + 10
+        let xStart = max(0, Int((nameLeading * scale).rounded()))
+        let xEnd = min(width, Int(((listLeading + 120) * scale).rounded()))
+        guard yStart < yEnd, xStart < xEnd else { return nil }
+
+        var darkest = (color: (r: 1.0, g: 1.0, b: 1.0), luminance: 2.0)
+        for y in yStart..<yEnd {
+            for x in xStart..<xEnd {
+                let offset = (y * width + x) * 4
+                let color = (
+                    r: Double(pixels[offset]) / 255,
+                    g: Double(pixels[offset + 1]) / 255,
+                    b: Double(pixels[offset + 2]) / 255
+                )
+                let luminance = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+                if luminance < darkest.luminance { darkest = (color, luminance) }
+            }
+        }
+        return darkest.luminance < 2 ? darkest : nil
     }
 
     /// The card's real frame in window coordinates, exposed by the clear
