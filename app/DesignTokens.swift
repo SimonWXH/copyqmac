@@ -349,6 +349,11 @@ public enum DesignTokens {
         public static let compactHitTarget: CGFloat = 24
         /// Standard macOS toolbar control size (28pt).
         public static let toolbarControlSize: CGFloat = 28
+        /// Height of the main toolbar band (48pt). The toolbar spans the
+        /// list column and the inspector, so the inspector's top edge starts
+        /// this far below the window top rather than at the top edge; both
+        /// sides read the same constant so the two edges cannot drift apart.
+        public static let toolbarHeight: CGFloat = 48
         /// Height of the sidebar header row (40pt). The 28pt controls
         /// centred in it sit 28pt below the window top, because the card
         /// keeps the design's 8pt top inset; the window moves the real

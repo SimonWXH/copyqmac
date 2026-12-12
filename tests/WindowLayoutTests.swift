@@ -425,7 +425,8 @@ func registerWindowLayoutTests() {
                 harness.settle(0.2)
 
                 guard let emptyDivider = harness.divider,
-                      let emptyNoteBox = harness.notePaneBox
+                      let emptyNoteBox = harness.notePaneBox,
+                      let inspectorTop = harness.inspectorContentFrame?.minY
                 else {
                     TestRunner.fail("inspector failed to render with no selection")
                     return
@@ -437,8 +438,12 @@ func registerWindowLayoutTests() {
                 expectEqual(Double(emptyDivider.frame.width), 280, accuracy: 0.5, "empty selection keeps full inspector width")
                 let emptyDividerFrame = harness.hostingFrame(of: emptyDivider)
                 let emptyNoteBottom = harness.hostingFrame(of: emptyNoteBox).maxY + DesignTokens.Spacing.card
+                // The empty metadata block collapses to nothing, so the
+                // preview pane starts at the inspector's top edge (below the
+                // toolbar band) and the divider sits one preview share below
+                // that edge.
                 expectEqual(
-                    Double(emptyDividerFrame.minY),
+                    Double(emptyDividerFrame.minY - inspectorTop),
                     Double(emptyHeights.preview),
                     accuracy: 1.5,
                     "empty selection keeps the preview share above the divider"
@@ -476,6 +481,80 @@ func registerWindowLayoutTests() {
                     accuracy: 0.5,
                     "the item list ends at the separator's own 1pt slot, not inside the handle"
                 )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    // MARK: - Toolbar Span
+
+    // Intent (COP2-56, P3): the 48pt toolbar band spans the list column and
+    // the inspector, the inspector starts below it, and its toggle button
+    // sits 12pt from the window's right edge. Source: docs/design.md,
+    // Main window, Window chrome.
+    TestRunner.add("the toolbar spans the list and inspector columns above the inspector") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(root: .layoutB, size: NSSize(width: 900, height: 620))
+                defer { harness.close() }
+                harness.settle(0.4)
+
+                guard let toolbar = harness.mainToolbarFrame else {
+                    TestRunner.fail("the main toolbar did not render a measurable frame")
+                    return
+                }
+                guard let inspector = harness.inspectorContentFrame else {
+                    TestRunner.fail("the inspector content did not render a measurable frame")
+                    return
+                }
+                guard let listScroll = harness.entryListScrollView else {
+                    TestRunner.fail("the item list did not render")
+                    return
+                }
+                let list = harness.hostingFrame(of: listScroll)
+
+                expectEqual(
+                    Double(toolbar.width),
+                    Double(inspector.maxX - list.minX),
+                    accuracy: 0.5,
+                    "the toolbar frame is as wide as the detail column (list plus inspector)"
+                )
+                expectEqual(
+                    Double(toolbar.minX),
+                    Double(list.minX),
+                    accuracy: 0.5,
+                    "the toolbar starts at the list column's leading edge"
+                )
+                expectEqual(
+                    Double(toolbar.maxX),
+                    Double(inspector.maxX),
+                    accuracy: 0.5,
+                    "the toolbar ends at the inspector's trailing edge"
+                )
+                expectEqual(
+                    Double(toolbar.height),
+                    Double(DesignTokens.ControlMetrics.toolbarHeight),
+                    accuracy: 0.5,
+                    "the toolbar band is toolbarHeight tall"
+                )
+                expectEqual(
+                    Double(inspector.minY),
+                    Double(toolbar.maxY),
+                    accuracy: 0.5,
+                    "the inspector content's top edge is the toolbar's bottom edge"
+                )
+                if let toggle = harness.inspectorToggleFrame {
+                    expectEqual(
+                        Double(harness.hostingWidth - toggle.maxX),
+                        12,
+                        accuracy: 0.5,
+                        "the inspector toggle button's right edge is 12pt from the window's right edge"
+                    )
+                } else {
+                    TestRunner.fail("the inspector toggle button did not render a measurable frame")
+                }
+                expectEqual(Double(inspector.width), 280, accuracy: 0.5, "the inspector column stays 280pt wide")
             } catch {
                 TestRunner.fail("threw \(error)")
             }
@@ -2770,6 +2849,65 @@ private final class LayoutBWindowHarness {
             return nil
         }
         return find(in: hosting)
+    }
+
+    /// The hosted content's width: the right edge the toolbar's trailing
+    /// button is measured from.
+    var hostingWidth: CGFloat { hosting.bounds.width }
+
+    /// The main toolbar band's real frame in hosting coordinates, exposed by
+    /// the clear marker the toolbar overlays.
+    var mainToolbarFrame: NSRect? { markerFrame(LayoutFrameMarker.mainToolbarIdentifier) }
+
+    /// The inspector content's real frame in hosting coordinates, exposed by
+    /// the clear marker the inspector overlays.
+    var inspectorContentFrame: NSRect? { markerFrame(LayoutFrameMarker.inspectorContentIdentifier) }
+
+    private func markerFrame(_ identifier: NSUserInterfaceItemIdentifier) -> NSRect? {
+        func find(in view: NSView) -> NSRect? {
+            if view.identifier == identifier {
+                return view.convert(view.bounds, to: hosting)
+            }
+            for subview in view.subviews {
+                if let found = find(in: subview) { return found }
+            }
+            return nil
+        }
+        return find(in: hosting)
+    }
+
+    /// The inspector toggle button's drawn frame in hosting coordinates.
+    /// Prefer the accessibility identifier the shipped button carries; when
+    /// SwiftUI does not surface it on a hosted view, take the trailing-most
+    /// 28x28 drawn control inside the toolbar band (the button's own frame).
+    var inspectorToggleFrame: NSRect? {
+        var candidates: [NSRect] = []
+        func walk(_ view: NSView) {
+            if view.identifier?.rawValue == "InspectorToggleButton"
+                || view.accessibilityIdentifier() == "InspectorToggleButton" {
+                let frame = view.convert(view.bounds, to: hosting)
+                if frame.width > 0, frame.height > 0 { candidates.append(frame) }
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(hosting)
+        if let smallest = candidates.min(by: { $0.width * $0.height < $1.width * $1.height }) {
+            return smallest
+        }
+        guard let toolbar = mainToolbarFrame else { return nil }
+        let size = DesignTokens.ControlMetrics.toolbarControlSize
+        var inBand: [NSRect] = []
+        func walkBand(_ view: NSView) {
+            let frame = view.convert(view.bounds, to: hosting)
+            let withinBand = frame.minX >= toolbar.minX - 1 && frame.maxX <= toolbar.maxX + 1
+                && frame.minY >= toolbar.minY - 1 && frame.maxY <= toolbar.maxY + 1
+            if withinBand, abs(frame.width - size) <= 1.5, abs(frame.height - size) <= 1.5 {
+                inBand.append(frame)
+            }
+            view.subviews.forEach(walkBand)
+        }
+        walkBand(hosting)
+        return inBand.max(by: { ($0.maxX, -$0.width) < ($1.maxX, -$1.width) })
     }
 
     /// The two 28x28 header controls, measured in window coordinates.

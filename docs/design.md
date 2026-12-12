@@ -243,8 +243,9 @@ edge.
   whatever the two side columns leave goes to the list column.
 - **Which column owns the toolbar.** The detail column owns the only toolbar: it
   spans the list column and the inspector, and the sidebar card sits beside it
-  starting 8 pt below the window's top edge. The inspector also starts at the
-  window's top edge, so its metadata block needs no toolbar above it.
+  starting 8 pt below the window's top edge. The inspector starts below the
+  toolbar band, at its 48 pt lower edge, so the toolbar's trailing inspector
+  button sits 12 pt from the window's right edge above it.
 
 ### Window chrome
 
