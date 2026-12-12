@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 // MARK: - Layout B (Floating Sidebar + Main Toolbar + List + Inspector)
@@ -298,11 +299,17 @@ struct LayoutBView: View {
         HStack(spacing: DesignTokens.Spacing.medium) {
             // Leading group: traffic lights space + reopen button when sidebar is collapsed,
             // followed by the two-line title block.
+            // Both the real traffic lights and the Show Sidebar button sit on
+            // one centre line: shared by the leading group in collapsed mode,
+            // the collapsed lift raises the line 2 pt above the expanded
+            // card's. The button carries the lift itself; the lights' half of
+            // the lift is done by the positioner, which reads the same token.
             HStack(spacing: DesignTokens.Spacing.medium) {
                 if !isSidebarVisible {
                     Color.clear
                         .frame(width: 64, height: 1)
                     SidebarToggleButton(columnVisibility: $columnVisibility, language: language)
+                        .padding(.top, DesignTokens.ControlMetrics.collapsedHeaderLift * 3)
                 }
 
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.hairline) {
@@ -319,6 +326,7 @@ struct LayoutBView: View {
                 }
                 .layoutPriority(1)
             }
+            .offset(y: isSidebarVisible ? 0 : -DesignTokens.ControlMetrics.collapsedHeaderLift)
 
             Spacer(minLength: DesignTokens.Spacing.medium)
 
@@ -420,6 +428,13 @@ struct LayoutBView: View {
     /// with `.menuStyle(.borderlessButton)` reorders the label's contents at
     /// runtime, so the chevron ends up on the left even though the source
     /// reads Text-then-Image. A plain Button keeps our HStack order intact.
+    ///
+    /// The popup is positioned relative to the scope button's own frame: the
+    /// menu's top edge lands 4 pt below the button's bottom edge and its
+    /// trailing edge aligns with the button's trailing edge, the design's
+    /// "right-aligned under the scope button". The anchor's frame is read
+    /// at click time, so the popup lands under the search field rather than
+    /// in the window's coordinate space.
     @ViewBuilder
     private func searchScopeMenu(language: AppLanguage) -> some View {
         let isAllTabs = model.preferences.searchAllTabs
@@ -437,6 +452,21 @@ struct LayoutBView: View {
         .help(Localization.string(.scopePickerLabel, language: language))
         .accessibilityIdentifier("SearchScopeButton")
         .background(ScopeMenuAnchor().allowsHitTesting(false))
+    }
+
+    /// Where the scope menu lands, in the button's own coordinates: 4 pt below
+    /// the button's bottom edge.
+    private static let scopeMenuGap: CGFloat = 4
+
+    /// The scope popup's origin relative to its anchor view: the menu's top
+    /// edge sits `scopeMenuGap` below the anchor's bottom edge. In an
+    /// unflipped view the menu pops up from the point at
+    /// `(trailingEdge, bottomEdge - gap)` in the flipped hosting coordinates;
+    /// the anchor converts it so the popup lands right under the scope
+    /// button, trailing-aligned beneath the search field.
+    static func scopeMenuOrigin(anchorBounds: CGRect, isFlipped: Bool) -> NSPoint {
+        let top: CGFloat = isFlipped ? anchorBounds.maxY + scopeMenuGap : anchorBounds.minY - scopeMenuGap
+        return NSPoint(x: anchorBounds.maxX, y: top)
     }
 
     /// The view that places the scope menu under the button: an AppKit anchor,
@@ -471,7 +501,27 @@ struct LayoutBView: View {
         menu.addItem(all)
 
         guard let anchor = findScopeMenuAnchorView() else { return }
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height), in: anchor)
+        // The menu's top edge sits `scopeMenuGap` below the scope button's
+        // bottom edge, trailing-aligned: `popUp(positioning:at:in:)` places
+        // the menu's top-left corner at this point in the anchor's
+        // coordinates. Computing it from the anchor's own frame keeps the
+        // popup underneath the search field rather than at the window's
+        // top-right, where it landed before this passed through flipped
+        // coordinates.
+        let point = LayoutBView.scopeMenuPopupPoint(
+            anchorBounds: anchor.bounds,
+            isFlipped: anchor.isFlipped
+        )
+        menu.popUp(positioning: nil, at: point, in: anchor)
+    }
+
+    /// Where the scope popup lands relative to its anchor view, in the
+    /// anchor's own (possibly flipped) coordinates: the menu's top edge sits
+    /// `scopeMenuGap` below the anchor's bottom edge, trailing-aligned.
+    /// `NSMenu.popUp(positioning:at:in:)` positions the menu's top-left
+    /// corner from this point.
+    static func scopeMenuPopupPoint(anchorBounds: CGRect, isFlipped: Bool) -> NSPoint {
+        scopeMenuOrigin(anchorBounds: anchorBounds, isFlipped: isFlipped)
     }
 
     private func findScopeMenuAnchorView() -> NSView? {
@@ -853,18 +903,30 @@ struct LayoutFrameMarker: NSViewRepresentable {
 /// and spacing.
 struct TrafficLightPositioner: NSViewRepresentable {
     let showsSidebar: Bool
-
+    /// Seam for the no-flash path: the title observer's synchronous repair
+    /// reports through this closure. The production view ignores it; a test
+    /// reads the sequence it produces.
+    var onReapply: (() -> Void)? = nil
+    /// Records button frames around a title relayout. Production ignores it;
+    /// a test uses it to prove no frame is left at the restored position.
+    var traceButtonFrames: ((String) -> Void)? = nil
     func makeNSView(context: Context) -> PositionerView {
         let view = PositionerView()
         view.showsSidebar = showsSidebar
+        view.onReapply = onReapply
+        view.traceButtonFrames = traceButtonFrames
         return view
     }
 
     func updateNSView(_ nsView: PositionerView, context: Context) {
+        nsView.onReapply = onReapply
+        nsView.traceButtonFrames = traceButtonFrames
         nsView.showsSidebar = showsSidebar
     }
 
     final class PositionerView: NSView {
+        var onReapply: (() -> Void)?
+        var traceButtonFrames: ((String) -> Void)?
         private var isApplying = false
         /// The title the buttons were last placed under. A changed title is what
         /// asks AppKit to re-run its titlebar layout, so this is the event the
@@ -901,17 +963,42 @@ struct TrafficLightPositioner: NSViewRepresentable {
             // that: a window posts `didUpdateNotification` only while it updates
             // its own display, and a title change does not make it do so (a tab
             // switch on the shipped window posted none), so the title itself is
-            // what this observes. Laying the window out first runs AppKit's
-            // relayout and placing the buttons afterwards is what makes the
-            // result stick, since a placement made before that pass is undone by
-            // it. Both wait for the next main-loop turn because the title lands
-            // while AppKit is still updating.
+            // what this observes.
+            //
+            // AppKit restores its own titlebar layout synchronously inside the
+            // title assignment, and re-placing the buttons afterwards is what
+            // makes it stick, since a placement made before that pass is undone
+            // by it. The repair therefore runs in the same turn the title lands,
+            // inside a transaction with implicit actions disabled, and never
+            // through the next-main-loop hop the ship used before: that hop left
+            // the restored frames on screen until the following display pass,
+            // which is the visible flash on every tab switch. A belt-and-braces
+            // next-turn pass runs afterwards only; the synchronous commit is
+            // what makes no displayed frame ever hold the restored position.
             titleObservation = window.observe(\.title, options: [.new]) { [weak self] _, _ in
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated {
-                        guard let self, let window = self.window else { return }
-                        window.layoutIfNeeded()
-                        self.apply()
+                MainActor.assumeIsolated {
+                    guard let self, let window = self.window else { return }
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    NSAnimationContext.beginGrouping()
+                    NSAnimationContext.current.allowsImplicitAnimation = false
+                    window.layoutIfNeeded()
+                    self.traceButtonFrames?("after-relayout")
+                    self.apply()
+                    self.traceButtonFrames?("after-replace")
+                    self.onReapply?()
+                    NSAnimationContext.endGrouping()
+                    CATransaction.commit()
+                    // Belt-and-braces only: re-assert on the next main-loop turn
+                    // in case the window's own update re-runs its titlebar layout
+                    // late. The same-turn transaction above is what makes the
+                    // first displayed frame right.
+                    DispatchQueue.main.async { [weak self] in
+                        MainActor.assumeIsolated {
+                            guard let self, let window = self.window else { return }
+                            window.layoutIfNeeded()
+                            self.apply()
+                        }
                     }
                 }
             }
@@ -940,7 +1027,14 @@ struct TrafficLightPositioner: NSViewRepresentable {
             guard !isApplying, let window else { return }
             isApplying = true
             defer { isApplying = false }
-            let centerFromTop = DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop
+            // The collapsed line rides `collapsedHeaderLift` above the card
+            // header's line, in both states (the captain's folded-toolbar
+            // measure). The toolbar's own leading group carries the lift
+            // visually; the lights are placed by the same token so both share
+            // one centre line.
+            let centerFromTop: CGFloat = showsSidebar
+                ? DesignTokens.ControlMetrics.sidebarHeaderCenterFromTop
+                : DesignTokens.ControlMetrics.collapsedHeaderCenterFromTop
             let cardLeading = DesignTokens.ControlMetrics.sidebarCardInset
                 + DesignTokens.ControlMetrics.sidebarTrafficLightLeadingGap
             for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {

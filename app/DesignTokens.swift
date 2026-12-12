@@ -359,6 +359,16 @@ public enum DesignTokens {
         /// keeps the design's 8pt top inset; the window moves the real
         /// traffic lights onto that same line.
         public static let sidebarHeaderHeight: CGFloat = 40
+        /// How far above the header row's centre line the collapsed toolbar
+        /// puts the real traffic lights and the Show Sidebar button: 2 pt.
+        public static let collapsedHeaderLift: CGFloat = 2
+        /// The centre line the controls sit on, from the window's top edge.
+        /// The header row's centre (28 pt) minus the collapsed lift, for the
+        /// collapsed state, whose leading group rides 2 pt above the expanded
+        /// card's line.
+        public static var collapsedHeaderCenterFromTop: CGFloat {
+            sidebarHeaderCenterFromTop - collapsedHeaderLift
+        }
         /// 8pt margin of the floating sidebar card from the window edge:
         /// top, leading and bottom. There is no trailing margin, so the
         /// card's right edge meets the detail column flush.

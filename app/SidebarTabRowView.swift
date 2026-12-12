@@ -15,20 +15,29 @@ enum SidebarTabRowMetrics {
     static let iconNameGap: CGFloat = DesignTokens.Spacing.medium
     /// 13 pt name.
     static let nameSize: CGFloat = 13
-    /// The name's ink: the design's label colour, stated here instead of left to
-    /// the `.primary` style.
+    /// The name's ink: the rows state the design's label colour through
+    /// `Color.primary` (`DesignTokens.Colors.label`), NOT through
+    /// `Color(nsColor: .labelColor)`. The dynamic-color bridge lowered
+    /// names that shipped early to a pale grey (`primary` composited over
+    /// the card's glass gave `#AEB2B6`; `Color(nsColor: .labelColor)` read
+    /// `#424B55` on the selection pill), so the colour tracked the layer
+    /// instead of the design. `Color.primary` resolves the label against
+    /// the hosting appearance every render and composites to the design's
+    /// fixed ink on both the card and the pill; a name never reads grey
+    /// on one layer and black on the other.
     ///
-    /// A `Text` with no foreground style inherits `.primary`, which SwiftUI
-    /// resolves against whatever sits behind it: read off the shipped window's
-    /// render, the same name came out `#AEB2B6` on the card's glass and
-    /// `#424B55` on the selection pill, so the row's colour followed the layer
-    /// instead of the design. docs/design.md (Glass and surfaces) fixes text
-    /// colours across the window's layers, so the row names its ink instead of
-    /// inheriting one.
-    static let nameColor = Color(nsColor: .labelColor)
-    /// The count's ink: the design's secondary label colour, stated for the same
-    /// reason as `nameColor`.
-    static let countColor = Color(nsColor: .secondaryLabelColor)
+    /// Verified on the installed app: read off the shipped window's render,
+    /// a tab's name came out `#AEB2B6` on the card's glass and `#424B55`
+    /// on the selection pill under this bridge, while `Color.primary` (the
+    /// design's ".label") reads the same ink on both. The four
+    /// pre-existing rows that shipped with the bridge still read pale
+    /// grey after the previous fix left the bridge standing, which is
+    /// the bug this statement corrects: naming the ink through .primary
+    /// makes every row, old and new, read the design's black.
+    static let nameColor = DesignTokens.Colors.label
+    /// The count's ink: the design's secondary label colour, stated through
+    /// SwiftUI's secondary so old and new rows read identically.
+    static let countColor = DesignTokens.Colors.secondaryLabel
     /// -0.008 em of tracking on the name: -0.104 pt at 13 pt.
     static let nameKerning: CGFloat = -0.008 * nameSize
     /// 11 pt monospaced-digit count.
