@@ -824,8 +824,10 @@ struct SidebarCardFrameMarker: NSViewRepresentable {
 /// is 28pt below the top once the card keeps its 8pt inset and the header is
 /// 40pt, and whose first dot starts 13pt inside the card's leading edge. The
 /// window keeps ownership of its buttons - this only moves them - and
-/// re-applies after a resize or a full-screen transition, because AppKit
-/// restores its own titlebar layout on both. With the card collapsed the
+/// re-applies after a resize, a full-screen transition or a title change,
+/// because AppKit restores its own titlebar layout on each of them: a resize and
+/// a full-screen transition re-run the titlebar layout, and the shipped window
+/// rewrites its title on every tab switch. With the card collapsed the
 /// toolbar owns the leading edge and the buttons return to AppKit's own place
 /// and spacing.
 struct TrafficLightPositioner: NSViewRepresentable {
@@ -843,6 +845,10 @@ struct TrafficLightPositioner: NSViewRepresentable {
 
     final class PositionerView: NSView {
         private var isApplying = false
+        /// The title the buttons were last placed under. A changed title is what
+        /// asks AppKit to re-run its titlebar layout, so this is the event the
+        /// placement has to follow.
+        private var titleObservation: NSKeyValueObservation?
         /// AppKit's own leading position for each button, taken before this
         /// view first moves them. The group keeps AppKit's spacing between
         /// buttons and can return to where AppKit put it.
@@ -854,6 +860,7 @@ struct TrafficLightPositioner: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             NotificationCenter.default.removeObserver(self)
+            titleObservation = nil
             guard let window else { return }
             for name in [
                 NSWindow.didResizeNotification,
@@ -866,6 +873,26 @@ struct TrafficLightPositioner: NSViewRepresentable {
                     name: name,
                     object: window
                 )
+            }
+            // The window's title carries the selected tab's name, so every tab
+            // switch asks AppKit to lay its titlebar out again and the buttons
+            // go back to AppKit's own place. No window notification reports
+            // that: a window posts `didUpdateNotification` only while it updates
+            // its own display, and a title change does not make it do so (a tab
+            // switch on the shipped window posted none), so the title itself is
+            // what this observes. Laying the window out first runs AppKit's
+            // relayout and placing the buttons afterwards is what makes the
+            // result stick, since a placement made before that pass is undone by
+            // it. Both wait for the next main-loop turn because the title lands
+            // while AppKit is still updating.
+            titleObservation = window.observe(\.title, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        guard let self, let window = self.window else { return }
+                        window.layoutIfNeeded()
+                        self.apply()
+                    }
+                }
             }
             apply()
         }

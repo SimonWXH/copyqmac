@@ -225,8 +225,8 @@ func registerSidebarTabIconTests() {
         )
         expectEqual(
             SidebarTabRow.iconColor(isSelected: true, accent: Color.accentColor),
-            DesignTokens.Colors.label,
-            "a selected row draws its icon in the system's emphasized label colour"
+            SidebarTabRowMetrics.nameColor,
+            "a selected row draws its icon in the same label ink as its name"
         )
         expectNotEqual(
             SidebarTabRow.iconColor(isSelected: true, accent: Color.accentColor),
