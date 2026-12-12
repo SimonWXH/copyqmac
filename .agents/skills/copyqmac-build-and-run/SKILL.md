@@ -15,6 +15,7 @@ description: Build, run, sign, and re-authorize CopyQmac, deliver a landed chang
 - `TARGET`, `SDK`, `SWIFTC`, `CODESIGN`, `CODESIGN_IDENTITY`, and `ARCH` are overridable; `docs/build.md` lists the defaults.
 - `app/Info.plist` must stay in step with the Makefile's `APP_NAME`: bundle id `local.copyqmac.app`, executable `CopyQmac`, package type `APPL`, and `LSUIElement` true.
 - `make test` runs the headless suites; a few layout suites need a window server. Details of the suites stay in `docs/build.md`.
+- 构建与测试一次等到结束，不用 sleep 轮询：启动后等进程退出再读结果。
 
 ## Run
 
