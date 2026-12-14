@@ -15,25 +15,11 @@ enum SidebarTabRowMetrics {
     static let iconNameGap: CGFloat = DesignTokens.Spacing.medium
     /// 13 pt name.
     static let nameSize: CGFloat = 13
-    /// The name's ink: the rows state the design's label colour through
-    /// `Color.primary` (`DesignTokens.Colors.label`), NOT through
-    /// `Color(nsColor: .labelColor)`. The dynamic-color bridge lowered
-    /// names that shipped early to a pale grey (`primary` composited over
-    /// the card's glass gave `#AEB2B6`; `Color(nsColor: .labelColor)` read
-    /// `#424B55` on the selection pill), so the colour tracked the layer
-    /// instead of the design. `Color.primary` resolves the label against
-    /// the hosting appearance every render and composites to the design's
-    /// fixed ink on both the card and the pill; a name never reads grey
-    /// on one layer and black on the other.
-    ///
-    /// Verified on the installed app: read off the shipped window's render,
-    /// a tab's name came out `#AEB2B6` on the card's glass and `#424B55`
-    /// on the selection pill under this bridge, while `Color.primary` (the
-    /// design's ".label") reads the same ink on both. The four
-    /// pre-existing rows that shipped with the bridge still read pale
-    /// grey after the previous fix left the bridge standing, which is
-    /// the bug this statement corrects: naming the ink through .primary
-    /// makes every row, old and new, read the design's black.
+    /// The name's ink fallback for non-vibrant contexts; `SidebarTabRow`
+    /// resolves the concrete sRGB label colour via
+    /// `DesignTokens.Colors.resolvedLabelColor(for: colorScheme)` so SwiftUI
+    /// vibrancy inside `.listStyle(.sidebar)` and `.ultraThinMaterial` cannot
+    /// wash tab names out to pale grey.
     static let nameColor = DesignTokens.Colors.label
     /// The count's ink: the design's secondary label colour, stated through
     /// SwiftUI's secondary so old and new rows read identically.
@@ -100,10 +86,11 @@ struct SidebarTabRow: View {
 
     var body: some View {
         let lang = model.preferences.language
+        let rowLabelColor = DesignTokens.Colors.resolvedLabelColor(for: colorScheme)
         HStack(spacing: SidebarTabRowMetrics.iconNameGap) {
             Image(systemName: tab.resolvedIconName)
                 .font(.system(size: SidebarTabRowMetrics.symbolSize))
-                .foregroundStyle(Self.iconColor(isSelected: isSelected, accent: themeAccent.color))
+                .foregroundStyle(Self.iconColor(isSelected: isSelected, accent: themeAccent.color, labelColor: rowLabelColor))
                 .frame(width: SidebarTabRowMetrics.iconSlot, height: SidebarTabRowMetrics.iconSlot)
 
             Text(tab.name)
@@ -114,7 +101,7 @@ struct SidebarTabRow: View {
                 .lineLimit(1)
                 .kerning(SidebarTabRowMetrics.nameKerning)
                 .truncationMode(.tail)
-                .foregroundStyle(SidebarTabRowMetrics.nameColor)
+                .foregroundStyle(rowLabelColor)
                 // The name is the row's elastic element: it takes the width the
                 // row offers and truncates with a trailing ellipsis when the
                 // name cannot fit, so the count stays pinned to the trailing
@@ -128,7 +115,7 @@ struct SidebarTabRow: View {
                     size: SidebarTabRowMetrics.countSize,
                     weight: isSelected ? .semibold : (count == 0 ? .regular : .medium)
                 ).monospacedDigit())
-                .foregroundStyle(isSelected ? SidebarTabRowMetrics.nameColor : SidebarTabRowMetrics.countColor)
+                .foregroundStyle(isSelected ? rowLabelColor : SidebarTabRowMetrics.countColor)
                 .fixedSize()
                 .frame(minWidth: SidebarTabRowMetrics.countMinimumSlot, alignment: .trailing)
         }
@@ -243,8 +230,12 @@ struct SidebarTabRow: View {
     /// The icon's foreground: the accent at rest and the system's emphasized
     /// label colour while the row is selected, so the glyph stays legible on
     /// the selection fill.
-    static func iconColor(isSelected: Bool, accent: Color) -> Color {
-        isSelected ? SidebarTabRowMetrics.nameColor : accent
+    static func iconColor(
+        isSelected: Bool,
+        accent: Color,
+        labelColor: Color = SidebarTabRowMetrics.nameColor
+    ) -> Color {
+        isSelected ? labelColor : accent
     }
 
     /// What VoiceOver reads for the row: the tab name and entry count, plus the

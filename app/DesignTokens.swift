@@ -11,6 +11,15 @@ public enum DesignTokens {
     public enum Colors {
         /// Primary label / text colour.
         public static let label = Color.primary
+
+        /// Concrete sRGB label colour for the given SwiftUI `ColorScheme`
+        /// (`#000000` light, `#FFFFFF` dark). Avoids SwiftUI vibrancy inside
+        /// `.listStyle(.sidebar)` and `.ultraThinMaterial`, where `Color.primary`,
+        /// `Color.black`, and `Color(nsColor: .labelColor)` all composite to
+        /// muted grey.
+        public static func resolvedLabelColor(for colorScheme: ColorScheme) -> Color {
+            (colorScheme == .dark ? SRGBColor.white : SRGBColor.black).color
+        }
         /// Secondary label colour: the design's rest colour for the card
         /// header's icon buttons and for the fact lines beside a label
         /// (docs/design.md, Glass and surfaces ▸ Labels).
