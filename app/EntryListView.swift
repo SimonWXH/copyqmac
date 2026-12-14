@@ -1412,6 +1412,7 @@ final class EntryListScrollView: NSScrollView {
         // gutter themselves, and the window this list sits in has no title bar
         // or safe area overlapping it for AppKit to compensate.
         automaticallyAdjustsContentInsets = false
+        clipsToBounds = true
         // The list is a canvas of cards, not a panel: the table is transparent,
         // and this tint is what shows through the margins and the 4 pt gaps.
         drawsBackground = false
@@ -1506,7 +1507,7 @@ final class EntryListScrollView: NSScrollView {
         }
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
-        NSBezierPath.clip(dirtyRect)
+        NSBezierPath.clip(dirtyRect.intersection(bounds))
         if let gradient {
             let startPoint = NSPoint(x: bounds.minX, y: isFlipped ? bounds.minY : bounds.maxY)
             let endPoint = NSPoint(x: bounds.minX, y: isFlipped ? bounds.maxY : bounds.minY)

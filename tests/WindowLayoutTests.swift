@@ -2192,6 +2192,63 @@ func registerWindowLayoutTests() {
                         "a name on the card's glass and the same label ink on the selection pill must match in \(component) (unselected \(oldRow.color), selected \(selectedRow.color))"
                     )
                 }
+
+                // Intent: tab names draw in crisp label ink regardless of tab
+                // name (e.g. Mac mini / Prompt / Fedora / Stars, or a new tab
+                // reusing one of those names vs an arbitrary name).
+                expect(
+                    oldRow.luminance < 0.25 && selectedRow.luminance < 0.25,
+                    "sidebar tab names must draw in dark label ink rather than washed-out grey (old lum \(oldRow.luminance), selected lum \(selectedRow.luminance))"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
+        }
+    }
+
+    TestRunner.add("tabs sharing an existing tab name draw the exact same label ink as arbitrary tab names") {
+        MainActor.assumeIsolated {
+            do {
+                let harness = try LayoutBWindowHarness(
+                    root: .mainWindow,
+                    size: NSSize(width: 900, height: 620),
+                    contentSpansFrame: true
+                )
+                defer { harness.close() }
+                harness.settle(0.5)
+
+                let realNames = ["Mac mini", "Prompt", "Fedora", "Stars"]
+                for name in realNames {
+                    harness.model.addTab(named: name)
+                }
+                harness.model.addTab(named: "Prompt")
+                harness.model.addTab(named: "Arbitrary Tab")
+                harness.settle(0.5)
+                harness.model.selectTab(harness.model.tabs[0].id)
+                harness.settle(0.5)
+
+                let rowCount = harness.model.tabs.count
+                guard let duplicateNameRow = harness.sidebarRowNameInk(row: rowCount - 2),
+                      let arbitraryNameRow = harness.sidebarRowNameInk(row: rowCount - 1)
+                else {
+                    TestRunner.fail("the sidebar must render both the duplicate-named row and the arbitrary-named row")
+                    return
+                }
+
+                for (component, pair) in [
+                    ("red", (duplicateNameRow.color.r, arbitraryNameRow.color.r)),
+                    ("green", (duplicateNameRow.color.g, arbitraryNameRow.color.g)),
+                    ("blue", (duplicateNameRow.color.b, arbitraryNameRow.color.b))
+                ] {
+                    expectEqual(
+                        pair.0, pair.1, accuracy: 0.03,
+                        "a tab named after an existing tab and an arbitrary tab must match in \(component) (duplicate \(duplicateNameRow.color), arbitrary \(arbitraryNameRow.color))"
+                    )
+                }
+                expect(
+                    duplicateNameRow.luminance < 0.25 && arbitraryNameRow.luminance < 0.25,
+                    "both duplicate-named and arbitrary-named tabs must draw in dark label ink (duplicate lum \(duplicateNameRow.luminance), arbitrary lum \(arbitraryNameRow.luminance))"
+                )
             } catch {
                 TestRunner.fail("threw \(error)")
             }
