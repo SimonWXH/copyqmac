@@ -156,9 +156,8 @@ struct SidebarTabRow: View {
         }
         .onDrop(of: [EntryDrag.contentType], isTargeted: $isDropTarget) { _ in
             guard acceptsDrop else { return false }
-            Task { @MainActor in
-                model.moveSelection(toTabID: tab.id)
-            }
+            isDropTarget = false
+            model.scheduleMoveSelectionAfterDrag(toTabID: tab.id)
             return true
         }
         .contextMenu {

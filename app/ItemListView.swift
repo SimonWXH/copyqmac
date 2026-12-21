@@ -124,6 +124,10 @@ struct ItemListView: View {
                     onCopy: { id in model.copyEntry(id) },
                     onFocusChange: { model.setListFocused($0) },
                     onRowBecameVisible: { model.ensureRowContent(for: $0) },
+                    canReorderByDrag: model.canReorderEntriesByDrag,
+                    onReorderDrag: { ids, row in model.reorderEntriesByDrag(ids, toRow: row) },
+                    onDragSessionBegin: { session in model.beginEntryDrag(session: session) },
+                    onDragSessionEnd: { model.endEntryDrag() },
                     banner: banner,
                     onBannerAction: { model.grantAccessibility() },
                     onBannerDismiss: { model.dismissNotice() }

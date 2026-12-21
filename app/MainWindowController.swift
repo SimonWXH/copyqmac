@@ -17,6 +17,7 @@ import SwiftUI
 @MainActor
 final class MainWindowController: NSObject, NSWindowDelegate, WindowControllerProtocol {
     private let window: NSWindow
+    var presentationWindow: NSWindow { window }
     private let model: AppModel
     private let tracker: FrontmostAppTracker
     private let activationPolicy: ActivationPolicyController

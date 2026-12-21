@@ -867,4 +867,184 @@ func registerEntryDragTests() {
             "non-standard payloads must not reach the drag pasteboard"
         )
     }
+
+    TestRunner.add("draggedEntryIDs reads single and multiple entry IDs from pasteboard") {
+        let pboard = NSPasteboard(name: .init("copyqmac-drag-ids-\(UUID().uuidString)"))
+        let first = NSPasteboardItem()
+        first.setString("101", forType: EntryDrag.pasteboardType)
+        let second = NSPasteboardItem()
+        second.setString("202", forType: EntryDrag.pasteboardType)
+        let invalid = NSPasteboardItem()
+        invalid.setString("not-an-id", forType: EntryDrag.pasteboardType)
+        pboard.writeObjects([first, second, invalid])
+
+        let ids = MainActor.assumeIsolated {
+            EntryListView.Coordinator.draggedEntryIDs(from: pboard)
+        }
+        expectEqual(ids, Set([101, 202]))
+    }
+
+    TestRunner.add("ItemReorderPolicy drag reorder moves single and multiple unpinned items without affecting pinned items") {
+        let order: [Int64] = [1, 2, 10, 20, 30, 40]
+        let pinned: [Int64: Bool] = [1: true, 2: true, 10: false, 20: false, 30: false, 40: false]
+
+        // Single unpinned item dragged down before row 4 (item 30).
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [10], toRow: 4),
+            [1, 2, 20, 10, 30, 40],
+            "dragging row 2 before row 4 places 10 after 20"
+        )
+
+        // Single unpinned item dragged up to the first unpinned slot (right after pinned block).
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [40], toRow: 2),
+            [1, 2, 40, 10, 20, 30],
+            "dragging to pinnedCount places item at top of unpinned section"
+        )
+
+        // Single unpinned item dragged to bottom.
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [10], toRow: 6),
+            [1, 2, 20, 30, 40, 10],
+            "dragging to order.count places item at bottom"
+        )
+
+        // Multiple unpinned items dragged down preserve relative order.
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [10, 30], toRow: 5),
+            [1, 2, 20, 10, 30, 40],
+            "multi drag down preserves relative order"
+        )
+
+        // Multiple unpinned items dragged up to top of unpinned section preserve relative order.
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [20, 40], toRow: 2),
+            [1, 2, 20, 40, 10, 30],
+            "multi drag up preserves relative order"
+        )
+
+        // Dropping inside or above pinned block is forbidden and leaves order intact.
+        expect(!ItemReorderPolicy.canDropByDrag(order: order, pinned: pinned, draggedIDs: [10], toRow: 0))
+        expect(!ItemReorderPolicy.canDropByDrag(order: order, pinned: pinned, draggedIDs: [10], toRow: 1))
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [10], toRow: 1),
+            order
+        )
+
+        // Dragging a pinned item alone or mixed with unpinned is forbidden.
+        expect(!ItemReorderPolicy.canDropByDrag(order: order, pinned: pinned, draggedIDs: [1], toRow: 4))
+        expect(!ItemReorderPolicy.canDropByDrag(order: order, pinned: pinned, draggedIDs: [1, 10], toRow: 4))
+        expectEqual(
+            ItemReorderPolicy.moveByDrag(order: order, pinned: pinned, draggedIDs: [1, 10], toRow: 4),
+            order
+        )
+    }
+
+    TestRunner.add("AppModel drag reorder updates item numbers while protecting pinned entries and respecting filter") {
+        let store = try ClipboardStore(inMemory: true)
+        let history = ClipboardHistory(store: store)
+        let tab = try unwrap(try store.defaultTab(), "default tab must exist")
+        let e1 = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 1),
+            pinned: true,
+            tabID: tab.id,
+            flavours: [Flavour(itemIndex: 0, type: PasteboardTypes.utf8Text, data: Data("pinned".utf8))]
+        ))
+        let e2 = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 2),
+            tabID: tab.id,
+            flavours: [Flavour(itemIndex: 0, type: PasteboardTypes.utf8Text, data: Data("u1".utf8))]
+        ))
+        let e3 = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 3),
+            tabID: tab.id,
+            flavours: [Flavour(itemIndex: 0, type: PasteboardTypes.utf8Text, data: Data("u2".utf8))]
+        ))
+        let e4 = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 4),
+            tabID: tab.id,
+            flavours: [Flavour(itemIndex: 0, type: PasteboardTypes.utf8Text, data: Data("u3".utf8))]
+        ))
+
+        MainActor.assumeIsolated {
+            let model = AppModel(history: history)
+            model.reload()
+            // Display order: [e1 (pinned, #1), e4 (#2), e3 (#3), e2 (#4)].
+            expectEqual(model.entries.map(\.id), [e1.id, e4.id, e3.id, e2.id])
+            expectEqual(model.rows.map(\.number), [1, 2, 3, 4])
+
+            // Cannot drop above pinned row.
+            expect(!model.reorderEntriesByDrag([e2.id], toRow: 0))
+            expectEqual(model.entries.map(\.id), [e1.id, e4.id, e3.id, e2.id])
+
+            // Cannot drag pinned row.
+            expect(!model.reorderEntriesByDrag([e1.id], toRow: 3))
+            expectEqual(model.entries.map(\.id), [e1.id, e4.id, e3.id, e2.id])
+
+            // Multi-drag [e3, e2] to row 1 (right below pinned entry e1).
+            expect(model.reorderEntriesByDrag([e3.id, e2.id], toRow: 1))
+            expectEqual(model.entries.map(\.id), [e1.id, e3.id, e2.id, e4.id])
+            expectEqual(model.rows.map(\.number), [1, 2, 3, 4])
+            expectEqual(model.rows.first?.pinned, true, "pinned entry stays at #1")
+
+            // Disabled while filtering.
+            model.searchText = "u"
+            expect(!model.canReorderEntriesByDrag)
+            expect(!model.reorderEntriesByDrag([e4.id], toRow: 1))
+            model.searchText = ""
+            expectEqual(model.entries.map(\.id), [e1.id, e3.id, e2.id, e4.id])
+        }
+    }
+
+    TestRunner.add("AppModel defers cross-tab move confirmation until active drag session ends") {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("copyqmac-drag-defer-\(UUID().uuidString)")
+        let sourceDir = dir.appendingPathComponent("source-sync")
+        let destDir = dir.appendingPathComponent("dest-sync")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
+
+        let store = try ClipboardStore(inMemory: true)
+        var preferences = try store.preferences()
+        preferences.syncPaused = false
+        try store.setPreferences(preferences)
+        let history = ClipboardHistory(store: store)
+        let sourceTab = try store.insertTab(ClipboardTab(name: "SyncSource", syncFolder: sourceDir.path))
+        let destTab = try store.insertTab(ClipboardTab(name: "SyncDest", syncFolder: destDir.path))
+        let stem = "copyq_20261221010000123"
+        try Data("drag-me".utf8).write(to: sourceDir.appendingPathComponent("\(stem).txt"))
+        let entry = try store.insert(ClipboardEntry(
+            createdAt: Date(timeIntervalSince1970: 10),
+            tabID: sourceTab.id,
+            flavours: [
+                Flavour(itemIndex: 0, type: PasteboardTypes.utf8Text, data: Data("drag-me".utf8)),
+                Flavour(itemIndex: 0, type: Fingerprint.syncBaseNameFlavour, data: Data(stem.utf8)),
+            ]
+        ))
+
+        MainActor.assumeIsolated {
+            let model = AppModel(history: history)
+            model.selectTab(sourceTab.id)
+            model.select(entry.id)
+            var confirmCalls = 0
+            model.confirmSyncMoveAsync = { _, _, _, completion in
+                confirmCalls += 1
+                completion(false)
+            }
+
+            model.beginEntryDrag(session: nil)
+            model.scheduleMoveSelectionAfterDrag(toTabID: destTab.id)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            expectEqual(confirmCalls, 0, "confirmation must not open while drag session is active")
+
+            model.endEntryDrag()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            expectEqual(confirmCalls, 1, "confirmation opens after drag session ends")
+            expectEqual(
+                model.entries.map(\.id),
+                [entry.id],
+                "cancelling confirmation leaves the entry in the source tab"
+            )
+        }
+    }
 }

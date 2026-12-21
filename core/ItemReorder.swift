@@ -46,6 +46,56 @@ public enum ItemReorderPolicy {
         return movedPinned + movedUnpinned
     }
 
+    /// Whether dragging `draggedIDs` to insert before `destinationRow` is
+    /// allowed without disturbing pinned entries.
+    public static func canDropByDrag(
+        order: [Int64],
+        pinned: [Int64: Bool],
+        draggedIDs: Set<Int64>,
+        toRow destinationRow: Int
+    ) -> Bool {
+        let dragged = draggedIDs.intersection(order)
+        guard !dragged.isEmpty else { return false }
+        // Never allow dragging pinned entries to reorder within a tab.
+        if dragged.contains(where: { pinned[$0] == true }) { return false }
+        let pinnedCount = order.reduce(0) { $0 + (pinned[$1] == true ? 1 : 0) }
+        guard destinationRow >= pinnedCount else { return false }
+        return true
+    }
+
+    /// Returns `order` with the dragged unpinned entries moved so they appear
+    /// immediately before `destinationRow` in the display order, preserving
+    /// their relative order.
+    ///
+    /// Pinned entries keep their exact slots at the top of the list. A drag
+    /// that includes a pinned entry or targets a slot inside the pinned block
+    /// returns `order` unchanged.
+    public static func moveByDrag(
+        order: [Int64],
+        pinned: [Int64: Bool],
+        draggedIDs: Set<Int64>,
+        toRow destinationRow: Int
+    ) -> [Int64] {
+        guard canDropByDrag(
+            order: order,
+            pinned: pinned,
+            draggedIDs: draggedIDs,
+            toRow: destinationRow
+        ) else { return order }
+
+        let dragged = draggedIDs.intersection(order)
+        let pinnedOrder = order.filter { pinned[$0] == true }
+        let unpinnedOrder = order.filter { pinned[$0] != true }
+
+        let clampedDestination = min(max(destinationRow - pinnedOrder.count, 0), unpinnedOrder.count)
+        let moving = unpinnedOrder.filter { dragged.contains($0) }
+        var remaining = unpinnedOrder.filter { !dragged.contains($0) }
+        let removedBefore = unpinnedOrder[0..<clampedDestination].filter { dragged.contains($0) }.count
+        let insertIndex = clampedDestination - removedBefore
+        remaining.insert(contentsOf: moving, at: insertIndex)
+        return pinnedOrder + remaining
+    }
+
     private static func move(
         _ order: [Int64],
         selection: Set<Int64>,

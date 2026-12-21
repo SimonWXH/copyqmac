@@ -515,6 +515,13 @@ struct EntryListView: NSViewRepresentable {
     let onCopy: (Int64) -> Void
     let onFocusChange: (Bool) -> Void
     let onRowBecameVisible: (Int64) -> Void
+    /// Whether dragging rows inside the list is allowed to reorder the tab.
+    var canReorderByDrag: Bool = false
+    /// Reorders the dragged unpinned entries so they land before the target row.
+    var onReorderDrag: (Set<Int64>, Int) -> Bool = { _, _ in false }
+    /// Lifecycle hooks so the model knows when a drag session is active.
+    var onDragSessionBegin: (NSDraggingSession) -> Void = { _ in }
+    var onDragSessionEnd: () -> Void = {}
     /// The transient message to show over the top of the list, or nil.
     let banner: NoticeBannerContent?
     let onBannerAction: () -> Void
@@ -546,11 +553,11 @@ struct EntryListView: NSViewRepresentable {
         tableView.allowsMultipleSelection = true
         tableView.focusRingType = .default
         tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
-        // Rows also drag onto the sidebar. The selection, not the row under
-        // the pointer, is what moves, so the internal id travels with the
-        // standard types attached for external drops.
-        tableView.setDraggingSourceOperationMask(.copy, forLocal: true)
+        // Rows reorder within the list, drag onto the sidebar to move tabs, and
+        // copy out to external apps.
+        tableView.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
         tableView.setDraggingSourceOperationMask(.copy, forLocal: false)
+        tableView.registerForDraggedTypes([EntryDrag.pasteboardType])
         tableView.target = coordinator
         tableView.action = #selector(Coordinator.handleSingleClick(_:))
         tableView.doubleAction = #selector(Coordinator.handleDoubleClick(_:))
@@ -992,6 +999,7 @@ struct EntryListView: NSViewRepresentable {
             // the model is holding the dragged set before any drop acts on it,
             // whether or not the mouse-down selection change already reached
             // it.
+            parent.onDragSessionBegin(session)
             reportDraggedRows(rowIndexes, in: tableView as? EntryTableView)
             let pasteboard = session.draggingPasteboard
             let entries = rowIndexes.compactMap { row -> ClipboardEntry? in
@@ -1043,6 +1051,60 @@ struct EntryListView: NSViewRepresentable {
             // The drag consumes the mouse-up that ends it, so this is the only
             // place that can drop the row recorded at mouse-down.
             (tableView as? EntryTableView)?.clearMouseDownRow()
+            parent.onDragSessionEnd()
+        }
+
+        static func draggedEntryIDs(from pasteboard: NSPasteboard) -> Set<Int64> {
+            guard let items = pasteboard.pasteboardItems else { return [] }
+            return Set(items.compactMap { item in
+                item.string(forType: EntryDrag.pasteboardType).flatMap(Int64.init)
+            })
+        }
+
+        func tableView(
+            _ tableView: NSTableView,
+            validateDrop info: NSDraggingInfo,
+            proposedRow row: Int,
+            proposedDropOperation dropOperation: NSTableView.DropOperation
+        ) -> NSDragOperation {
+            guard info.draggingSource as? NSTableView === tableView else { return [] }
+            guard parent.canReorderByDrag else { return [] }
+            let draggedIDs = Self.draggedEntryIDs(from: info.draggingPasteboard)
+            guard !draggedIDs.isEmpty else { return [] }
+
+            var targetRow = row
+            if dropOperation == .on, parent.rows.indices.contains(row) {
+                let point = tableView.convert(info.draggingLocation, from: nil)
+                let rowRect = tableView.rect(ofRow: row)
+                targetRow = point.y > rowRect.midY ? row + 1 : row
+            }
+
+            let order = parent.rows.map(\.id)
+            let pinned = Dictionary(uniqueKeysWithValues: parent.rows.map { ($0.id, $0.pinned) })
+            guard ItemReorderPolicy.canDropByDrag(
+                order: order,
+                pinned: pinned,
+                draggedIDs: draggedIDs,
+                toRow: targetRow
+            ) else { return [] }
+
+            if dropOperation != .above || targetRow != row {
+                tableView.setDropRow(targetRow, dropOperation: .above)
+            }
+            return .move
+        }
+
+        func tableView(
+            _ tableView: NSTableView,
+            acceptDrop info: NSDraggingInfo,
+            row: Int,
+            dropOperation: NSTableView.DropOperation
+        ) -> Bool {
+            guard info.draggingSource as? NSTableView === tableView else { return false }
+            guard parent.canReorderByDrag else { return false }
+            let draggedIDs = Self.draggedEntryIDs(from: info.draggingPasteboard)
+            guard !draggedIDs.isEmpty else { return false }
+            return parent.onReorderDrag(draggedIDs, row)
         }
 
         /// Adds one file promise per dragged entry so a drop on Finder writes

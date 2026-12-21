@@ -151,6 +151,15 @@ final class AppModel: ObservableObject {
     var confirmBulkDeletion: ((Int, AppLanguage) -> Bool)?
     /// Asks before a tab move that would rewrite or delete sync files.
     var confirmSyncMove: ((CopyQSyncRelocationPlan, ClipboardTab, AppLanguage) -> Bool)?
+    /// Non-blocking sheet variant used by the app shell so presenting the
+    /// confirmation does not freeze drag-end or window animations.
+    var confirmSyncMoveAsync: ((CopyQSyncRelocationPlan, ClipboardTab, AppLanguage, @escaping (Bool) -> Void) -> Void)?
+    /// Tracks an in-flight entry drag so a sidebar drop defers any modal
+    /// relocation confirmation until AppKit finishes tearing down the drag
+    /// preview session.
+    private(set) var isEntryDragActive = false
+    private weak var activeDraggingSession: NSDraggingSession?
+    private var pendingTabDropID: Int64?
     /// Bumped when the note editor must resign keyboard focus.
     @Published private(set) var noteBlurToken = 0
     private var noteEditingSession = NoteEditingSession()
@@ -1675,6 +1684,71 @@ final class AppModel: ObservableObject {
         !isEditingText && !isEditingNote && !selectedEntryIDs.isEmpty && !isFilterActive
     }
 
+    var canReorderEntriesByDrag: Bool {
+        !isEditingText && !isEditingNote && !isFilterActive
+    }
+
+    func beginEntryDrag(session: NSDraggingSession? = nil) {
+        isEntryDragActive = true
+        activeDraggingSession = session
+    }
+
+    /// Defers a sidebar tab drop until the active drag session finishes
+    /// tearing down its preview window so a confirmation sheet never freezes
+    /// the drag animation mid-flight.
+    func scheduleMoveSelectionAfterDrag(toTabID tabID: Int64) {
+        // An accepted tab drop should vanish instead of sliding back toward the
+        // list or outside the window edge.
+        activeDraggingSession?.animatesToStartingPositionsOnCancelOrFail = false
+        if isEntryDragActive {
+            pendingTabDropID = tabID
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.moveSelection(toTabID: tabID)
+                }
+            }
+        }
+    }
+
+    func endEntryDrag() {
+        isEntryDragActive = false
+        activeDraggingSession = nil
+        guard let tabID = pendingTabDropID else { return }
+        pendingTabDropID = nil
+        // Run on the next main-loop turn after `draggingSession(_:endedAt:)`
+        // returns so CoreDrag has removed its drag-image window first.
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                self?.moveSelection(toTabID: tabID)
+            }
+        }
+    }
+
+    /// Moves the dragged unpinned entries so they land immediately before
+    /// `destinationRow`, leaving pinned entries untouched at the top.
+    @discardableResult
+    func reorderEntriesByDrag(_ draggedIDs: Set<Int64>, toRow destinationRow: Int) -> Bool {
+        guard canReorderEntriesByDrag, let tab = selectedTab else { return false }
+        let order = entries.map(\.id)
+        let pinned = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.pinned) })
+        let newOrder = ItemReorderPolicy.moveByDrag(
+            order: order,
+            pinned: pinned,
+            draggedIDs: draggedIDs,
+            toRow: destinationRow
+        )
+        guard newOrder != order else { return false }
+        do {
+            try history.reorder(tabID: tab.id, order: newOrder)
+            reload()
+            return true
+        } catch {
+            reportFailure("Could not reorder the items: \(error)")
+            return false
+        }
+    }
+
     /// Moves the whole selection by one step, or to an edge, preserving the
     /// relative order of the selected entries.
     func reorderSelected(_ command: ItemMoveCommand) {
@@ -1720,15 +1794,27 @@ final class AppModel: ObservableObject {
             reportFailure(reason)
             return
         }
-        if plan.requiresConfirmation,
-           let confirmSyncMove,
-           !confirmSyncMove(plan, destination, preferences.language)
-        {
-            return
+        if plan.requiresConfirmation {
+            if let confirmSyncMoveAsync {
+                confirmSyncMoveAsync(plan, destination, preferences.language) { [weak self] confirmed in
+                    guard confirmed else { return }
+                    self?.performMove(victims: victims, to: destination)
+                }
+                return
+            }
+            if let confirmSyncMove,
+               !confirmSyncMove(plan, destination, preferences.language)
+            {
+                return
+            }
         }
 
+        performMove(victims: victims, to: destination)
+    }
+
+    private func performMove(victims: [ClipboardEntry], to destination: ClipboardTab) {
         do {
-            let report = try history.move(ids: victims.map(\.id), toTabID: tabID)
+            let report = try history.move(ids: victims.map(\.id), toTabID: destination.id)
             let language = preferences.language
             if report.failures.isEmpty {
                 notice = report.summary(language: language)
