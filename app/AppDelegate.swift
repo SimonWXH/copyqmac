@@ -87,6 +87,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.addButton(withTitle: Localization.string(.buttonCancel, language: language))
             return alert.runModal() == .alertFirstButtonReturn
         }
+        model.confirmSyncMoveAsync = { [weak self] plan, destination, language, completion in
+            let alert = NSAlert()
+            alert.messageText = Localization.format(.dialogMoveToTabTitle, language: language, destination.name)
+            alert.informativeText = plan.summary(language: language)
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: Localization.string(.buttonMove, language: language))
+            alert.addButton(withTitle: Localization.string(.buttonCancel, language: language))
+            if let window = self?.windowController?.presentationWindow {
+                alert.beginSheetModal(for: window) { response in
+                    completion(response == .alertFirstButtonReturn)
+                }
+            } else {
+                completion(alert.runModal() == .alertFirstButtonReturn)
+            }
+        }
         model.onPreferencesChanged = { [weak self] preferences in
             self?.apply(preferences: preferences)
         }
