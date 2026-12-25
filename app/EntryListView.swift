@@ -1491,6 +1491,14 @@ final class EntryListScrollView: NSScrollView {
         NotificationCenter.default.removeObserver(self)
     }
 
+    override var scrollerStyle: NSScroller.Style {
+        didSet {
+            guard oldValue != scrollerStyle else { return }
+            updateScrollerGutter()
+            needsLayout = true
+        }
+    }
+
     /// The right content inset that keeps the rows clear of the overlay
     /// scroller: exactly the scroller's width, 17 pt on macOS 26. The legacy
     /// style already reserves a column of its own, so it gets no inset - adding
@@ -1500,17 +1508,33 @@ final class EntryListScrollView: NSScrollView {
         return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
     }
 
+    /// Cancels `contentInsets.right` for the vertical scroller itself: AppKit's
+    /// `tile()` shifts the overlay scroller left by `contentInsets.right` too,
+    /// which would leave an empty strip right of the scrollbar and pull the
+    /// knob back over the cards.
+    static func overlayScrollerRightInset(for style: NSScroller.Style) -> CGFloat {
+        let gutter = overlayScrollerInset(for: style)
+        return gutter == 0 ? 0 : -gutter
+    }
+
     /// Applies the gutter the current scroller style needs.
     func updateScrollerGutter() {
         let gutter = Self.overlayScrollerInset(for: scrollerStyle)
-        guard abs(contentInsets.right - gutter) >= 0.5 else { return }
+        let scrollerRight = Self.overlayScrollerRightInset(for: scrollerStyle)
+        guard abs(contentInsets.right - gutter) >= 0.5
+            || abs(scrollerInsets.right - scrollerRight) >= 0.5
+        else { return }
         var insets = contentInsets
         insets.right = gutter
         contentInsets = insets
+        var trailingScrollerInsets = scrollerInsets
+        trailingScrollerInsets.right = scrollerRight
+        scrollerInsets = trailingScrollerInsets
     }
 
     @objc private func preferredScrollerStyleDidChange() {
         updateScrollerGutter()
+        needsLayout = true
     }
 
     /// Paints the canvas the cards sit on.

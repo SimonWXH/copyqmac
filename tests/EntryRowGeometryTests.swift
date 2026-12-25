@@ -541,6 +541,161 @@ func registerEntryRowGeometryTests() {
                 0,
                 "the legacy scroller must not be inset twice"
             )
+            expectEqual(
+                fixture.scrollView.scrollerInsets.right,
+                0,
+                "the legacy scroller must not keep an overlay scroller offset"
+            )
+        }
+    }
+
+    TestRunner.add("the vertical scroller stays flush with the list's trailing edge in overlay and legacy styles") {
+        MainActor.assumeIsolated {
+            // Keeps the vertical scroller flush with the trailing edge so no
+            // blank strip sits beside the inspector hairline or window edge.
+            let overlayWidth = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .overlay)
+            let manyRows = (1...25).map { index in
+                EntryRow(
+                    id: Int64(index),
+                    number: index,
+                    kind: .text,
+                    primaryText: "Clipboard entry \(index) for scrollbar gutter alignment",
+                    richText: nil,
+                    fileNames: [],
+                    fileCount: 0,
+                    relativeTime: "now",
+                    pinned: index == 1,
+                    hasNote: false,
+                    icon: nil
+                )
+            }
+            let fixture = scrolledList(width: 400, rows: manyRows)
+            let scrollView = fixture.scrollView
+            let tableView = fixture.tableView
+            // Ensure enough document height so the vertical scroller is visible.
+            tableView.frame = NSRect(x: 0, y: 0, width: tableView.frame.width, height: 1200)
+            scrollView.scrollerStyle = .overlay
+            scrollView.layoutSubtreeIfNeeded()
+            scrollView.tile()
+
+            func assertFlush(label: String, expectedContentRight: CGFloat, expectedScrollerRight: CGFloat) {
+                guard let scroller = scrollView.verticalScroller else {
+                    TestRunner.fail("\(label): scrollView must have a verticalScroller")
+                    return
+                }
+                expectEqual(scroller.isHidden, false, "\(label): verticalScroller must be visible with overflowing rows")
+                expectEqual(
+                    Double(scrollView.contentInsets.right),
+                    Double(expectedContentRight),
+                    accuracy: 0.5,
+                    "\(label): unexpected contentInsets.right"
+                )
+                expectEqual(
+                    Double(scrollView.scrollerInsets.right),
+                    Double(expectedScrollerRight),
+                    accuracy: 0.5,
+                    "\(label): unexpected scrollerInsets.right"
+                )
+                expectEqual(
+                    Double(scrollView.bounds.maxX - scroller.frame.maxX),
+                    0,
+                    accuracy: 0.5,
+                    "\(label): verticalScroller must end flush with scrollView trailing edge (scrollView maxX=\(scrollView.bounds.maxX), scroller maxX=\(scroller.frame.maxX))"
+                )
+                expect(
+                    scroller.frame.minX >= tableView.frame.maxX - 0.5,
+                    "\(label): verticalScroller minX (\(scroller.frame.minX)) must not overlap tableView maxX (\(tableView.frame.maxX))"
+                )
+            }
+
+            assertFlush(label: "overlay 400", expectedContentRight: overlayWidth, expectedScrollerRight: -overlayWidth)
+
+            for width in [CGFloat(520), CGFloat(260), CGFloat(400)] {
+                scrollView.setFrameSize(NSSize(width: width, height: 300))
+                scrollView.layoutSubtreeIfNeeded()
+                scrollView.tile()
+                assertFlush(label: "overlay \(Int(width))", expectedContentRight: overlayWidth, expectedScrollerRight: -overlayWidth)
+            }
+
+            scrollView.scrollerStyle = .legacy
+            scrollView.layoutSubtreeIfNeeded()
+            scrollView.tile()
+            assertFlush(label: "legacy 400", expectedContentRight: 0, expectedScrollerRight: 0)
+
+            scrollView.scrollerStyle = .overlay
+            scrollView.layoutSubtreeIfNeeded()
+            scrollView.tile()
+            assertFlush(label: "overlay restored 400", expectedContentRight: overlayWidth, expectedScrollerRight: -overlayWidth)
+        }
+    }
+
+    TestRunner.add("MainWindowView keeps the overflowing list scroller flush with its trailing edge and clear of cards") {
+        MainActor.assumeIsolated {
+            do {
+                let store = try ClipboardStore(inMemory: true)
+                let history = ClipboardHistory(store: store)
+                for index in 1...25 {
+                    _ = try history.record([Fixtures.text("Overflow item \(index) verifying scrollbar flush trailing edge")])
+                }
+                let model = AppModel(history: history)
+                model.bootstrap()
+
+                let hosting = NSHostingView(rootView: MainWindowView(model: model, onDismiss: {}))
+                hosting.sizingOptions = [.minSize]
+                guard let window = testWindow(for: hosting, size: NSSize(width: 960, height: 620)) else {
+                    print("SKIP: no window service for MainWindowView scroller alignment test")
+                    return
+                }
+                defer { window.close() }
+                window.layoutIfNeeded()
+                drainMainQueue()
+                window.layoutIfNeeded()
+
+                guard let tableView = findTable(in: hosting),
+                      let scrollView = tableView.enclosingScrollView as? EntryListScrollView,
+                      let scroller = scrollView.verticalScroller else {
+                    TestRunner.fail("MainWindowView must install EntryListScrollView, EntryTableView, and verticalScroller")
+                    return
+                }
+                scrollView.scrollerStyle = .overlay
+                scrollView.layoutSubtreeIfNeeded()
+                scrollView.tile()
+                expectEqual(scroller.isHidden, false, "25 rows in a 620 pt window must show the vertical scroller")
+                expectEqual(
+                    Double(scrollView.bounds.maxX - scroller.frame.maxX),
+                    0,
+                    accuracy: 0.5,
+                    "overlay scroller must sit flush against the list trailing edge (gap \(scrollView.bounds.maxX - scroller.frame.maxX))"
+                )
+                expect(
+                    scroller.frame.minX >= tableView.frame.maxX - 0.5,
+                    "overlay scroller (\(scroller.frame.minX)) must not overlap tableView (\(tableView.frame.maxX))"
+                )
+                guard let rowView = tableView.rowView(atRow: 0, makeIfNecessary: false) as? ThemeSelectionTableRowView else {
+                    TestRunner.fail("MainWindowView must realize row 0 as ThemeSelectionTableRowView")
+                    return
+                }
+                let cardMaxXInScrollView = rowView.convert(rowView.cardRect, to: scrollView).maxX
+                expect(
+                    scroller.frame.minX >= cardMaxXInScrollView + EntryRowMetrics.cardMarginX - 0.5,
+                    "overlay scroller (\(scroller.frame.minX)) must stay clear of cardRect maxX (\(cardMaxXInScrollView))"
+                )
+
+                // Also verify after collapsing the inspector.
+                NotificationCenter.default.post(name: .copyQmacToggleInspector, object: nil)
+                drainMainQueue()
+                window.layoutIfNeeded()
+                scrollView.layoutSubtreeIfNeeded()
+                scrollView.tile()
+                expectEqual(
+                    Double(scrollView.bounds.maxX - scroller.frame.maxX),
+                    0,
+                    accuracy: 0.5,
+                    "with inspector collapsed, overlay scroller must sit flush against the window trailing edge"
+                )
+            } catch {
+                TestRunner.fail("threw \(error)")
+            }
         }
     }
 
